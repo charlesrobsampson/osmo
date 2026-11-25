@@ -18,6 +18,8 @@ const (
 	Top          Action = "top"
 	Bottom       Action = "bottom"
 	Tree         Action = "tree"
+	Peek         Action = "peek"       // opens peek, and while open shows the next level
+	PeekClose    Action = "peek_close" // closes peek
 
 	HeadingPrev Action = "heading_prev"
 	HeadingNext Action = "heading_next"
@@ -63,6 +65,8 @@ func Home() Keymap {
 		"g g":    Top,
 		"G":      Bottom,
 		"t":      Tree,
+		"d":      Peek,
+		"D":      PeekClose,
 		"w":      HeadingPrev,
 		"e":      HeadingNext,
 		"%":      Percent,
