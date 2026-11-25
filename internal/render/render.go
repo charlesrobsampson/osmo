@@ -36,6 +36,13 @@ func (s Style) wrap(sgr, text string) string {
 	return "\x1b[" + sgr + "m" + text + "\x1b[0m"
 }
 
+// attaches reports whether r belongs to the character before it: a combining mark,
+// or a zero-width or control rune (a zero-width space, a tab), which take no cell
+// of their own and so are never picked as the pivot.
+func attaches(r rune) bool {
+	return unicode.IsMark(r) || cond.RuneWidth(r) == 0
+}
+
 // PivotIndex returns the rune index of the pivot letter of word, or 0 for an empty
 // word. Punctuation and quotes around the word do not count toward its length;
 // the pivot is picked from the letters and digits in between by length: 1 gives
@@ -46,7 +53,7 @@ func PivotIndex(word string) int {
 	runes := []rune(word)
 	var starts []int // rune index of each character (a base rune plus its marks)
 	for i, r := range runes {
-		if i == 0 || !unicode.IsMark(r) {
+		if i == 0 || !attaches(r) {
 			starts = append(starts, i)
 		}
 	}
@@ -91,7 +98,7 @@ func split(word string) (before, pivot, after string) {
 	runes := []rune(word)
 	i := PivotIndex(word)
 	j := i + 1
-	for j < len(runes) && unicode.IsMark(runes[j]) {
+	for j < len(runes) && attaches(runes[j]) {
 		j++
 	}
 	return string(runes[:i]), string(runes[i:j]), string(runes[j:])
@@ -129,7 +136,7 @@ func clipStart(s string, w int) string {
 		i--
 	}
 	// do not start on a combining mark whose base was cut off
-	for i < len(runes) && unicode.IsMark(runes[i]) {
+	for i < len(runes) && attaches(runes[i]) {
 		i++
 	}
 	return ellipsis + string(runes[i:])
@@ -146,7 +153,9 @@ func PivotColumn(width int) int {
 
 // Pivot returns the line for the pivot mode: word with its pivot letter starting
 // on PivotColumn(width), padded to width cells. Text that does not fit on either
-// side is cut with an ellipsis; the pivot never moves.
+// side is cut with an ellipsis; the pivot never moves. A wide pivot letter that has
+// fewer cells than it needs to the right of the column (an even width leaves it one)
+// is drawn as a highlighted ellipsis in its place.
 func Pivot(word string, width int, s Style) string {
 	if width <= 0 {
 		return ""
@@ -167,10 +176,11 @@ func Pivot(word string, width int, s Style) string {
 		after = clipEnd(after, rest)
 		line.WriteString(s.wrap(s.Word, after))
 		used += cond.StringWidth(after)
-	} else if pv != "" { // the pivot letter itself does not fit
-		clipped := clipEnd(pv, rest)
-		line.WriteString(s.wrap(s.Word, clipped))
-		used += cond.StringWidth(clipped)
+	} else if pv != "" {
+		// A wide pivot letter does not fit in the cells right of the column. It stays
+		// on the column as a highlighted ellipsis, so the pivot is still marked.
+		line.WriteString(s.wrap(s.Pivot, ellipsis))
+		used += cond.StringWidth(ellipsis)
 	}
 	line.WriteString(strings.Repeat(" ", width-used))
 	return line.String()

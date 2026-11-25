@@ -228,3 +228,27 @@ func TestPropertyWidthsAndAlignment(t *testing.T) {
 		}
 	})
 }
+
+func TestWidePivotSmallWidths(t *testing.T) {
+	for width := 1; width <= 4; width++ {
+		line := Pivot("字字字", width, Style{Pivot: "7"})
+		if got := cond.StringWidth(strip(line)); got != width {
+			t.Errorf("width %d: %d cells", width, got)
+		}
+		if got := pivotColumn(t, line); got != PivotColumn(width) {
+			t.Errorf("width %d: pivot at %d", width, got)
+		}
+	}
+	if got := Pivot("字字字", 1, Style{}); got != "…" {
+		t.Errorf("width 1: %q", got)
+	}
+}
+
+func TestZeroWidthNeverPivot(t *testing.T) {
+	for _, w := range []string{"a\tb\u200bc", "\u200bab", "ab\u200b"} {
+		i := PivotIndex(w)
+		if r := []rune(w)[i]; cond.RuneWidth(r) == 0 {
+			t.Errorf("%q: pivot is a zero-width rune at %d", w, i)
+		}
+	}
+}
