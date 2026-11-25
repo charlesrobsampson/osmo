@@ -37,7 +37,7 @@ func newTestDoc(t *testing.T, d *doc.Document) (Model, *timing.Engine, *timing.F
 	cfg := timing.DefaultConfig()
 	cfg.WPM = 60
 	e := timing.New(d, cfg, clk)
-	m := New(d, e, Options{})
+	m := New(d, e, Options{Clock: clk})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 40, Height: 9})
 	return next.(Model), e, clk
 }
@@ -74,4 +74,26 @@ func resize(t *testing.T, m Model, w, h int) Model {
 	t.Helper()
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: w, Height: h})
 	return m
+}
+
+func press(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Text: string(r)} }
+
+func repeat(r rune) tea.KeyPressMsg {
+	return tea.KeyPressMsg{Code: r, Text: string(r), IsRepeat: true}
+}
+
+func release(r rune) tea.KeyReleaseMsg { return tea.KeyReleaseMsg{Code: r} }
+
+// eventTypes is what a terminal with the kitty keyboard protocol answers: the
+// "report event types" flag, bit 1 of the protocol flags.
+var eventTypes = tea.KeyboardEnhancementsMsg{Flags: 1 | 2}
+
+// typeKeys sends each rune as a key press and returns the last command.
+func typeKeys(t *testing.T, m Model, keys string) (Model, tea.Cmd) {
+	t.Helper()
+	var cmd tea.Cmd
+	for _, r := range keys {
+		m, cmd = send(t, m, press(r))
+	}
+	return m, cmd
 }
