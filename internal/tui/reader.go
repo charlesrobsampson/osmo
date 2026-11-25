@@ -30,7 +30,7 @@ func (m Model) Render() string {
 	lines := make([]string, 0, m.height)
 	if cols := m.treeCols(); cols > 0 {
 		pane := m.tree.View(cols, rows, m.opts.Color)
-		body := m.reader(rows, m.width-cols-1)
+		body := m.reader(rows, m.paneWidth())
 		for i := range body {
 			lines = append(lines, pane[i]+"|"+body[i])
 		}
@@ -53,11 +53,11 @@ func (m Model) reader(rows, width int) []string {
 	}
 	word := m.word()
 	if rows < 3 {
-		out[(rows-1)/2] = render.Pivot(word, width, style)
+		out[wordRow(rows)] = render.Pivot(word, width, style)
 		return out
 	}
 	top, mid, bottom := render.PivotLines(word, width, style)
-	at := (rows - 3) / 2
+	at := wordRow(rows) - 1
 	out[at], out[at+1], out[at+2] = top, mid, bottom
 	return out
 }
@@ -80,4 +80,20 @@ func (m Model) status() string {
 		return lipgloss.NewStyle().Faint(true).Render(line)
 	}
 	return line
+}
+
+// wordRow is the row the reader draws the word on, and so the row peek keeps it on.
+func wordRow(rows int) int {
+	if rows < 3 {
+		return (rows - 1) / 2
+	}
+	return (rows-3)/2 + 1
+}
+
+// paneWidth is the width the reader gets: all of the screen, less the tree.
+func (m Model) paneWidth() int {
+	if cols := m.treeCols(); cols > 0 {
+		return m.width - cols - 1
+	}
+	return m.width
 }
