@@ -32,7 +32,7 @@ func Parse(b []byte) (events []Event, rest []byte) {
 			if r == utf8.RuneError && n <= 1 && !utf8.FullRune(b[i:]) {
 				return events, b[i:]
 			}
-			events = append(events, Event{r, Press})
+			events = append(events, Event{Key: r, Kind: Press})
 			i += n
 			continue
 		}
@@ -40,7 +40,13 @@ func Parse(b []byte) (events []Event, rest []byte) {
 			return events, b[i:]
 		}
 		if b[i+1] != '[' {
-			i++ // lone ESC or Alt-chord: skip the ESC
+			// Legacy Alt chord: ESC then the key.
+			r, n := utf8.DecodeRune(b[i+1:])
+			if r == utf8.RuneError && n <= 1 && !utf8.FullRune(b[i+1:]) {
+				return events, b[i:]
+			}
+			events = append(events, Event{Key: r, Kind: Press, Mods: Alt})
+			i += 1 + n
 			continue
 		}
 		j := i + 2
@@ -68,8 +74,13 @@ func parseCSIu(params string) (Event, bool) {
 		return Event{}, false
 	}
 	kind := Press
+	var mods Mods
 	if len(fields) > 1 {
-		if _, ev, ok := strings.Cut(fields[1], ":"); ok {
+		m, ev, hasEv := strings.Cut(fields[1], ":")
+		if v, err := strconv.Atoi(m); err == nil && v > 1 {
+			mods = Mods(v-1) & modMask // wire value is 1 + bitmask; drop lock bits
+		}
+		if hasEv {
 			switch ev {
 			case "2":
 				kind = Repeat
@@ -78,5 +89,37 @@ func parseCSIu(params string) (Event, bool) {
 			}
 		}
 	}
-	return Event{Key: rune(n), Kind: kind}, true
+	return Event{Key: rune(n), Kind: kind, Mods: mods}, true
+}
+
+// ParseProbeReply inspects the accumulated answer to QueryKitty followed by
+// QueryDA1. A terminal that supports the protocol answers ESC [ ? flags u
+// first; every terminal then answers DA1 as ESC [ ? params c. done is true
+// once the DA1 reply has arrived (so no stray reply is left to be read as key
+// input); supported reports whether a flags reply came before it. Pass the
+// bytes read so far; replies split across reads are handled by calling again
+// with more data.
+func ParseProbeReply(b []byte) (supported, done bool) {
+	for i := 0; i+2 < len(b); i++ {
+		if b[i] != 0x1b || b[i+1] != '[' || b[i+2] != '?' {
+			continue
+		}
+		j := i + 3
+		for j < len(b) && (b[j] >= '0' && b[j] <= '9' || b[j] == ';' || b[j] == ':') {
+			j++
+		}
+		if j >= len(b) {
+			return supported, false // split reply
+		}
+		switch b[j] {
+		case 'u':
+			if j > i+3 {
+				supported = true
+			}
+		case 'c':
+			return supported, true
+		}
+		i = j
+	}
+	return supported, false
 }

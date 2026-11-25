@@ -12,6 +12,22 @@
 // delay precedes the first repeat). Reading then stops once no byte has
 // arrived for Timeout. Two quick taps inside StartGap therefore look like the
 // start of a hold; the hold ends Timeout after the last tap.
+//
+// Contract for callers. Feed and Tick return an Action; Reading and Direction
+// are the source of truth and work the same in both modes:
+//
+//   - Step: read one word in Action.Dir now. Returned for a press, and for a
+//     direction change (see below).
+//   - Begin: heuristic mode only; the first repeat confirmed a hold. In
+//     Protocol mode Reading is already true after the press Step, and Begin is
+//     never returned.
+//   - Stop: continuous reading ended (release, timeout, silence or Reset).
+//
+// While Reading is true, read continuously in the direction Direction returns,
+// asking it on every pace tick. A direction change during a hold keeps Reading
+// true, returns Step in the new direction and never returns Stop: the new key
+// takes over at once in both modes. A late release of the old key is ignored.
+// Events with Ctrl, Alt, Shift or Super held are ignored.
 package hold
 
 import "time"
@@ -32,7 +48,21 @@ const (
 type Event struct {
 	Key  rune
 	Kind Kind
+	Mods Mods
 }
+
+// Mods are modifier keys held during an event (the kitty modifier bits).
+type Mods uint8
+
+const (
+	Shift Mods = 1 << iota
+	Alt
+	Ctrl
+	Super
+)
+
+// modMask selects the modifiers that matter; caps and num lock are dropped.
+const modMask = Shift | Alt | Ctrl | Super
 
 // Dir is the reading direction.
 type Dir int
@@ -67,6 +97,11 @@ type Config struct {
 	Protocol      bool          // release events are reported
 	Timeout       time.Duration // heuristic: max gap between repeats; default 120ms
 	StartGap      time.Duration // heuristic: max gap before the first repeat; default 600ms
+	// MaxSilence is a safety net in Protocol mode against a lost release
+	// (focus change, multiplexer): a hold with no event for this long stops.
+	// Default 2s; negative disables it. Repeats arrive every 30-50ms, but the
+	// first one follows the OS repeat delay, so keep it generous.
+	MaxSilence time.Duration
 }
 
 type state int
@@ -101,6 +136,9 @@ func New(cfg Config, clock Clock) *Hold {
 	if cfg.StartGap <= 0 {
 		cfg.StartGap = 600 * time.Millisecond
 	}
+	if cfg.MaxSilence == 0 {
+		cfg.MaxSilence = 2 * time.Second
+	}
 	return &Hold{cfg: cfg, clock: clock}
 }
 
@@ -123,7 +161,7 @@ func (h *Hold) dirOf(k rune) (Dir, bool) {
 // Feed handles one event.
 func (h *Hold) Feed(e Event) Action {
 	d, ok := h.dirOf(e.Key)
-	if !ok {
+	if !ok || e.Mods&modMask != 0 {
 		return Action{}
 	}
 	now := h.clock.Now()
@@ -159,8 +197,13 @@ func (h *Hold) feedProtocol(e Event, d Dir, now time.Time) Action {
 }
 
 func (h *Hold) feedHeuristic(d Dir, key rune, now time.Time) Action {
+	if h.st == holding && h.key != key {
+		// Direction change during a hold: the new key takes over at once.
+		h.dir, h.key, h.last = d, key, now
+		return Action{Step, d}
+	}
 	if h.st != idle && h.key != key {
-		h.st = idle // direction change: the new key starts afresh
+		h.st = idle // pending on the old key: the new key starts afresh
 	}
 	switch h.st {
 	case idle:
@@ -181,10 +224,17 @@ func (h *Hold) feedHeuristic(d Dir, key rune, now time.Time) Action {
 
 // Tick applies timeouts. Call it regularly (for example on every frame).
 func (h *Hold) Tick() Action {
-	if h.cfg.Protocol || h.st == idle {
+	if h.st == idle {
 		return Action{}
 	}
 	gap := h.clock.Now().Sub(h.last)
+	if h.cfg.Protocol {
+		if h.cfg.MaxSilence > 0 && gap >= h.cfg.MaxSilence {
+			h.st = idle
+			return Action{Stop, h.dir}
+		}
+		return Action{}
+	}
 	switch h.st {
 	case pending:
 		if gap >= h.cfg.StartGap {
@@ -195,6 +245,18 @@ func (h *Hold) Tick() Action {
 			h.st = idle
 			return Action{Stop, h.dir}
 		}
+	}
+	return Action{}
+}
+
+// Reset ends any hold, for example on focus loss. It returns Stop if reading
+// was in progress.
+func (h *Hold) Reset() Action {
+	was := h.st == holding
+	d := h.dir
+	h.st = idle
+	if was {
+		return Action{Stop, d}
 	}
 	return Action{}
 }

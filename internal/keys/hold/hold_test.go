@@ -88,7 +88,7 @@ func TestProtocolHoldAndRelease(t *testing.T) {
 		t.Fatal("protocol press starts reading")
 	}
 	// Long silence between repeats must not stop a protocol hold.
-	c.Advance(5 * time.Second)
+	c.Advance(1500 * time.Millisecond)
 	expect(t, h.Tick(), Action{})
 	expect(t, h.Feed(repeat('j')), Action{})
 	if !h.Reading() {
@@ -114,15 +114,80 @@ func TestDirectionChange(t *testing.T) {
 		c.Advance(300 * time.Millisecond)
 		h.Feed(repeat('j'))
 		h.Feed(repeat('j'))
+		if !h.Reading() {
+			t.Fatalf("protocol=%v: not reading before change", protocol)
+		}
 		expect(t, h.Feed(press('k')), Action{Step, Back})
 		if d, _ := h.Direction(); d != Back {
 			t.Fatalf("protocol=%v: direction not switched", protocol)
 		}
+		if !h.Reading() {
+			t.Fatalf("protocol=%v: the new direction must keep reading", protocol)
+		}
 		// Late release of the old key must not stop the new direction.
 		expect(t, h.Feed(release('j')), Action{})
-		if protocol && !h.Reading() {
-			t.Fatal("protocol: new direction should be reading")
+		if !h.Reading() {
+			t.Fatalf("protocol=%v: late release stopped reading", protocol)
 		}
+		if !protocol {
+			c.Advance(40 * time.Millisecond)
+			expect(t, h.Feed(press('k')), Action{})
+			c.Advance(130 * time.Millisecond)
+			expect(t, h.Tick(), Action{Stop, Back})
+		} else {
+			expect(t, h.Feed(release('k')), Action{Stop, Back})
+		}
+		if h.Reading() {
+			t.Fatalf("protocol=%v: still reading at the end", protocol)
+		}
+	}
+}
+
+func TestModifiedKeysIgnored(t *testing.T) {
+	for _, m := range []Mods{Shift, Alt, Ctrl, Super} {
+		h := New(cfg(true), newFake())
+		expect(t, h.Feed(Event{Key: 'j', Kind: Press, Mods: m}), Action{})
+		if h.Reading() {
+			t.Fatalf("mods %d started reading", m)
+		}
+	}
+}
+
+func TestProtocolMaxSilence(t *testing.T) {
+	c := newFake()
+	h := New(cfg(true), c)
+	h.Feed(press('j'))
+	c.Advance(1900 * time.Millisecond)
+	expect(t, h.Tick(), Action{})
+	c.Advance(100 * time.Millisecond)
+	expect(t, h.Tick(), Action{Stop, Forward})
+	if h.Reading() {
+		t.Fatal("lost release must stop reading")
+	}
+	// Repeats keep the hold alive.
+	h.Feed(press('j'))
+	for i := 0; i < 10; i++ {
+		c.Advance(1500 * time.Millisecond)
+		h.Feed(repeat('j'))
+		expect(t, h.Tick(), Action{})
+	}
+	// Disabled.
+	c2 := newFake()
+	cf := cfg(true)
+	cf.MaxSilence = -1
+	h2 := New(cf, c2)
+	h2.Feed(press('j'))
+	c2.Advance(time.Hour)
+	expect(t, h2.Tick(), Action{})
+}
+
+func TestReset(t *testing.T) {
+	h := New(cfg(true), newFake())
+	expect(t, h.Reset(), Action{})
+	h.Feed(press('k'))
+	expect(t, h.Reset(), Action{Stop, Back})
+	if h.Reading() {
+		t.Fatal("reading after reset")
 	}
 }
 
@@ -144,7 +209,7 @@ func TestOtherKeysIgnored(t *testing.T) {
 
 func TestDefaults(t *testing.T) {
 	h := New(Config{}, newFake())
-	if h.cfg.Timeout <= 0 || h.cfg.StartGap <= h.cfg.Timeout || h.cfg.Forward != 'j' || h.cfg.Back != 'k' {
+	if h.cfg.MaxSilence <= 0 || h.cfg.Timeout <= 0 || h.cfg.StartGap <= h.cfg.Timeout || h.cfg.Forward != 'j' || h.cfg.Back != 'k' {
 		t.Fatalf("bad defaults %+v", h.cfg)
 	}
 }

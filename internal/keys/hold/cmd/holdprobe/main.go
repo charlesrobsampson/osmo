@@ -87,14 +87,14 @@ func main() {
 				gap = fmt.Sprintf("%4dms", now.Sub(last).Milliseconds())
 			}
 			last = now
-			evs, rest := hold.Parse(append(pending, b...))
+			evs, rest := hold.Parse(append(append([]byte(nil), pending...), b...))
 			pending = rest
 			out("%s  bytes % x  %q\r\n", gap, b, b)
 			for _, e := range evs {
-				if e.Key == 'q' && e.Kind == hold.Press || e.Key == 3 {
+				if e.Kind == hold.Press && (e.Key == 'q' && e.Mods == 0 || e.Key == 3 || e.Key == 'c' && e.Mods == hold.Ctrl) {
 					return
 				}
-				out("        event %s %s  -> %s\r\n", name(e.Key), kind(e.Kind), act(h.Feed(e)))
+				out("        event %s %s mods=%d  -> %s\r\n", name(e.Key), kind(e.Kind), e.Mods, act(h.Feed(e)))
 			}
 		case <-tick.C:
 			if a := h.Tick(); a.Kind != hold.None {
@@ -120,10 +120,11 @@ func act(a hold.Action) string {
 
 // detectKitty asks the terminal for its kitty flags, followed by a DA1 query
 // as a sentinel: every terminal answers DA1, and only kitty-capable ones
-// answer the flags query first.
+// answer the flags query first. It reads until the DA1 reply has arrived so
+// that no reply is left to be read as key input.
 func detectKitty(in <-chan []byte) bool {
 	fmt.Print(hold.QueryKitty + hold.QueryDA1)
-	var got strings.Builder
+	var got []byte
 	timeout := time.After(500 * time.Millisecond)
 	for {
 		select {
@@ -131,34 +132,15 @@ func detectKitty(in <-chan []byte) bool {
 			if !ok {
 				return false
 			}
-			got.Write(b)
-			s := got.String()
-			if strings.Contains(s, "\x1b[?") && strings.Contains(s, "u") && hasFlagsReply(s) {
-				return true
-			}
-			if strings.HasSuffix(s, "c") && strings.Contains(s, "\x1b[?") {
-				return false // DA1 answered without a flags reply
+			got = append(got, b...)
+			if supported, done := hold.ParseProbeReply(got); done {
+				return supported
 			}
 		case <-timeout:
-			return false
+			supported, _ := hold.ParseProbeReply(got)
+			return supported
 		}
 	}
-}
-
-// hasFlagsReply reports whether s holds ESC [ ? digits u.
-func hasFlagsReply(s string) bool {
-	for i := 0; i+3 < len(s); i++ {
-		if s[i] == 0x1b && s[i+1] == '[' && s[i+2] == '?' {
-			j := i + 3
-			for j < len(s) && s[j] >= '0' && s[j] <= '9' {
-				j++
-			}
-			if j < len(s) && s[j] == 'u' && j > i+3 {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // rawMode puts the terminal in raw mode using stty (standard library only)
