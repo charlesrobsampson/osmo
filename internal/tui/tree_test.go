@@ -179,3 +179,15 @@ func TestTreeFollowsReading500(t *testing.T) {
 		t.Errorf("top = %d", m.tree.top)
 	}
 }
+
+func TestTreeOpenKeepsMultiKeySequences(t *testing.T) {
+	m, e, _ := newTestMD(t, mdDoc)
+	m = tsize(t, m, 80, 12)
+	e.Seek(6)
+	m = tkey(t, m, "t")
+	m = tkey(t, m, "g")
+	m = tkey(t, m, "g")
+	if e.Pos() != 0 {
+		t.Errorf("gg with the tree open: pos = %d, want 0", e.Pos())
+	}
+}

@@ -93,8 +93,8 @@ func keyName(msg tea.KeyPressMsg) string {
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	k := msg.Key()
 	if m.treeShown() {
-		m.matcher.Reset()
 		if next, ok := m.treeKey(keyName(msg)); ok {
+			next.matcher.Reset()
 			return next, nil
 		}
 	}
