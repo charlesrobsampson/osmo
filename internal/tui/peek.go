@@ -144,8 +144,16 @@ func (m *Model) syncPeek() {
 	if m.engine.Pos() != m.peek.seen {
 		m.resetPeek()
 	} else if m.paneWidth() != m.peek.width {
+		// Rewrapping renumbers the lines, so find the scroll place again by
+		// the word it was on: the reader's word if the view was on its line.
+		at := m.peekWord()
+		if len(m.peek.lines) > 0 {
+			if l := m.peek.lines[m.peek.line]; at < l.start || at >= l.end {
+				at = l.start
+			}
+		}
 		m.layoutPeek()
-		m.peek.line = min(m.peek.line, max(len(m.peek.lines)-1, 0))
+		m.peek.line = m.lineOf(at)
 	}
 }
 

@@ -410,3 +410,29 @@ func TestPeekAndSearchDoNotOverlap(t *testing.T) {
 		}
 	})
 }
+
+func TestPeekKeepsTheWordOnItsRowAcrossResizes(t *testing.T) {
+	long := strings.Repeat("filler words pad this sentence out so lines wrap. ", 6)
+	text := "# Alpha\n\n" + long + "Then the target word arrives here. " + long + "\n\n" + long + "\n\n# Beta\n\nBeta text.\n"
+	sizes := [][2]int{{40, 10}, {20, 7}, {80, 24}, {12, 4}, {60, 15}, {40, 10}}
+	for _, presses := range []string{"d", "dd", "ddd"} {
+		for _, tree := range []bool{false, true} {
+			m, _, _ := newTestMD(t, text)
+			m = resize(t, m, 80, 24)
+			if tree {
+				m = typed(t, m, "t")
+			}
+			m = seek(t, m, "target")
+			m = typed(t, m, presses)
+			for _, sz := range sizes {
+				m = resize(t, m, sz[0], sz[1])
+				rows := sz[1] - 1
+				row, _ := wordCell(t, stripSGR(m.Render()), "target")
+				if row != wordRow(rows) {
+					t.Fatalf("%s tree=%v after %dx%d: word on row %d, reader draws it on %d\n%s",
+						presses, tree, sz[0], sz[1], row, wordRow(rows), m.Render())
+				}
+			}
+		}
+	}
+}
