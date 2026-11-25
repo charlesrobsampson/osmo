@@ -163,3 +163,13 @@ func TestSectionJumpKeepsPlaying(t *testing.T) {
 		t.Errorf("playing %v pos %d, want playing at 3", m.Playing(), e.Pos())
 	}
 }
+
+func TestStatusLineFollowsSectionJumps(t *testing.T) {
+	m, _, _ := newJumpTest(t, parseMD(t, sections))
+	for _, tt := range []struct{ keys, want string }{{"e", "One"}, {"e", "Two"}, {"w", "One"}, {"G", "Three"}} {
+		m, _ = typeKeys(t, m, tt.keys)
+		if lines := strings.Split(m.Render(), "\n"); !strings.Contains(lines[len(lines)-1], tt.want) {
+			t.Errorf("after %q the status line is %q, want it to name %q", tt.keys, lines[len(lines)-1], tt.want)
+		}
+	}
+}

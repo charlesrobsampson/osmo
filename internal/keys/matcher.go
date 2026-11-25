@@ -59,8 +59,8 @@ func (m *Matcher) feed(key string) (Result, Action) {
 	}
 	res, act := m.try(key)
 	// A digit is a count only when it is not bound itself; 0 cannot start one.
-	if d := key[0] - '0'; res == NoMatch && len(key) == 1 && d <= 9 && (d > 0 || m.typed > 0) {
-		m.typed = min(m.typed*10+int(d), maxCount)
+	if res == NoMatch && len(key) == 1 && key[0] >= '0' && key[0] <= '9' && (key[0] > '0' || m.typed > 0) {
+		m.typed = min(m.typed*10+int(key[0]-'0'), maxCount)
 		return Pending, ""
 	}
 	return res, act

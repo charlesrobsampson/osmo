@@ -118,6 +118,12 @@ func TestMatcherCount(t *testing.T) {
 	}
 }
 
+func TestMatcherEmptyKey(t *testing.T) {
+	if res, _ := NewMatcher(Home()).Feed(""); res != NoMatch {
+		t.Errorf("Feed(\"\") = %v, want NoMatch", res)
+	}
+}
+
 func TestMatcherCountIsUsedOnce(t *testing.T) {
 	m := NewMatcher(Home())
 	m.Feed("4")
