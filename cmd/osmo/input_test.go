@@ -210,3 +210,15 @@ func TestFilePathStillRemembersLastOnlyWhenOpened(t *testing.T) {
 		t.Error("a failed open became the last document")
 	}
 }
+
+func TestNoKeyboardDoesNotRecordLast(t *testing.T) {
+	f, s := resumeEnv(t)
+	f.env.keyboard = func() (io.Reader, error) { return nil, io.ErrClosedPipe }
+	var out, errb bytes.Buffer
+	if code := runWith([]string{write(t, "a.txt", "alpha\n")}, &out, &errb, f.env); code != 1 {
+		t.Fatalf("code %d", code)
+	}
+	if p, ok := s.Last(); ok {
+		t.Errorf("recorded %q though the reader never started", p)
+	}
+}

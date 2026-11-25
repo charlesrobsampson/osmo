@@ -115,8 +115,6 @@ func openReader(src source, env environment) error {
 		engine.Seek(r.Pos)
 		// A failed save must never stop the reader: the model only retries it.
 		save = func(pos, wpm int) error { return env.store.Save(path, state.Resume{Pos: pos, WPM: wpm}) }
-		// Best effort: not knowing the last document costs only -c.
-		_ = env.store.SaveLast(path)
 	}
 	var input io.Reader
 	if env.keyboard != nil {
@@ -126,6 +124,11 @@ func openReader(src source, env environment) error {
 		if c, ok := input.(io.Closer); ok {
 			defer c.Close()
 		}
+	}
+	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
+		// Only a document that is about to be shown becomes the last one.
+		// Best effort: not knowing it costs only -c.
+		_ = env.store.SaveLast(path)
 	}
 	color, altScreen := termCaps(env.getenv)
 	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}), input)
