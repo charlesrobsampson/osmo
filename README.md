@@ -38,7 +38,13 @@ other file as plain text. The reader needs a terminal.
 | h, l | start of this sentence (or the previous one), start of the next |
 | s, f | 25 words per minute slower, faster |
 | gg, G | first word, last word |
+| t | show or hide the tree pane |
 | q, ctrl+c | quit |
+
+The tree pane (60 columns or wider) lists the headings, or the first words of
+each paragraph when there are none. A `*` marks the section being read and `>`
+the selection, so it works without color. While it is open, j, k and the arrow
+keys move the selection, enter jumps the reader there, and t or esc closes it.
 
 Holding j or k pauses play and reads while the key is down. A terminal that
 reports key release (kitty keyboard protocol) is used as such; on any other,
