@@ -1,0 +1,145 @@
+package tui
+
+import (
+	"strings"
+
+	"charm.land/lipgloss/v2"
+)
+
+// listItem is one row of a list. Level indents it (0 for a flat list); Value is
+// the owner's payload, such as a word position, and the list never reads it.
+type listItem struct {
+	Text  string
+	Level int
+	Value int
+}
+
+// list is a scrolling, selectable list of rows. It knows nothing about
+// documents or the reader: the tree pane uses it, and so can search, marks and
+// the explorer. Methods take and return it by value, like the rest of the
+// package.
+//
+// Two rows can be marked: the selection (where the user's cursor is) and the
+// highlight (what the owner says is current, such as the section being read).
+// Both show without color: the selection as ">" and the highlight as "*".
+type list struct {
+	items []listItem
+	sel   int // selected item
+	hi    int // highlighted item, -1 for none
+	top   int // first item in the window
+	rows  int // height of the window
+}
+
+// newList is a list of items with the selection on the first.
+func newList(items []listItem) list { return list{items: items, hi: -1} }
+
+// Len is the number of items.
+func (l list) Len() int { return len(l.items) }
+
+// Selected returns the selected item.
+func (l list) Selected() (listItem, bool) {
+	if l.sel < 0 || l.sel >= len(l.items) {
+		return listItem{}, false
+	}
+	return l.items[l.sel], true
+}
+
+// Resize sets the window height, keeping the selection in view.
+func (l list) Resize(rows int) list {
+	l.rows = max(rows, 0)
+	return l.reveal()
+}
+
+// Move moves the selection by delta, stopping at the ends, and scrolls only as
+// far as needed to keep it in view.
+func (l list) Move(delta int) list {
+	return l.Select(l.sel + delta)
+}
+
+// Select selects item i (clamped) and scrolls only as far as needed.
+func (l list) Select(i int) list {
+	l.sel = clamp(i, 0, len(l.items)-1)
+	return l.reveal()
+}
+
+// Center selects item i and puts it in the middle of the window, except near
+// the ends of the list, where the window stops at the first or last item so no
+// blank rows show while there is more to see.
+func (l list) Center(i int) list {
+	l.sel = clamp(i, 0, len(l.items)-1)
+	l.top = clamp(l.sel-l.rows/2, 0, l.maxTop())
+	return l
+}
+
+// Highlight marks item i as the current one; -1 clears it.
+func (l list) Highlight(i int) list {
+	l.hi = i
+	return l
+}
+
+func (l list) maxTop() int { return max(len(l.items)-l.rows, 0) }
+
+// reveal scrolls the least that shows the selection.
+func (l list) reveal() list {
+	if l.sel < l.top {
+		l.top = l.sel
+	}
+	if l.rows > 0 && l.sel >= l.top+l.rows {
+		l.top = l.sel - l.rows + 1
+	}
+	l.top = clamp(l.top, 0, l.maxTop())
+	return l
+}
+
+func clamp(v, lo, hi int) int {
+	return max(lo, min(v, max(hi, lo)))
+}
+
+// View draws the window as exactly rows lines of exactly width cells, padded
+// with spaces. With color the selected row is reversed and the highlighted one
+// bold; without, the markers alone tell them apart.
+func (l list) View(width, rows int, color bool) []string {
+	if width <= 0 || rows <= 0 {
+		return nil
+	}
+	out := make([]string, rows)
+	if len(l.items) == 0 {
+		out[0] = padCells("  (empty)", width)
+		for i := 1; i < rows; i++ {
+			out[i] = padCells("", width)
+		}
+		return out
+	}
+	for r := range out {
+		i := l.top + r
+		if i >= len(l.items) {
+			out[r] = padCells("", width)
+			continue
+		}
+		it := l.items[i]
+		mark := []byte("  ")
+		if i == l.sel {
+			mark[0] = '>'
+		}
+		if i == l.hi {
+			mark[1] = '*'
+		}
+		line := padCells(string(mark)+strings.Repeat("  ", max(it.Level, 0))+it.Text, width)
+		if color {
+			switch {
+			case i == l.sel:
+				line = lipgloss.NewStyle().Reverse(true).Render(line)
+			case i == l.hi:
+				line = lipgloss.NewStyle().Bold(true).Render(line)
+			}
+		}
+		out[r] = line
+	}
+	return out
+}
+
+// padCells cuts s to width cells and pads it with spaces to exactly width.
+func padCells(s string, width int) string {
+	s = cond.Truncate(s, width, "")
+	return s + strings.Repeat(" ", max(width-cellWidth(s), 0))
+}

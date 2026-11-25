@@ -69,6 +69,11 @@ type Model struct {
 	holdGen  int       // which hold loop a tick belongs to
 	nextStep time.Time // when the hold loop reads its next word
 
+	treeOpen  bool
+	tree      list       // the tree pane's list
+	treeItems []listItem // its items, from the document's headings or paragraphs
+	treeCur   int        // item last synced to, so a section change is noticed
+
 	lastSaved *[2]int // position and speed last handed to Options.Save
 }
 
@@ -78,6 +83,10 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		d = &doc.Document{}
 	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock}
+	m.treeItems = treeItems(d)
+	m.tree = newList(m.treeItems)
+	m.treeCur = -2
+	m.syncTree()
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
 	if m.clock == nil {
 		m.clock = timing.RealClock{}
@@ -122,6 +131,16 @@ func (m Model) save() {
 
 // Update handles keys, resizes and the engine's word advances.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	if nm, ok := next.(Model); ok {
+		nm.tree = nm.tree.Resize(nm.height - 1)
+		nm.syncTree()
+		return nm, cmd
+	}
+	return next, cmd
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height

@@ -1,0 +1,113 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func items(n int) []listItem {
+	out := make([]listItem, n)
+	for i := range out {
+		out[i] = listItem{Text: fmt.Sprintf("item %d", i), Value: i}
+	}
+	return out
+}
+
+func TestListCenter500(t *testing.T) {
+	const rows = 10
+	for _, c := range []struct{ sel, top int }{
+		{0, 0},     // clamped at the start
+		{3, 0},     // too near the start to center
+		{250, 245}, // centered: selected is row 5 of 10
+		{496, 490}, // too near the end to center
+		{499, 490}, // clamped at the end, no blank rows
+	} {
+		l := newList(items(500)).Resize(rows).Center(c.sel)
+		if l.top != c.top || l.sel != c.sel {
+			t.Errorf("Center(%d): top=%d sel=%d, want top=%d", c.sel, l.top, l.sel, c.top)
+		}
+		if l.sel < l.top || l.sel >= l.top+rows {
+			t.Errorf("Center(%d): selection out of view", c.sel)
+		}
+	}
+	// the selected row is in the middle of the drawn window
+	v := newList(items(500)).Resize(rows).Center(250).View(20, rows, false)
+	if !strings.HasPrefix(v[rows/2], "> item 250") {
+		t.Errorf("middle row = %q", v[rows/2])
+	}
+}
+
+func TestListScrollMinimal(t *testing.T) {
+	l := newList(items(500)).Resize(10)
+	for i := 0; i < 9; i++ {
+		l = l.Move(1)
+	}
+	if l.top != 0 {
+		t.Errorf("top = %d after moving within the window", l.top)
+	}
+	l = l.Move(1)
+	if l.top != 1 || l.sel != 10 {
+		t.Errorf("top=%d sel=%d, want 1 and 10", l.top, l.sel)
+	}
+	l = l.Move(-1000)
+	if l.sel != 0 || l.top != 0 {
+		t.Errorf("after Move(-1000): sel=%d top=%d", l.sel, l.top)
+	}
+	l = l.Move(1000)
+	if l.sel != 499 || l.top != 490 {
+		t.Errorf("after Move(1000): sel=%d top=%d", l.sel, l.top)
+	}
+}
+
+func TestListShorterThanWindow(t *testing.T) {
+	l := newList(items(3)).Resize(10).Center(2)
+	if l.top != 0 {
+		t.Errorf("top = %d", l.top)
+	}
+	v := l.View(12, 10, false)
+	if len(v) != 10 || strings.TrimSpace(v[5]) != "" {
+		t.Errorf("view = %q", v)
+	}
+}
+
+func TestListViewShape(t *testing.T) {
+	its := []listItem{
+		{Text: "日本語のとても長い見出しです", Level: 1},
+		{Text: "plain", Level: 0},
+		{Text: "a very long heading that cannot fit in the column", Level: 3},
+	}
+	for _, color := range []bool{false, true} {
+		l := newList(its).Resize(5).Highlight(1)
+		v := l.View(14, 5, color)
+		if len(v) != 5 {
+			t.Fatalf("rows = %d", len(v))
+		}
+		for _, line := range v {
+			if !color && cellWidth(line) != 14 {
+				t.Errorf("width %d: %q", cellWidth(line), line)
+			}
+		}
+	}
+	v := newList(its).Resize(5).Highlight(1).View(14, 5, false)
+	if v[0][0] != '>' || v[1][:2] != " *" {
+		t.Errorf("markers: %q %q", v[0], v[1])
+	}
+}
+
+func TestListEmptyAndTiny(t *testing.T) {
+	l := newList(nil).Resize(3)
+	if v := l.View(10, 3, false); len(v) != 3 {
+		t.Errorf("empty view rows = %d", len(v))
+	}
+	if _, ok := l.Selected(); ok {
+		t.Error("empty list has a selection")
+	}
+	l = l.Move(5).Center(2)
+	if v := newList(items(4)).View(0, 3, false); v != nil {
+		t.Errorf("zero width = %q", v)
+	}
+	if v := newList(items(4)).View(5, 0, false); v != nil {
+		t.Errorf("zero rows = %q", v)
+	}
+}

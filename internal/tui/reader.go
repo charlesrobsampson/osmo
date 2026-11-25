@@ -28,13 +28,21 @@ func (m Model) Render() string {
 	}
 	rows := m.height - 1 // the last row is the status line
 	lines := make([]string, 0, m.height)
-	lines = append(lines, m.reader(rows)...)
+	if cols := m.treeCols(); cols > 0 {
+		pane := m.tree.View(cols, rows, m.opts.Color)
+		body := m.reader(rows, m.width-cols-1)
+		for i := range body {
+			lines = append(lines, pane[i]+"|"+body[i])
+		}
+	} else {
+		lines = append(lines, m.reader(rows, m.width)...)
+	}
 	lines = append(lines, m.status())
 	return strings.Join(lines, "\n")
 }
 
-// reader returns rows lines with the word in the vertical middle.
-func (m Model) reader(rows int) []string {
+// reader returns rows lines, width cells wide, with the word in the vertical middle.
+func (m Model) reader(rows, width int) []string {
 	out := make([]string, rows)
 	if rows <= 0 {
 		return out
@@ -45,10 +53,10 @@ func (m Model) reader(rows int) []string {
 	}
 	word := m.word()
 	if rows < 3 {
-		out[(rows-1)/2] = render.Pivot(word, m.width, style)
+		out[(rows-1)/2] = render.Pivot(word, width, style)
 		return out
 	}
-	top, mid, bottom := render.PivotLines(word, m.width, style)
+	top, mid, bottom := render.PivotLines(word, width, style)
 	at := (rows - 3) / 2
 	out[at], out[at+1], out[at+2] = top, mid, bottom
 	return out
