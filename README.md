@@ -41,12 +41,25 @@ other file as plain text. The reader needs a terminal.
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 | t | show or hide the tree pane |
+| / | search: type a query (see below) |
+| n, N | next, previous match of the last search |
 | q, ctrl+c | quit |
 
 The tree pane (60 columns or wider) lists the headings, or the first words of
 each paragraph when there are none. A `*` marks the section being read and `>`
 the selection, so it works without color. While it is open, j, k and the arrow
 keys move the selection, enter jumps the reader there, and t or esc closes it.
+
+Search (`/`) pauses the reader and opens a prompt on the status row. The query
+is plain text, not a regular expression, and ignores case unless it has an
+uppercase letter. It matches over the whole document, across sentence and
+paragraph ends, so `sat. the` finds that run of words. Results show as snippets
+in the tree's column (the whole screen below 60 columns) as you type, with the
+reader staying where it is. While the prompt is open every key is text, except
+enter, esc, backspace, ctrl+u, up/down (or ctrl+p, ctrl+n) to choose a result,
+and ctrl+c to quit. Enter jumps to the chosen result and stays paused; n and N
+then step through the matches, wrapping. Esc returns to where you pressed `/`;
+t closes the results and keeps the place.
 
 Holding j or k pauses play and reads while the key is down. A terminal that
 reports key release (kitty keyboard protocol) is used as such; on any other,
