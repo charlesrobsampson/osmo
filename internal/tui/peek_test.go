@@ -345,3 +345,68 @@ func BenchmarkPeekOpenLargeSection(b *testing.B) {
 		_ = p.(Model).Render()
 	}
 }
+
+func TestPeekAndSearchDoNotOverlap(t *testing.T) {
+	last := func(m Model) string { l := lines(m); return l[len(l)-1] }
+
+	t.Run("slash closes peek and opens the prompt", func(t *testing.T) {
+		m, _, _ := newSearch(t, 80)
+		m = typed(t, m, "d")
+		if s := m.Render(); !strings.Contains(s, "[the]") {
+			t.Fatalf("peek not open:\n%s", s)
+		}
+		m = typed(t, m, "/")
+		if got := last(m); !strings.HasPrefix(got, "/_") {
+			t.Errorf("status row = %q, want the search prompt", got)
+		}
+		if strings.Contains(m.Render(), "[the]") {
+			t.Errorf("peek still on screen under the prompt:\n%s", m.Render())
+		}
+		m = typed(t, m, "d")
+		if got := last(m); !strings.HasPrefix(got, "/d_") {
+			t.Errorf("d in the prompt is text: status row = %q", got)
+		}
+		if strings.Contains(m.Render(), "[") {
+			t.Errorf("d in the prompt opened peek:\n%s", m.Render())
+		}
+	})
+
+	t.Run("peek beside kept results", func(t *testing.T) {
+		m, _, _ := newSearch(t, 80)
+		m = typed(t, m, "/cat")
+		m, _ = send(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+		m = typed(t, m, "d")
+		s := m.Render()
+		if !strings.Contains(s, "[cat]") || !strings.Contains(s, "cat sat.") {
+			t.Fatalf("want peek in the reader area and the results beside it:\n%s", s)
+		}
+		if prow, _ := wordCell(t, s, "[cat]"); prow != wordRow(8) {
+			t.Errorf("word on row %d, want the reader's row %d", prow, wordRow(8))
+		}
+		m = typed(t, m, "n")
+		if s := m.Render(); !strings.Contains(s, "[Cat]") {
+			t.Errorf("peek did not follow n:\n%s", s)
+		}
+		m, _ = send(t, m, escKey) // closes peek only
+		if s := m.Render(); strings.Contains(s, "[") || !strings.Contains(s, "cat sat.") {
+			t.Errorf("first esc should close peek and keep the results:\n%s", s)
+		}
+		m, _ = send(t, m, escKey) // now the search
+		if s := m.Render(); strings.Contains(s, "cat sat.") {
+			t.Errorf("second esc should close the search:\n%s", s)
+		}
+	})
+
+	t.Run("narrow screen", func(t *testing.T) {
+		m, _, _ := newSearch(t, 40)
+		m = typed(t, m, "/cat")
+		m, _ = send(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+		m = typed(t, m, "d")
+		if lines := strings.Count(m.Render(), "\n") + 1; lines != 9 {
+			t.Errorf("%d lines, want 9", lines)
+		}
+		if !strings.Contains(m.Render(), "[cat]") {
+			t.Errorf("peek not shown:\n%s", m.Render())
+		}
+	})
+}

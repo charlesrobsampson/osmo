@@ -42,6 +42,8 @@ other file as plain text. The reader needs a terminal.
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 | t | show or hide the tree pane |
 | d | peek: pause and show context; pressing it again shows the next level |
+| / | search: type a query (see below) |
+| n, N | next, previous match of the last search |
 | q, ctrl+c | quit |
 
 The tree pane (60 columns or wider) lists the headings, or the first words of
@@ -69,7 +71,21 @@ brackets take the place of the spaces beside the word, so nothing shifts).
 
 Other keys still work: s and f change the speed, q quits, and keys that move the
 reader (gg, G, w, e, a percent) make peek follow the new position. Peek draws
-inside the reader's area, so an open tree stays.
+inside the reader's area, so an open tree or kept search results stay beside it.
+`/` closes peek and opens the search prompt; while the prompt is open `d` is
+text. With search results kept (after enter), `d` opens peek beside them, and
+esc closes peek first, then the search.
+
+Search (`/`) pauses the reader and opens a prompt on the status row. The query
+is plain text, not a regular expression, and ignores case unless it has an
+uppercase letter. It matches over the whole document, across sentence and
+paragraph ends, so `sat. the` finds that run of words. Results show as snippets
+in the tree's column (the whole screen below 60 columns) as you type, with the
+reader staying where it is. While the prompt is open every key is text, except
+enter, esc, backspace, ctrl+u, up/down (or ctrl+p, ctrl+n) to choose a result,
+and ctrl+c to quit. Enter jumps to the chosen result and stays paused; n and N
+then step through the matches, wrapping. Esc returns to where you pressed `/`;
+t closes the results and keeps the place.
 
 Holding j or k pauses play and reads while the key is down. A terminal that
 reports key release (kitty keyboard protocol) is used as such; on any other,

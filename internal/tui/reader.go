@@ -28,11 +28,17 @@ func (m Model) Render() string {
 	}
 	rows := m.height - 1 // the last row is the status line
 	lines := make([]string, 0, m.height)
-	if cols := m.treeCols(); cols > 0 {
-		pane := m.tree.View(cols, rows, m.opts.Color)
+	if m.search.prompting && m.slotCols() == 0 {
+		lines = append(lines, m.search.results.View(m.width, rows, m.opts.Color)...)
+	} else if cols := m.slotCols(); cols > 0 {
+		pane := m.tree
+		if m.search.open {
+			pane = m.search.results
+		}
+		paneLines := pane.View(cols, rows, m.opts.Color)
 		body := m.reader(rows, m.paneWidth())
 		for i := range body {
-			lines = append(lines, pane[i]+"|"+body[i])
+			lines = append(lines, paneLines[i]+"|"+body[i])
 		}
 	} else {
 		lines = append(lines, m.reader(rows, m.width)...)
@@ -76,8 +82,15 @@ func (m Model) word() string {
 }
 
 func (m Model) status() string {
+	if m.search.prompting {
+		return m.searchLine()
+	}
 	pos := m.engine.Pos()
-	line := statusLine(m.headingAt(pos), m.engine.Config().WPM,
+	heading := m.headingAt(pos)
+	if m.search.query != "" {
+		heading = m.searchLabel()
+	}
+	line := statusLine(heading, m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
 		return lipgloss.NewStyle().Faint(true).Render(line)
@@ -93,9 +106,9 @@ func wordRow(rows int) int {
 	return (rows-3)/2 + 1
 }
 
-// paneWidth is the width the reader gets: all of the screen, less the tree.
+// paneWidth is the width the reader gets: all of the screen, less the side column.
 func (m Model) paneWidth() int {
-	if cols := m.treeCols(); cols > 0 {
+	if cols := m.slotCols(); cols > 0 {
 		return m.width - cols - 1
 	}
 	return m.width
