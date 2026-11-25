@@ -2,7 +2,7 @@
 
 A terminal reader that shows text one word at a time in a fixed spot, at a speed you choose, so your eyes never have to track across lines.
 
-Status: work in progress. `osmo file.md` opens the reader screen; the other flags are not wired yet.
+Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen; `--follow` is not wired yet.
 
 ## Usage
 
@@ -16,6 +16,14 @@ osmo [flags] [path]
 ```
 
 Flags go before the path. A path cannot be combined with `-c`.
+
+## Input
+
+- `osmo path` reads a file.
+- `pbpaste | osmo` (or `osmo < file`, or `osmo -`) reads standard input as plain text. A path on the command line wins over piped input. The keys are read from the controlling terminal, so the reader still works while the text comes through the pipe.
+- `osmo -c` continues the last file you opened, at its saved place and speed. It says so if there is none yet, or if that file is gone. Piped text has no name to remember it by, so it is never saved and `-c` never reopens it.
+
+An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
 `osmo file.md` shows the reader: the current word in the middle of the screen
 with its pivot letter on a fixed column, and one status line at the bottom with
@@ -52,3 +60,5 @@ the file's absolute path with symlinks resolved. Editing a file keeps its place
 over. Writes go to a temporary file that is then renamed over the old one, so a
 crash cannot leave a half-written file. A missing or corrupt state file just
 means starting at the first word.
+
+The last document is one more small file, `last.json`, in the same directory, holding the absolute path of the last file opened.

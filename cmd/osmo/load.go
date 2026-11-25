@@ -1,14 +1,12 @@
 package main
 
 import (
-	"fmt"
+	"errors"
+	"io"
 	"os"
-	"path/filepath"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/tty"
 )
@@ -16,23 +14,54 @@ import (
 // environment is what the reader needs from the outside world.
 type environment struct {
 	getenv     func(string) string
-	isTerminal func() bool
-	start      func(m tea.Model) error
-	store      *state.Store // where resume positions live; nil keeps none
+	isTerminal func() bool                              // standard output is a terminal
+	stdin      io.Reader                                // where piped text comes from
+	stdinData  func() bool                              // stdin is a pipe or file, not a terminal; nil means no
+	keyboard   func() (io.Reader, error)                // where keys come from; nil reader means stdin
+	start      func(m tea.Model, input io.Reader) error // input nil means stdin
+	store      *state.Store                             // where resume positions live; nil keeps none
 }
 
 func systemEnv() environment {
 	return environment{
-		store:  state.DefaultStore(),
-		getenv: os.Getenv,
-		isTerminal: func() bool {
-			return tty.IsTerminal(os.Stdin) && tty.IsTerminal(os.Stdout)
-		},
-		start: func(m tea.Model) error {
-			_, err := tea.NewProgram(m).Run()
+		store:      state.DefaultStore(),
+		getenv:     os.Getenv,
+		isTerminal: func() bool { return tty.IsTerminal(os.Stdout) },
+		stdin:      os.Stdin,
+		stdinData:  stdinHasData,
+		keyboard:   systemKeyboard,
+		start: func(m tea.Model, input io.Reader) error {
+			var opts []tea.ProgramOption
+			if input != nil {
+				opts = append(opts, tea.WithInput(input))
+			}
+			_, err := tea.NewProgram(m, opts...).Run()
 			return err
 		},
 	}
+}
+
+// stdinHasData reports whether standard input is a pipe, a socket or a file.
+// A terminal and a device such as /dev/null are not input.
+func stdinHasData() bool {
+	info, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&(os.ModeNamedPipe|os.ModeSocket) != 0 || info.Mode().IsRegular()
+}
+
+// systemKeyboard returns where keys come from: standard input when it is a
+// terminal, else the controlling terminal.
+func systemKeyboard() (io.Reader, error) {
+	if tty.IsTerminal(os.Stdin) {
+		return nil, nil
+	}
+	f, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+	if err != nil {
+		return nil, errors.New("the reader needs a terminal for the keyboard, and none is available")
+	}
+	return f, nil
 }
 
 // termCaps decides from the environment whether to use color and the alternate
@@ -44,21 +73,4 @@ func termCaps(getenv func(string) string) (color, altScreen bool) {
 		return false, false
 	}
 	return getenv("NO_COLOR") == "", true
-}
-
-// loadDocument reads path: Markdown for .md and .markdown, plain text otherwise.
-func loadDocument(path string) (*doc.Document, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	if info, err := f.Stat(); err == nil && info.IsDir() {
-		return nil, fmt.Errorf("%s is a directory", path)
-	}
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".md", ".markdown":
-		return doc.ParseMarkdown(f)
-	}
-	return doc.ParseText(f)
 }
