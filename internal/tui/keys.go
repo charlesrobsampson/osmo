@@ -96,7 +96,7 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.search.prompting {
 		return m.searchKey(msg)
 	}
-	if m.search.open {
+	if m.search.query != "" {
 		if next, ok := m.resultsKey(keyName(msg)); ok {
 			next.matcher.Reset()
 			return next, nil

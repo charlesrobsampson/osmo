@@ -280,3 +280,16 @@ func TestSearchRenderBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchNarrowEscAfterEnter(t *testing.T) {
+	for _, key := range []string{"esc", "t"} {
+		m, e, _ := newSearch(t, 40)
+		m = typed(t, m, "/cat")
+		m = tkey(t, m, "enter")
+		m = tkey(t, m, key)
+		want := map[string]int{"esc": 0, "t": 1}[key]
+		if e.Pos() != want || strings.Contains(m.Render(), "/cat") {
+			t.Errorf("%s: pos %d, want %d with search cleared:\n%s", key, e.Pos(), want, m.Render())
+		}
+	}
+}
