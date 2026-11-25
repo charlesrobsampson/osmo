@@ -27,8 +27,9 @@ type Options struct {
 	Clock timing.Clock
 
 	// Save is told the position and speed when they changed, every SaveEvery
-	// and on quit. nil turns saving off.
-	Save func(pos, wpm int)
+	// and on quit. nil turns saving off. A save that returns an error is tried
+	// again at the next tick and on quit, even if nothing moved.
+	Save func(pos, wpm int) error
 
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
@@ -114,8 +115,9 @@ func (m Model) save() {
 	if cur == *m.lastSaved {
 		return
 	}
-	*m.lastSaved = cur
-	m.opts.Save(cur[0], cur[1])
+	if m.opts.Save(cur[0], cur[1]) == nil {
+		*m.lastSaved = cur
+	}
 }
 
 // Update handles keys, resizes and the engine's word advances.

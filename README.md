@@ -37,6 +37,10 @@ reports key release (kitty keyboard protocol) is used as such; on any other,
 including Termux, the reader reads while key repeat keeps arriving and stops
 when it ends. The keys come from the home keymap, a table in `internal/keys`.
 
+On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
+screen is plain text with the same layout, and the alternate screen is not
+used. The pivot letter is then marked only by the guide marks above and below it.
+
 ## Resume
 
 osmo remembers the position and speed of each file you read and picks up there
@@ -48,7 +52,3 @@ the file's absolute path with symlinks resolved. Editing a file keeps its place
 over. Writes go to a temporary file that is then renamed over the old one, so a
 crash cannot leave a half-written file. A missing or corrupt state file just
 means starting at the first word.
-
-On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
-screen is plain text with the same layout, and the alternate screen is not
-used. The pivot letter is then marked only by the guide marks above and below it.

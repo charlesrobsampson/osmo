@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,9 +13,21 @@ type saved struct{ pos, wpm int }
 
 func newSaving(t *testing.T) (Model, *timing.Engine, *[]saved) {
 	t.Helper()
+	return newSavingErr(t, nil)
+}
+
+// newSavingErr is newSaving with a Save that fails while *fail is true.
+func newSavingErr(t *testing.T, fail *bool) (Model, *timing.Engine, *[]saved) {
+	t.Helper()
 	m, e, clk := newTest(t, "one two three four five six")
 	var got []saved
-	m = New(m.doc, e, Options{Clock: clk, Save: func(pos, wpm int) { got = append(got, saved{pos, wpm}) }})
+	m = New(m.doc, e, Options{Clock: clk, Save: func(pos, wpm int) error {
+		got = append(got, saved{pos, wpm})
+		if fail != nil && *fail {
+			return errors.New("disk full")
+		}
+		return nil
+	}})
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 9})
 	return m, e, &got
 }
@@ -74,5 +87,24 @@ func TestQuitWithoutChangeDoesNotSave(t *testing.T) {
 	send(t, m, tea.KeyPressMsg{Code: 'q', Text: "q"})
 	if len(*got) != 0 {
 		t.Fatalf("got %v", *got)
+	}
+}
+
+func TestFailedSaveIsRetriedOnQuit(t *testing.T) {
+	fail := true
+	m, e, got := newSavingErr(t, &fail)
+	e.Seek(3)
+	m, _ = send(t, m, saveTickMsg{})
+	if len(*got) != 1 {
+		t.Fatalf("got %v", *got)
+	}
+	m, _ = send(t, m, saveTickMsg{}) // still failing: tried again
+	if len(*got) != 2 {
+		t.Fatalf("not retried: %v", *got)
+	}
+	fail = false
+	send(t, m, tea.KeyPressMsg{Code: 'q', Text: "q"})
+	if len(*got) != 3 || (*got)[2].pos != 3 {
+		t.Fatalf("quit did not retry: %v", *got)
 	}
 }
