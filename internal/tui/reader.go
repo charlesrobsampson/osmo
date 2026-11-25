@@ -3,21 +3,25 @@ package tui
 import (
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
 
 // Colors as SGR parameters, the form render.Style takes.
-// The status line is drawn faint when color is on.
-const (
-	faint = "\x1b[2m"
-	reset = "\x1b[0m"
-)
-
 var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2"}
 
-// View draws the reader in the middle of the screen and the status line on the
+// View is the screen for Bubble Tea: Render, plus the alternate screen setting.
+func (m Model) View() tea.View {
+	v := tea.NewView(m.Render())
+	v.AltScreen = m.opts.AltScreen
+	return v
+}
+
+// Render draws the reader in the middle of the screen and the status line on the
 // last row. It always returns exactly height lines, none wider than width cells.
-func (m Model) View() string {
+func (m Model) Render() string {
 	if m.width <= 0 || m.height <= 0 {
 		return ""
 	}
@@ -64,7 +68,7 @@ func (m Model) status() string {
 	line := statusLine(m.headingAt(pos), m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
-		return faint + line + reset
+		return lipgloss.NewStyle().Faint(true).Render(line)
 	}
 	return line
 }

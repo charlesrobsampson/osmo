@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -42,7 +42,7 @@ func newTestDoc(t *testing.T, d *doc.Document) (Model, *timing.Engine, *timing.F
 	return next.(Model), e, clk
 }
 
-var space = tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
+var space = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 
 func send(t *testing.T, m Model, msg tea.Msg) (Model, tea.Cmd) {
 	t.Helper()

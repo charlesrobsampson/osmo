@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/tty"
@@ -16,7 +16,7 @@ import (
 type environment struct {
 	getenv     func(string) string
 	isTerminal func() bool
-	start      func(m tea.Model, altScreen bool) error
+	start      func(m tea.Model) error
 }
 
 func systemEnv() environment {
@@ -25,12 +25,8 @@ func systemEnv() environment {
 		isTerminal: func() bool {
 			return tty.IsTerminal(os.Stdin) && tty.IsTerminal(os.Stdout)
 		},
-		start: func(m tea.Model, altScreen bool) error {
-			var opts []tea.ProgramOption
-			if altScreen {
-				opts = append(opts, tea.WithAltScreen())
-			}
-			_, err := tea.NewProgram(m, opts...).Run()
+		start: func(m tea.Model) error {
+			_, err := tea.NewProgram(m).Run()
 			return err
 		},
 	}

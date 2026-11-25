@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func TestStartsPaused(t *testing.T) {
@@ -115,7 +115,7 @@ func TestEndOfDocument(t *testing.T) {
 	if cmd != nil {
 		t.Error("work started at the end")
 	}
-	if v := m.View(); !contains(v, "two") {
+	if v := m.Render(); !contains(v, "two") {
 		t.Errorf("last word not shown at the end:\n%s", v)
 	}
 	// Play at the end does nothing.
@@ -131,13 +131,13 @@ func TestEmptyDocument(t *testing.T) {
 	if m.Playing() || cmd != nil {
 		t.Error("an empty document should not play")
 	}
-	_ = m.View() // must not panic
+	_ = m.Render() // must not panic
 }
 
 func TestQuit(t *testing.T) {
-	for _, k := range []tea.KeyMsg{
-		{Type: tea.KeyRunes, Runes: []rune{'q'}},
-		{Type: tea.KeyCtrlC},
+	for _, k := range []tea.KeyPressMsg{
+		{Code: 'q', Text: "q"},
+		{Code: 'c', Mod: tea.ModCtrl},
 	} {
 		m, _, _ := newTest(t, "one two three")
 		m, _ = send(t, m, space)
@@ -157,7 +157,7 @@ func TestQuitStopsWaiting(t *testing.T) {
 	ch := make(chan tea.Msg, 1)
 	go func() { ch <- cmd() }()
 	clk.WaitCreated(1)
-	send(t, m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	send(t, m, tea.KeyPressMsg{Code: 'q', Text: "q"})
 	select {
 	case <-ch:
 	case <-time.After(5 * time.Second):
@@ -185,6 +185,6 @@ func TestResizeKeepsPosition(t *testing.T) {
 		if !m.Playing() {
 			t.Fatalf("%v: resize stopped playback", sz)
 		}
-		_ = m.View()
+		_ = m.Render()
 	}
 }

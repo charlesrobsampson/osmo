@@ -103,7 +103,7 @@ func TestHeadingAt(t *testing.T) {
 
 func TestViewHasStatusLine(t *testing.T) {
 	m, _, _ := newTestMD(t, "# Title\n\nalpha beta gamma\n")
-	lines := strings.Split(m.View(), "\n")
+	lines := strings.Split(m.Render(), "\n")
 	last := lines[len(lines)-1]
 	for _, want := range []string{"Title", "60 wpm", "0%", "left"} {
 		if !contains(last, want) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -15,6 +15,10 @@ type Options struct {
 	// Color turns on colors and the faint status line. Off, the screen is plain
 	// text with the same layout, for terminals without color.
 	Color bool
+
+	// AltScreen draws on the alternate screen, so the reader leaves the
+	// scrollback as it found it. Off for terminals that do not have one.
+	AltScreen bool
 }
 
 // advanceMsg is the result of one wait for the next word. gen says which play
@@ -58,7 +62,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.key(msg)
 	case advanceMsg:
 		if !m.playing || msg.gen != m.gen {
@@ -73,7 +77,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) key(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "q", "ctrl+c":
 		m.stop()

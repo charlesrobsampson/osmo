@@ -72,7 +72,7 @@ func openReader(path string, env environment) error {
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
 	color, altScreen := termCaps(env.getenv)
-	return env.start(tui.New(d, engine, tui.Options{Color: color}), altScreen)
+	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen}))
 }
 
 // errFlag marks errors the flag package has already reported on stderr.

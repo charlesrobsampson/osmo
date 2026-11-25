@@ -8,14 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // fakeEnv records what would have been started.
 type fakeEnv struct {
 	env     environment
 	started tea.Model
-	screen  bool
 	runs    int
 }
 
@@ -24,8 +23,8 @@ func newFakeEnv(vars map[string]string, tty bool) *fakeEnv {
 	f.env = environment{
 		getenv:     func(k string) string { return vars[k] },
 		isTerminal: func() bool { return tty },
-		start: func(m tea.Model, altScreen bool) error {
-			f.started, f.screen = m, altScreen
+		start: func(m tea.Model) error {
+			f.started = m
 			f.runs++
 			return nil
 		},
@@ -45,7 +44,7 @@ func write(t *testing.T, name, text string) string {
 func viewOf(t *testing.T, m tea.Model) string {
 	t.Helper()
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 60, Height: 9})
-	return m.View()
+	return m.View().Content
 }
 
 func TestOpensFile(t *testing.T) {
@@ -135,7 +134,7 @@ func TestOpenFailures(t *testing.T) {
 
 func TestStartError(t *testing.T) {
 	f := newFakeEnv(nil, true)
-	f.env.start = func(tea.Model, bool) error { return errors.New("boom") }
+	f.env.start = func(tea.Model) error { return errors.New("boom") }
 	var out, errb bytes.Buffer
 	if code := runWith([]string{write(t, "a.md", "x")}, &out, &errb, f.env); code != 1 {
 		t.Errorf("code %d, want 1", code)
@@ -171,7 +170,7 @@ func TestPlainTerminalIsPlain(t *testing.T) {
 	f := newFakeEnv(map[string]string{"TERM": "dumb"}, true)
 	var out, errb bytes.Buffer
 	runWith([]string{write(t, "a.md", "# T\n\nsome words\n")}, &out, &errb, f.env)
-	if f.screen {
+	if f.started.View().AltScreen {
 		t.Error("alt screen on a dumb terminal")
 	}
 	if v := viewOf(t, f.started); strings.Contains(v, "\x1b") {
