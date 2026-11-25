@@ -103,9 +103,9 @@ func (f *fake) copier(env map[string]string, out *bytes.Buffer) *Copier {
 			}
 			return "", exec.ErrNotFound
 		},
-		Run: func(name string, args []string, stdin []byte) error {
+		Run: func(name string, args []string, stdin string) error {
 			f.calls = append(f.calls, name)
-			f.stdin[name] = append([]byte(nil), stdin...)
+			f.stdin[name] = []byte(stdin)
 			f.args[name] = args
 			if f.fail[name] {
 				return errors.New("boom")

@@ -5,6 +5,11 @@
 // wl-copy and xclip. In Termux, termux-clipboard-set comes first, because it
 // is the reliable path there. Copy never alters the bytes it is given.
 //
+// Under GNU screen (STY set) OSC 52 is written as is: screen needs its own
+// passthrough framing, which is not supported, so there Copy leans on the
+// native commands. Under tmux the sequence is wrapped (tmux needs
+// allow-passthrough on).
+//
 // OSC 52 size limit: many terminals ignore or truncate payloads above about
 // 100 KB, and a second sequence replaces the clipboard rather than appending
 // to it, so splitting a large text across sequences would copy only the last
@@ -22,6 +27,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/charlesrobsampson/osmo/internal/tty"
 )
 
 // Method names the way a copy was done.
@@ -65,7 +72,7 @@ type Copier struct {
 	Getenv   func(string) string
 	LookPath func(string) (string, error)
 	// Run starts a command with stdin and waits for it.
-	Run func(name string, args []string, stdin []byte) error
+	Run func(name string, args []string, stdin string) error
 	// Out is the terminal OSC 52 is written to; nil disables OSC 52.
 	Out io.Writer
 }
@@ -76,13 +83,13 @@ func Default() *Copier {
 	c := &Copier{
 		Getenv:   os.Getenv,
 		LookPath: exec.LookPath,
-		Run: func(name string, args []string, stdin []byte) error {
+		Run: func(name string, args []string, stdin string) error {
 			cmd := exec.Command(name, args...)
-			cmd.Stdin = strings.NewReader(string(stdin))
+			cmd.Stdin = strings.NewReader(stdin)
 			return cmd.Run()
 		},
 	}
-	if fi, err := os.Stdout.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
+	if tty.IsTerminal(os.Stdout) {
 		c.Out = os.Stdout
 	}
 	return c
@@ -131,7 +138,7 @@ func (c *Copier) Copy(text string) (Method, error) {
 		if _, err := c.LookPath(name); err != nil {
 			return "", false
 		}
-		if err := c.Run(name, cmd.args, []byte(text)); err != nil {
+		if err := c.Run(name, cmd.args, text); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", name, err))
 			return "", false
 		}

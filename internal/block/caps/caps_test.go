@@ -16,7 +16,7 @@ func env(kv ...string) func(string) string {
 	return func(k string) string { return m[k] }
 }
 
-func TestFromEnv(t *testing.T) {
+func TestDetectEnv(t *testing.T) {
 	cases := []struct {
 		name string
 		env  func(string) string
@@ -43,7 +43,7 @@ func TestFromEnv(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := FromEnv(c.env); got != c.want {
+			if got := DetectEnv(c.env); got != c.want {
 				t.Fatalf("got %+v want %+v", got, c.want)
 			}
 		})

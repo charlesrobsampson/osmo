@@ -1,7 +1,7 @@
 // Package caps detects what the terminal can display: color depth, kitty
 // graphics and key-release events.
 //
-// FromEnv guesses from environment variables alone. Probe asks the terminal
+// DetectEnv guesses from environment variables alone. Probe asks the terminal
 // with queries that are safe to send: a terminal that does not understand
 // them ignores them, and a DA1 query sent last always gets an answer, so a
 // silent terminal is told apart from a slow one. Detect combines the two and
@@ -16,9 +16,11 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
+	"github.com/charlesrobsampson/osmo/internal/tty"
 )
 
 // Color is the color depth a terminal can show.
@@ -41,8 +43,8 @@ type Caps struct {
 	Probed bool
 }
 
-// FromEnv derives Caps from environment variables only.
-func FromEnv(getenv func(string) string) Caps {
+// DetectEnv derives Caps from environment variables only.
+func DetectEnv(getenv func(string) string) Caps {
 	term := getenv("TERM")
 	prog := getenv("TERM_PROGRAM")
 	var c Caps
@@ -170,59 +172,65 @@ func shouldProbe(getenv func(string) string, tty bool) bool {
 	return tty && t != "" && t != "dumb"
 }
 
+// ttyPath is the controlling terminal.
+const ttyPath = "/dev/tty"
+
 // probeTimeout bounds how long Detect waits for a terminal to answer.
 const probeTimeout = 200 * time.Millisecond
 
 // Detect reports what the terminal supports, using the environment and, when
 // stdin and stdout are both terminals, safe queries. It never fails: when it
 // cannot probe, the environment alone decides.
+//
+// The queries go to the controlling terminal opened as /dev/tty, because
+// os.Stdin is blocking and cannot enforce a read deadline. Where /dev/tty
+// cannot enforce one either (macOS), Probe refuses and the environment
+// decides.
 func Detect() Caps {
-	c := FromEnv(os.Getenv)
-	if !shouldProbe(os.Getenv, isTTY(os.Stdin) && isTTY(os.Stdout)) {
+	c := DetectEnv(os.Getenv)
+	if !shouldProbe(os.Getenv, tty.IsTerminal(os.Stdin) && tty.IsTerminal(os.Stdout)) {
 		return c
 	}
-	restore, err := rawMode()
+	f, err := os.OpenFile(ttyPath, os.O_RDWR|syscall.O_NOCTTY, 0)
+	if err != nil {
+		return c
+	}
+	defer f.Close()
+	restore, err := rawMode(ttyPath)
 	if err != nil {
 		return c
 	}
 	defer restore()
-	r, err := Probe(stdTerm{}, probeTimeout)
+	r, err := Probe(f, probeTimeout)
 	if err != nil {
 		return c
 	}
 	return merge(c, r)
 }
 
-type stdTerm struct{}
-
-func (stdTerm) Read(p []byte) (int, error)  { return os.Stdin.Read(p) }
-func (stdTerm) Write(p []byte) (int, error) { return os.Stdout.Write(p) }
-func (stdTerm) SetReadDeadline(t time.Time) error {
-	return os.Stdin.SetReadDeadline(t)
-}
-
-func isTTY(f *os.File) bool {
-	fi, err := f.Stat()
-	return err == nil && fi.Mode()&os.ModeCharDevice != 0
-}
-
-// rawMode puts the terminal in raw mode using stty (standard library only)
-// and returns a function that restores it.
-func rawMode() (func(), error) {
-	get := exec.Command("stty", "-g")
-	get.Stdin = os.Stdin
-	saved, err := get.Output()
+// rawMode puts the terminal at path in raw mode using stty (standard library
+// only) and returns a function that restores it. It opens its own handle:
+// handing a file to a child process makes Go switch it to blocking mode,
+// which would take away the read deadline Probe depends on.
+func rawMode(path string) (func(), error) {
+	h, err := os.OpenFile(path, os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
 		return nil, err
 	}
-	run := func(args ...string) error {
+	stty := func(args ...string) *exec.Cmd {
 		c := exec.Command("stty", args...)
-		c.Stdin = os.Stdin
-		return c.Run()
+		c.Stdin = h
+		return c
 	}
-	if err := run("raw", "-echo"); err != nil {
+	saved, err := stty("-g").Output()
+	if err != nil {
+		h.Close()
+		return nil, err
+	}
+	if err := stty("raw", "-echo").Run(); err != nil {
+		h.Close()
 		return nil, err
 	}
 	state := strings.TrimSpace(string(saved))
-	return func() { _ = run(state) }, nil
+	return func() { _ = stty(state).Run(); h.Close() }, nil
 }
