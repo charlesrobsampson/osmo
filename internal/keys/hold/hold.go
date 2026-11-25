@@ -27,7 +27,8 @@
 // asking it on every pace tick. A direction change during a hold keeps Reading
 // true, returns Step in the new direction and never returns Stop: the new key
 // takes over at once in both modes. A late release of the old key is ignored.
-// Events with Ctrl, Alt, Shift or Super held are ignored.
+// Presses with Ctrl, Alt, Shift or Super held are ignored; a release or repeat
+// of the key being held still counts when a modifier was pressed meanwhile.
 package hold
 
 import "time"
@@ -161,10 +162,18 @@ func (h *Hold) dirOf(k rune) (Dir, bool) {
 // Feed handles one event.
 func (h *Hold) Feed(e Event) Action {
 	d, ok := h.dirOf(e.Key)
-	if !ok || e.Mods&modMask != 0 {
+	if !ok {
 		return Action{}
 	}
 	now := h.clock.Now()
+	if e.Mods&modMask != 0 {
+		// A modified press is a different key chord and is ignored. But the
+		// release or repeat of the key being held may carry a modifier the
+		// user pressed meanwhile, and must still reach the held key.
+		if !h.cfg.Protocol || e.Kind == Press || h.st == idle || h.key != e.Key {
+			return Action{}
+		}
+	}
 	if h.cfg.Protocol {
 		return h.feedProtocol(e, d, now)
 	}

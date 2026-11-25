@@ -153,6 +153,23 @@ func TestModifiedKeysIgnored(t *testing.T) {
 	}
 }
 
+func TestModifiedReleaseStopsHold(t *testing.T) {
+	c := newFake()
+	h := New(cfg(true), c)
+	h.Feed(press('j'))
+	c.Advance(1500 * time.Millisecond)
+	expect(t, h.Feed(Event{Key: 'j', Kind: Repeat, Mods: Shift}), Action{})
+	c.Advance(1500 * time.Millisecond)
+	expect(t, h.Tick(), Action{}) // the modified repeat kept the hold alive
+	expect(t, h.Feed(Event{Key: 'j', Kind: Release, Mods: Shift}), Action{Stop, Forward})
+	if h.Reading() {
+		t.Fatal("still reading")
+	}
+	// A modified release of another key is ignored.
+	h.Feed(press('j'))
+	expect(t, h.Feed(Event{Key: 'k', Kind: Release, Mods: Ctrl}), Action{})
+}
+
 func TestProtocolMaxSilence(t *testing.T) {
 	c := newFake()
 	h := New(cfg(true), c)

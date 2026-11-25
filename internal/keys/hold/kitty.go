@@ -24,7 +24,10 @@ const (
 // events. CSI-u sequences (ESC [ code[:shifted[:base]] ; mods[:event] ... u)
 // carry the event type: 1 press (default), 2 repeat, 3 release. Other
 // sequences are skipped. An incomplete trailing sequence is returned as rest
-// so the caller can prepend it to the next read.
+// so the caller can prepend it to the next read. A lone trailing ESC is also
+// returned as rest, because it may begin a sequence or an Alt chord; a caller
+// that wants a real Esc press should flush it after a short timeout, or a
+// later key is read as Alt+key.
 func Parse(b []byte) (events []Event, rest []byte) {
 	for i := 0; i < len(b); {
 		if b[i] != 0x1b {
