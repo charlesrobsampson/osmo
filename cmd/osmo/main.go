@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
@@ -52,28 +53,59 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		fmt.Fprintf(stdout, "osmo %s\n", version)
 		return 0
 	}
-	if opts.path == "" {
+	stdinData := env.stdinData != nil && env.stdinData()
+	src, err := selectInput(opts, stdinData)
+	if err != nil {
+		fmt.Fprintf(stderr, "osmo: %v\n", err)
+		return 1
+	}
+	if src.kind == fromNone {
 		return 0
 	}
-	if err := openReader(opts.path, env); err != nil {
+	if src.kind == fromLast {
+		path, ok := env.store.Last()
+		if !ok {
+			fmt.Fprintln(stderr, "osmo: no document to continue yet; open one with: osmo <file>")
+			return 1
+		}
+		if _, err := os.Stat(path); err != nil {
+			fmt.Fprintf(stderr, "osmo: the last document, %s, can no longer be read; open another with: osmo <file>\n", path)
+			return 1
+		}
+		src = source{kind: fromFile, path: path}
+	}
+	if err := openReader(src, env); err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1
 	}
 	return 0
 }
 
-// openReader loads path and runs the reader on it, paused at the first word.
-func openReader(path string, env environment) error {
+// openReader loads the document and runs the reader on it, paused at the
+// first word, or at the saved place for a file.
+func openReader(src source, env environment) error {
 	if !env.isTerminal() {
-		return errors.New("the reader needs a terminal on standard input and output")
+		return errors.New("the reader needs a terminal on standard output")
 	}
-	d, err := loadDocument(path)
+	var d *doc.Document
+	var err error
+	path := src.path
+	if src.kind == fromStdin {
+		if env.stdin == nil {
+			return errors.New("no standard input")
+		}
+		d, err = parseInput(env.stdin, stdinName, false)
+	} else {
+		d, err = loadDocument(path)
+	}
 	if err != nil {
 		return err
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
 	var save func(pos, wpm int) error
-	if env.store != nil && env.store.Dir != "" {
+	// Piped text has no name to remember it by, so only files resume and
+	// become the document -c continues.
+	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
 		// Resume where the last run left off. A saved position is clamped to
 		// this document, and no file at all means the start.
 		r := env.store.Load(path, d.WordCount())
@@ -84,8 +116,22 @@ func openReader(path string, env environment) error {
 		// A failed save must never stop the reader: the model only retries it.
 		save = func(pos, wpm int) error { return env.store.Save(path, state.Resume{Pos: pos, WPM: wpm}) }
 	}
+	var input io.Reader
+	if env.keyboard != nil {
+		if input, err = env.keyboard(); err != nil {
+			return err
+		}
+		if c, ok := input.(io.Closer); ok {
+			defer c.Close()
+		}
+	}
+	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
+		// Only a document that is about to be shown becomes the last one.
+		// Best effort: not knowing it costs only -c.
+		_ = env.store.SaveLast(path)
+	}
 	color, altScreen := termCaps(env.getenv)
-	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}))
+	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}), input)
 }
 
 // errFlag marks errors the flag package has already reported on stderr.

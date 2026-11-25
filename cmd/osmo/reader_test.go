@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,7 @@ import (
 type fakeEnv struct {
 	env     environment
 	started tea.Model
+	input   io.Reader
 	runs    int
 }
 
@@ -23,8 +25,9 @@ func newFakeEnv(vars map[string]string, tty bool) *fakeEnv {
 	f.env = environment{
 		getenv:     func(k string) string { return vars[k] },
 		isTerminal: func() bool { return tty },
-		start: func(m tea.Model) error {
+		start: func(m tea.Model, input io.Reader) error {
 			f.started = m
+			f.input = input
 			f.runs++
 			return nil
 		},
@@ -134,7 +137,7 @@ func TestOpenFailures(t *testing.T) {
 
 func TestStartError(t *testing.T) {
 	f := newFakeEnv(nil, true)
-	f.env.start = func(tea.Model) error { return errors.New("boom") }
+	f.env.start = func(tea.Model, io.Reader) error { return errors.New("boom") }
 	var out, errb bytes.Buffer
 	if code := runWith([]string{write(t, "a.md", "x")}, &out, &errb, f.env); code != 1 {
 		t.Errorf("code %d, want 1", code)

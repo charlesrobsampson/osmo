@@ -70,7 +70,7 @@ func TestRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := run(tt.args, &stdout, &stderr)
+			code := runWith(tt.args, &stdout, &stderr, newFakeEnv(nil, true).env)
 			if code != tt.wantCode {
 				t.Fatalf("exit code %d, want %d (stderr %q)", code, tt.wantCode, stderr.String())
 			}
