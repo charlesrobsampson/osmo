@@ -77,3 +77,60 @@ func TestMatcherNamedKeysAreNotPrefixes(t *testing.T) {
 		t.Errorf("ctrl+c = %v, %q", res, act)
 	}
 }
+
+func TestHomeHasSectionKeys(t *testing.T) {
+	km := Home()
+	for key, want := range map[string]Action{"w": HeadingPrev, "e": HeadingNext, "%": Percent} {
+		if got := km[key]; got != want {
+			t.Errorf("home[%q] = %q, want %q", key, got, want)
+		}
+	}
+}
+
+func TestMatcherCount(t *testing.T) {
+	tests := []struct {
+		name      string
+		keys      []string
+		wantAct   Action
+		wantCount int
+	}{
+		{"no count", []string{"%"}, Percent, 0},
+		{"one digit", []string{"5", "%"}, Percent, 5},
+		{"two digits", []string{"5", "0", "%"}, Percent, 50},
+		{"zero is not a start", []string{"0", "5", "%"}, Percent, 5},
+		{"dropped by an unbound key", []string{"5", "x", "%"}, Percent, 0},
+		{"dropped by a bound key", []string{"5", "q", "%"}, Percent, 0},
+		{"kept through a sequence", []string{"3", "g", "g"}, Top, 3},
+		{"huge counts are capped", []string{"9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "%"}, Percent, maxCount},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := NewMatcher(Home())
+			var res Result
+			var act Action
+			for _, k := range tt.keys {
+				res, act = m.Feed(k)
+			}
+			if res != Match || act != tt.wantAct || m.Count() != tt.wantCount {
+				t.Errorf("= %v, %q, count %d; want Match, %q, count %d", res, act, m.Count(), tt.wantAct, tt.wantCount)
+			}
+		})
+	}
+}
+
+func TestMatcherCountIsUsedOnce(t *testing.T) {
+	m := NewMatcher(Home())
+	m.Feed("4")
+	m.Feed("%")
+	m.Feed("%")
+	if m.Count() != 0 {
+		t.Errorf("second %% reused the count: %d", m.Count())
+	}
+}
+
+func TestMatcherBoundDigitIsNotACount(t *testing.T) {
+	m := NewMatcher(Keymap{"1": Faster, "%": Percent})
+	if res, act := m.Feed("1"); res != Match || act != Faster {
+		t.Errorf("Feed(1) = %v, %q", res, act)
+	}
+}
