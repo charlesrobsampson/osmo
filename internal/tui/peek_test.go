@@ -176,10 +176,10 @@ func TestPeekScrolling(t *testing.T) {
 		wantRow string // what the fixed row holds after the keys
 	}{
 		{"section: j goes down a line, a blank one first", "ddd" + "j", ""},
-		{"section: jj reaches the next paragraph", "ddd" + "jj", "Beta one."},
+		{"section: jj reaches the next paragraph", "ddd" + "jj", "Beta one. Beta two."},
 		{"section: k at the top stops", "ddd" + "kkkk", "T"},
-		{"section: j at the bottom stops", "ddd" + "jjjjjjjj", "Gamma one."},
-		{"section: l steps a sentence", "ddd" + "ll", "Beta one."},
+		{"section: j at the bottom stops", "ddd" + "jjjjjjjj", "Gamma one. Gamma two."},
+		{"section: l steps a sentence", "ddd" + "ll", "Beta one. Beta two."},
 		{"section: h at the first sentence stops", "ddd" + "hhh", "T"},
 		{"paragraph: l stops at the paragraph's end", "dd" + "llll", "Alpha one. Alpha two."},
 		{"paragraph: h stops at the paragraph's start", "dd" + "hhhh", "Alpha one. Alpha two."},
@@ -193,9 +193,9 @@ func TestPeekScrolling(t *testing.T) {
 			m.engine.Seek(2) // "one." of the first paragraph
 			m, _ = typeKeys(t, m, tt.keys)
 			lines := strings.Split(m.Render(), "\n")
-			row := strings.TrimSpace(strings.NewReplacer("[", " ", "]", " ").Replace(lines[3]))
-			if !strings.Contains(row, tt.wantRow) || (tt.wantRow == "" && row != "") {
-				t.Errorf("fixed row = %q, want it to hold %q\n%s", row, tt.wantRow, m.Render())
+			row := strings.Join(strings.Fields(strings.NewReplacer("[", " ", "]", " ").Replace(lines[3])), " ")
+			if row != tt.wantRow {
+				t.Errorf("fixed row = %q, want %q\n%s", row, tt.wantRow, m.Render())
 			}
 		})
 	}
