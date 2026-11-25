@@ -3,10 +3,13 @@ package tui
 import (
 	"context"
 	"sort"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/keys/hold"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -19,6 +22,9 @@ type Options struct {
 	// AltScreen draws on the alternate screen, so the reader leaves the
 	// scrollback as it found it. Off for terminals that do not have one.
 	AltScreen bool
+
+	// Clock times the hold keys; nil is the real clock.
+	Clock timing.Clock
 }
 
 // advanceMsg is the result of one wait for the next word. gen says which play
@@ -41,6 +47,14 @@ type Model struct {
 	playing       bool
 	gen           int
 	cancel        context.CancelFunc
+
+	keymap   keys.Keymap
+	matcher  *keys.Matcher
+	clock    timing.Clock
+	hold     *hold.Hold
+	protocol bool      // the terminal reports key release: hold uses it
+	holdGen  int       // which hold loop a tick belongs to
+	nextStep time.Time // when the hold loop reads its next word
 }
 
 // New makes a model paused at the engine's position. A nil document is an empty one.
@@ -48,7 +62,11 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	if d == nil {
 		d = &doc.Document{}
 	}
-	return Model{doc: d, engine: e, opts: opts}
+	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock}
+	if m.clock == nil {
+		m.clock = timing.RealClock{}
+	}
+	return m.WithKeymap(keys.Home())
 }
 
 // Playing reports whether the reader is advancing.
@@ -64,6 +82,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m.key(msg)
+	case tea.KeyReleaseMsg:
+		return m.keyRelease(msg)
+	case tea.KeyboardEnhancementsMsg:
+		if msg.SupportsEventTypes() && !m.protocol {
+			m.protocol = true
+			m.endHold()
+			m.newHold()
+		}
+	case holdTickMsg:
+		return m.holdTick(msg)
 	case advanceMsg:
 		if !m.playing || msg.gen != m.gen {
 			return m, nil
@@ -72,25 +100,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.stop()
 			return m, nil
 		}
-		return m, m.wait()
-	}
-	return m, nil
-}
-
-func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "q", "ctrl+c":
-		m.stop()
-		return m, tea.Quit
-	case " ", "space":
-		if m.playing {
-			m.stop()
-			return m, nil
-		}
-		if m.engine.Pos() >= m.doc.WordCount() {
-			return m, nil // at the end: nothing to play
-		}
-		m.playing = true
 		return m, m.wait()
 	}
 	return m, nil

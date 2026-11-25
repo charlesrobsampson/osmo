@@ -16,6 +16,7 @@ var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2"}
 func (m Model) View() tea.View {
 	v := tea.NewView(m.Render())
 	v.AltScreen = m.opts.AltScreen
+	v.KeyboardEnhancements = keyboardEnhancements()
 	return v
 }
 

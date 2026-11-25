@@ -26,7 +26,16 @@ other file as plain text. The reader needs a terminal.
 | Key | Does |
 |---|---|
 | space | play or pause |
+| j, k | hold to read forward or back; a tap steps one word |
+| h, l | start of this sentence (or the previous one), start of the next |
+| s, f | 25 words per minute slower, faster |
+| gg, G | first word, last word |
 | q, ctrl+c | quit |
+
+Holding j or k pauses play and reads while the key is down. A terminal that
+reports key release (kitty keyboard protocol) is used as such; on any other,
+including Termux, the reader reads while key repeat keeps arriving and stops
+when it ends. The keys come from the home keymap, a table in `internal/keys`.
 
 On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
 screen is plain text with the same layout, and the alternate screen is not
