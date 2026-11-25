@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"sort"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -140,15 +141,38 @@ func (m Model) act(a keys.Action) (tea.Model, tea.Cmd) {
 	case keys.Tree:
 		m.toggleTree()
 	case keys.Top:
-		m.engine.Seek(0)
+		m.jump(0)
 	case keys.Bottom:
-		m.engine.Seek(max(n-1, 0))
+		m.jump(max(n-1, 0))
+	case keys.HeadingPrev:
+		h := m.doc.Headings
+		if i := sort.Search(len(h), func(i int) bool { return h[i].Pos >= m.engine.Pos() }); i > 0 {
+			m.jump(h[i-1].Pos)
+		}
+	case keys.HeadingNext:
+		h := m.doc.Headings
+		if i := sort.Search(len(h), func(i int) bool { return h[i].Pos > m.engine.Pos() }); i < len(h) {
+			m.jump(h[i].Pos)
+		}
+	case keys.Percent:
+		if count := m.matcher.Count(); count > 0 {
+			m.jump(min(min(count, 100)*n/100, max(n-1, 0)))
+		}
 	case keys.SentencePrev:
 		m.engine.Seek(m.prevSentence())
 	case keys.SentenceNext:
 		m.engine.Seek(m.nextSentence())
 	}
 	return m, nil
+}
+
+// jump moves to pos as a large jump, which Options.Jump hears about.
+func (m Model) jump(pos int) {
+	from := m.engine.Pos()
+	m.engine.Seek(pos)
+	if m.opts.Jump != nil && m.engine.Pos() != from {
+		m.opts.Jump(from, m.engine.Pos())
+	}
 }
 
 func (m Model) togglePlay() (tea.Model, tea.Cmd) {
