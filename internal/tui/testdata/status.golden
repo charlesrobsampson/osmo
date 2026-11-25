@@ -1,0 +1,40 @@
+heading @80
+|Chapter One · 300 wpm · 42% · 1:23 left|
+heading @40
+|Chapter One · 300 wpm · 42% · 1:23 left|
+heading @20
+|300 wpm · 42%|
+heading @12
+|300 wpm|
+no heading @80
+|300 wpm · 0% · 0:00 left|
+no heading @40
+|300 wpm · 0% · 0:00 left|
+no heading @20
+|300 wpm · 0%|
+no heading @12
+|300 wpm · 0%|
+long heading @80
+|A very long chapter title that does not fit · 450 wpm · 7% · 1:02:05 left|
+long heading @40
+|A very lo… · 450 wpm · 7% · 1:02:05 left|
+long heading @20
+|450 wpm · 7%|
+long heading @12
+|450 wpm · 7%|
+wide heading @80
+|第一章　はじめに　第一章　はじめに · 300 wpm · 100% · 0:00 left|
+wide heading @40
+|第一章　は… · 300 wpm · 100% · 0:00 left|
+wide heading @20
+|300 wpm · 100%|
+wide heading @12
+|300 wpm|
+end @80
+|Epilogue · 300 wpm · 100% · 0:00 left|
+end @40
+|Epilogue · 300 wpm · 100% · 0:00 left|
+end @20
+|300 wpm · 100%|
+end @12
+|300 wpm|
