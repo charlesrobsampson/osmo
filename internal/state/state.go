@@ -1,0 +1,160 @@
+package state
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+)
+
+const (
+	version = 1
+
+	// The valid speeds. These match timing.MinWPM and timing.MaxWPM, which a
+	// test pins; the package keeps its own copy so it does not depend on timing.
+	minWPM = 1
+	maxWPM = 2000
+)
+
+// Resume is where a document was left: a word position from 0 to the word count
+// (the count itself means finished, as in timing.Engine.Pos) and the speed.
+// A WPM of 0 means none was saved: use the default.
+type Resume struct {
+	Pos int
+	WPM int
+}
+
+// fileData is the JSON on disk. Unknown keys are ignored, so later features can
+// add to the same version.
+type fileData struct {
+	V   int `json:"v"`
+	Pos int `json:"pos"`
+	WPM int `json:"wpm"`
+}
+
+// Store keeps one small file per document under Dir. The zero Store has no
+// directory: it saves nothing and loads the start.
+type Store struct {
+	Dir string
+
+	rename func(oldpath, newpath string) error // nil is os.Rename; tests fail it
+}
+
+// DefaultStore keeps state under $XDG_STATE_HOME/osmo, or ~/.local/state/osmo.
+func DefaultStore() *Store {
+	return &Store{Dir: stateDir(os.Getenv, os.UserHomeDir)}
+}
+
+// stateDir picks the state directory; empty when no home can be found. A
+// relative XDG_STATE_HOME is ignored, as the XDG rules say.
+func stateDir(getenv func(string) string, home func() (string, error)) string {
+	if x := getenv("XDG_STATE_HOME"); filepath.IsAbs(x) {
+		return filepath.Join(x, "osmo")
+	}
+	h, err := home()
+	if err != nil || h == "" {
+		return ""
+	}
+	return filepath.Join(h, ".local", "state", "osmo")
+}
+
+// Load returns the saved position and speed for the document at path. It never
+// fails: a missing, unreadable or corrupt file gives the start (the zero
+// Resume). The position is clamped to 0..words, so a document that shrank
+// cannot put the reader past its end.
+func Load(path string, words int) Resume { return DefaultStore().Load(path, words) }
+
+// Save stores r for the document at path, atomically.
+func Save(path string, r Resume) error { return DefaultStore().Save(path, r) }
+
+// Load is the package function Load on this store.
+func (s *Store) Load(path string, words int) Resume {
+	if s == nil || s.Dir == "" {
+		return Resume{}
+	}
+	b, err := os.ReadFile(s.file(path))
+	if err != nil {
+		return Resume{}
+	}
+	var d fileData
+	if json.Unmarshal(b, &d) != nil || d.V != version {
+		return Resume{}
+	}
+	r := Resume{Pos: min(max(d.Pos, 0), max(words, 0)), WPM: d.WPM}
+	if r.WPM < minWPM || r.WPM > maxWPM {
+		r.WPM = 0
+	}
+	return r
+}
+
+// Save is the package function Save on this store. It writes a temporary file
+// beside the target and renames it over, so a crash leaves either the old file
+// or the new one, never half of one. On failure the old file is untouched.
+func (s *Store) Save(path string, r Resume) (err error) {
+	if s == nil || s.Dir == "" {
+		return errors.New("state: no state directory")
+	}
+	target := s.file(path)
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	b, err := json.Marshal(fileData{V: version, Pos: r.Pos, WPM: r.WPM})
+	if err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer func() {
+		if err != nil {
+			os.Remove(tmp)
+		}
+	}()
+	if _, err = f.Write(append(b, '\n')); err != nil {
+		f.Close()
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	rename := s.rename
+	if rename == nil {
+		rename = os.Rename
+	}
+	if err = rename(tmp, target); err != nil {
+		return err
+	}
+	if d, derr := os.Open(dir); derr == nil { // best effort: make the rename durable
+		d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+// file is where the state of the document at path lives.
+func (s *Store) file(path string) string {
+	return filepath.Join(s.Dir, "resume", docID(path)+".json")
+}
+
+// docID is a stable id of a file: a hash of its absolute path with symlinks
+// resolved. Editing the file keeps the id; moving or renaming it changes it.
+func docID(path string) string {
+	p := path
+	if abs, err := filepath.Abs(p); err == nil {
+		p = abs
+	}
+	if res, err := filepath.EvalSymlinks(p); err == nil {
+		p = res
+	}
+	sum := sha256.Sum256([]byte(filepath.Clean(p)))
+	return hex.EncodeToString(sum[:16])
+}
