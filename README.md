@@ -35,4 +35,4 @@ used. The pivot letter is then marked only by the guide marks above and below it
 The Bubble Tea library asks the terminal for its background color when the
 program starts, before osmo's own code runs. A terminal that never answers makes
 every start wait about five seconds, `osmo --version` and `osmo --help` included.
-`TERM=dumb` or a piped input or output skips the question.
+`TERM=dumb` or piped output skips the question.
