@@ -37,7 +37,7 @@ func TestPivotIndexSpecial(t *testing.T) {
 		{"—well", 2},                // leading dash
 		{"日本語", 1},                  // wide characters count one each
 		{"日本語の世界", 2},               // 6 characters
-		{"école", 1 + 0},           // é (e + mark) is one letter; 5 letters -> second: "c"
+		{"école", 2},               // é (e plus a mark) is one letter; 5 letters give the second, c, at rune 2
 		{"étude", 1},                // precomposed
 		{"ａｂｃ", 1},                  // fullwidth
 		{"don't", 1},                // apostrophe inside counts as part of core: 5 -> 1
@@ -46,14 +46,8 @@ func TestPivotIndexSpecial(t *testing.T) {
 		{"internationalization", 4}, // 20 letters
 	}
 	for _, c := range cases {
-		got := PivotIndex(c.word)
-		// "école": rune index of "c" is 2 (e, mark, c)
-		want := c.want
-		if c.word == "école" {
-			want = 2
-		}
-		if got != want {
-			t.Errorf("%q: got %d, want %d", c.word, got, want)
+		if got := PivotIndex(c.word); got != c.want {
+			t.Errorf("%q: got %d, want %d", c.word, got, c.want)
 		}
 	}
 }
