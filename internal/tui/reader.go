@@ -43,6 +43,9 @@ func (m Model) Render() string {
 
 // reader returns rows lines, width cells wide, with the word in the vertical middle.
 func (m Model) reader(rows, width int) []string {
+	if m.peek.open {
+		return m.peekRows(rows, width)
+	}
 	out := make([]string, rows)
 	if rows <= 0 {
 		return out
