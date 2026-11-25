@@ -93,7 +93,7 @@ func isOpener(r rune) bool {
 }
 
 // endsSentence reports whether w ends in sentence punctuation that is not an
-// abbreviation, an initial or a URL.
+// abbreviation or an initial.
 func endsSentence(w string) bool {
 	core := strings.TrimRightFunc(w, isCloser)
 	last, _ := utf8.DecodeLastRuneInString(core)
@@ -106,14 +106,10 @@ func endsSentence(w string) bool {
 	}
 	bare := strings.TrimLeftFunc(core, isOpener)
 	lower := strings.ToLower(bare)
-	if abbreviations[lower] || isURL(lower) || isInitials(bare) {
+	if abbreviations[lower] || isInitials(bare) {
 		return false
 	}
 	return true
-}
-
-func isURL(lower string) bool {
-	return strings.Contains(lower, "://") || strings.HasPrefix(lower, "www.") || strings.HasPrefix(lower, "mailto:")
 }
 
 // isInitials matches "J." and "J.R.R.": letters each followed by a period.
