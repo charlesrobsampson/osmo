@@ -4,8 +4,9 @@
 // Words are runs of non-whitespace, so punctuation, quotes and URLs stay attached.
 // An em-dash joined to words with no spaces ends its word ("wait\u2014what" is
 // "wait\u2014" and "what"). A blank line starts a new paragraph. A sentence ends at
-// . ! ? or an ellipsis, unless the word is an abbreviation, an initial or a URL, or
-// the next word starts lowercase; a paragraph always ends its last sentence.
+// . ! ? or an ellipsis, unless the word is an abbreviation or an initial, or
+// the next word starts lowercase (so an initialism like U.S. closing a sentence does
+// not break, a known limitation); a paragraph always ends its last sentence.
 package doc
 
 // Word is one word to show. Its position is its index in Document.Words.
