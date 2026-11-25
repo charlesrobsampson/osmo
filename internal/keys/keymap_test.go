@@ -87,6 +87,15 @@ func TestHomeHasSectionKeys(t *testing.T) {
 	}
 }
 
+func TestHomeHasPeekKeys(t *testing.T) {
+	km := Home()
+	for key, want := range map[string]Action{"d": Peek, "D": PeekClose} {
+		if got := km[key]; got != want {
+			t.Errorf("home[%q] = %q, want %q", key, got, want)
+		}
+	}
+}
+
 func TestHomeHasSearchKeys(t *testing.T) {
 	km := Home()
 	for key, want := range map[string]Action{"/": Search, "n": SearchNext, "N": SearchPrev} {

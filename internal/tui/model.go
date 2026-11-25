@@ -79,6 +79,7 @@ type Model struct {
 	treeItems []listItem // its items, from the document's headings or paragraphs
 	treeCur   int        // item last synced to, so a section change is noticed
 
+	peek   peek // the context view, when open
 	search searchState
 
 	lastSaved *[2]int // position and speed last handed to Options.Save
@@ -143,6 +144,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		nm.tree = nm.tree.Resize(nm.height - 1)
 		nm.search.results = nm.search.results.Resize(nm.height - 1)
 		nm.syncTree()
+		if nm.peek.open {
+			nm.syncPeek()
+		}
 		nm.syncSearch()
 		return nm, cmd
 	}

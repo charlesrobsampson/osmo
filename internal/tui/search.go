@@ -29,6 +29,7 @@ type searchState struct {
 
 // openSearch pauses the reader and starts an empty prompt.
 func (m *Model) openSearch() {
+	m.peek = peek{} // the prompt takes every key, so peek cannot stay open under it
 	m.endHold()
 	m.stop()
 	if m.search.idx == nil {

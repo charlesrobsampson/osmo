@@ -89,9 +89,9 @@ func PivotIndex(word string) int {
 	return starts[first+off]
 }
 
-// split cuts word into the text before the pivot character, the pivot character
+// Split cuts word into the text before the pivot character, the pivot character
 // (with its combining marks) and the text after it.
-func split(word string) (before, pivot, after string) {
+func Split(word string) (before, pivot, after string) {
 	if word == "" {
 		return "", "", ""
 	}
@@ -161,7 +161,7 @@ func Pivot(word string, width int, s Style) string {
 		return ""
 	}
 	col := PivotColumn(width)
-	before, pv, after := split(word)
+	before, pv, after := Split(word)
 	before = clipStart(before, col)
 	rest := width - col
 	var line strings.Builder

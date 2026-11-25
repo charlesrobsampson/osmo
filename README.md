@@ -41,6 +41,7 @@ other file as plain text. The reader needs a terminal.
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 | t | show or hide the tree pane |
+| d | peek: pause and show context; pressing it again shows the next level |
 | / | search: type a query (see below) |
 | n, N | next, previous match of the last search |
 | q, ctrl+c | quit |
@@ -49,6 +50,31 @@ The tree pane (60 columns or wider) lists the headings, or the first words of
 each paragraph when there are none. A `*` marks the section being read and `>`
 the selection, so it works without color. While it is open, j, k and the arrow
 keys move the selection, enter jumps the reader there, and t or esc closes it.
+
+## Peek
+
+`d` pauses and replaces the word with its context, in the reader's own space.
+The first level is the sentence being read; `d` again shows the paragraph, then
+the section (from the nearest heading to the next; only with Markdown headings),
+then the sentence again. The word being read stays on the row the reader draws
+it on. In the sentence level its pivot letter stays on the same column too; in
+the paragraph and section levels the text is wrapped, so only the row is fixed.
+The word is shown in reverse video, or between `[` and `]` without color (the
+brackets take the place of the spaces beside the word, so nothing shifts).
+
+| Key | In peek |
+|---|---|
+| d | the next level |
+| D, esc, space | close; the reader stays paused where it was |
+| j, k | scroll a line down or up (paragraph and section), stopping at the first and last line |
+| h, l | previous or next sentence: the sentence level shows it, the others scroll to it and stop at the edges of the paragraph or section |
+
+Other keys still work: s and f change the speed, q quits, and keys that move the
+reader (gg, G, w, e, a percent) make peek follow the new position. Peek draws
+inside the reader's area, so an open tree or kept search results stay beside it.
+`/` closes peek and opens the search prompt; while the prompt is open `d` is
+text. With search results kept (after enter), `d` opens peek beside them, and
+esc closes peek first, then the search.
 
 Search (`/`) pauses the reader and opens a prompt on the status row. The query
 is plain text, not a regular expression, and ignores case unless it has an
