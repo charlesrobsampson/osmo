@@ -17,6 +17,7 @@ const (
 	Quit         Action = "quit"
 	Top          Action = "top"
 	Bottom       Action = "bottom"
+	Tree         Action = "tree"
 )
 
 // Keymap maps a key sequence to an action. A sequence is one or more keys
@@ -57,5 +58,6 @@ func Home() Keymap {
 		"ctrl+c": Quit,
 		"g g":    Top,
 		"G":      Bottom,
+		"t":      Tree,
 	}
 }

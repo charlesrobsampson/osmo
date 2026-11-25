@@ -1,0 +1,114 @@
+package tui
+
+import (
+	"sort"
+	"strings"
+
+	"github.com/charlesrobsampson/osmo/internal/doc"
+)
+
+const (
+	// fallbackWords is how many words of a paragraph name it in the tree when
+	// the document has no headings.
+	fallbackWords = 5
+
+	// treeMinWidth is the narrowest screen that shows the tree; below it the
+	// reader keeps the whole width.
+	treeMinWidth = 60
+
+	// treeMaxCols is the widest the tree column gets.
+	treeMaxCols = 30
+)
+
+// treeItems is the list for the tree pane: the headings, indented by level, or
+// when there are none the first words of each paragraph. Value is the position
+// of the first word of the section.
+func treeItems(d *doc.Document) []listItem {
+	if len(d.Headings) > 0 {
+		items := make([]listItem, len(d.Headings))
+		for i, h := range d.Headings {
+			items[i] = listItem{Text: h.Title, Level: max(h.Level-1, 0), Value: h.Pos}
+		}
+		return items
+	}
+	var items []listItem
+	for _, p := range d.Paragraphs {
+		if p.End <= p.Start || p.Start >= len(d.Words) {
+			continue
+		}
+		end := min(p.End, len(d.Words))
+		n := min(end-p.Start, fallbackWords)
+		words := make([]string, n)
+		for i := range words {
+			words[i] = d.Words[p.Start+i].Text
+		}
+		text := strings.Join(words, " ")
+		if end-p.Start > fallbackWords {
+			text += "..."
+		}
+		items = append(items, listItem{Text: text, Value: p.Start})
+	}
+	return items
+}
+
+// currentItem is the last item at or before pos, or -1 before the first.
+func currentItem(items []listItem, pos int) int {
+	return sort.Search(len(items), func(i int) bool { return items[i].Value > pos }) - 1
+}
+
+// treeCols is the width of the tree column, or 0 when the screen is too narrow
+// or the tree is closed.
+func (m Model) treeCols() int {
+	if !m.treeOpen || m.width < treeMinWidth {
+		return 0
+	}
+	return min(m.width/3, treeMaxCols)
+}
+
+// treeShown reports whether the tree is on screen and so has the keys.
+func (m Model) treeShown() bool { return m.treeCols() > 0 }
+
+// toggleTree opens or closes the pane. Opening selects the section being read.
+func (m *Model) toggleTree() {
+	m.treeOpen = !m.treeOpen
+	m.endHold()
+	if m.treeOpen {
+		m.treeCur = -2 // force syncTree to select and center
+	}
+}
+
+// syncTree keeps the list's highlight on the section being read. When the
+// section changes the selection and window follow it.
+func (m *Model) syncTree() {
+	cur := currentItem(m.treeItems, m.engine.Pos())
+	if cur == m.treeCur {
+		return
+	}
+	m.treeCur = cur
+	m.tree = m.tree.Highlight(cur)
+	if cur >= 0 {
+		m.tree = m.tree.Center(cur)
+	}
+}
+
+// treeKey handles a key while the tree has the keys. handled is false for keys
+// the reader should still see (play, quit, speed).
+func (m Model) treeKey(name string) (Model, bool) {
+	switch name {
+	case "j", "down":
+		m.tree = m.tree.Move(1)
+	case "k", "up":
+		m.tree = m.tree.Move(-1)
+	case "enter":
+		if it, ok := m.tree.Selected(); ok {
+			m.stop()
+			m.endHold()
+			m.engine.Seek(it.Value)
+		}
+	case "esc", "t":
+		m.toggleTree()
+	default:
+		return m, false
+	}
+	return m, true
+}
