@@ -22,6 +22,10 @@ const (
 	HeadingPrev Action = "heading_prev"
 	HeadingNext Action = "heading_next"
 	Percent     Action = "percent" // jumps to the typed count as a percent of the document
+
+	Search     Action = "search"
+	SearchNext Action = "search_next"
+	SearchPrev Action = "search_prev"
 )
 
 // Keymap maps a key sequence to an action. A sequence is one or more keys
@@ -66,5 +70,8 @@ func Home() Keymap {
 		"w":      HeadingPrev,
 		"e":      HeadingNext,
 		"%":      Percent,
+		"/":      Search,
+		"n":      SearchNext,
+		"N":      SearchPrev,
 	}
 }
