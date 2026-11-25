@@ -92,17 +92,22 @@ func (s *Store) Load(path string, words int) Resume {
 // Save is the package function Save on this store. It writes a temporary file
 // beside the target and renames it over, so a crash leaves either the old file
 // or the new one, never half of one. On failure the old file is untouched.
-func (s *Store) Save(path string, r Resume) (err error) {
+func (s *Store) Save(path string, r Resume) error {
 	if s == nil || s.Dir == "" {
 		return errors.New("state: no state directory")
 	}
-	target := s.file(path)
-	dir := filepath.Dir(target)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
 	b, err := json.Marshal(fileData{V: version, Pos: r.Pos, WPM: r.WPM})
 	if err != nil {
+		return err
+	}
+	return s.writeAtomic(s.file(path), append(b, '\n'))
+}
+
+// writeAtomic writes data to target through a temporary file in the same
+// directory, creating the directory if needed.
+func (s *Store) writeAtomic(target string, data []byte) (err error) {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(dir, ".tmp-*")
@@ -115,7 +120,7 @@ func (s *Store) Save(path string, r Resume) (err error) {
 			os.Remove(tmp)
 		}
 	}()
-	if _, err = f.Write(append(b, '\n')); err != nil {
+	if _, err = f.Write(data); err != nil {
 		f.Close()
 		return err
 	}
