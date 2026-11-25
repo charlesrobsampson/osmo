@@ -7,6 +7,9 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
+	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 const version = "0.0.0"
@@ -23,9 +26,13 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-// run parses args and returns the process exit code. It does nothing beyond
-// parsing yet.
+// run parses args and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
+	return runWith(args, stdout, stderr, systemEnv())
+}
+
+// runWith is run with the outside world passed in, so tests need no terminal.
+func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -42,8 +49,30 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if opts.version {
 		fmt.Fprintf(stdout, "osmo %s\n", version)
+		return 0
+	}
+	if opts.path == "" {
+		return 0
+	}
+	if err := openReader(opts.path, env); err != nil {
+		fmt.Fprintf(stderr, "osmo: %v\n", err)
+		return 1
 	}
 	return 0
+}
+
+// openReader loads path and runs the reader on it, paused at the first word.
+func openReader(path string, env environment) error {
+	if !env.isTerminal() {
+		return errors.New("the reader needs a terminal on standard input and output")
+	}
+	d, err := loadDocument(path)
+	if err != nil {
+		return err
+	}
+	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
+	color, altScreen := termCaps(env.getenv)
+	return env.start(tui.New(d, engine, tui.Options{Color: color}), altScreen)
 }
 
 // errFlag marks errors the flag package has already reported on stderr.

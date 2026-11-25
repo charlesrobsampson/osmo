@@ -3,12 +3,16 @@ package tui
 import (
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
-
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
 
 // Colors as SGR parameters, the form render.Style takes.
+// The status line is drawn faint when color is on.
+const (
+	faint = "\x1b[2m"
+	reset = "\x1b[0m"
+)
+
 var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2"}
 
 // View draws the reader in the middle of the screen and the status line on the
@@ -60,7 +64,7 @@ func (m Model) status() string {
 	line := statusLine(m.headingAt(pos), m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
-		return lipgloss.NewStyle().Faint(true).Render(line)
+		return faint + line + reset
 	}
 	return line
 }
