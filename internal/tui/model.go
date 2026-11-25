@@ -31,6 +31,10 @@ type Options struct {
 	// again at the next tick and on quit, even if nothing moved.
 	Save func(pos, wpm int) error
 
+	// Jump is told where the reader was and where it went after a large jump:
+	// a section, a percent, the top or the bottom. nil ignores them.
+	Jump func(from, to int)
+
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
 }

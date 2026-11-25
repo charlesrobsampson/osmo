@@ -18,6 +18,10 @@ const (
 	Top          Action = "top"
 	Bottom       Action = "bottom"
 	Tree         Action = "tree"
+
+	HeadingPrev Action = "heading_prev"
+	HeadingNext Action = "heading_next"
+	Percent     Action = "percent" // jumps to the typed count as a percent of the document
 )
 
 // Keymap maps a key sequence to an action. A sequence is one or more keys
@@ -59,5 +63,8 @@ func Home() Keymap {
 		"g g":    Top,
 		"G":      Bottom,
 		"t":      Tree,
+		"w":      HeadingPrev,
+		"e":      HeadingNext,
+		"%":      Percent,
 	}
 }

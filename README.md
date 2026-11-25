@@ -38,6 +38,8 @@ other file as plain text. The reader needs a terminal.
 | h, l | start of this sentence (or the previous one), start of the next |
 | s, f | 25 words per minute slower, faster |
 | gg, G | first word, last word |
+| w, e | start of the previous heading, of the next heading (Markdown) |
+| {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 | t | show or hide the tree pane |
 | q, ctrl+c | quit |
 
