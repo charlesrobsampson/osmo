@@ -22,7 +22,7 @@ func TestParseArgs(t *testing.T) {
 		{name: "version", args: []string{"--version"}, want: options{version: true}},
 		{name: "unknown flag", args: []string{"--bogus"}, wantErr: "bogus"},
 		{name: "path then -c", args: []string{"file.txt", "-c"}, wantErr: "before the path"},
-		{name: "-c then path", args: []string{"-c", "file.txt"}, wantErr: "-c"},
+		{name: "-c then path", args: []string{"-c", "file.txt"}, wantErr: "cannot be combined with a path"},
 		{name: "two paths", args: []string{"a", "b"}, wantErr: "too many"},
 	}
 	for _, tt := range tests {
@@ -63,6 +63,7 @@ func TestRun(t *testing.T) {
 		{name: "short help", args: []string{"-h"}, wantCode: 0, wantOut: "usage: osmo", wantNoErr: true},
 		{name: "unknown flag", args: []string{"--bogus"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
 		{name: "path and -c", args: []string{"-c", "file.txt"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
+		{name: "path then -c", args: []string{"file.txt", "-c"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
 		{name: "two paths", args: []string{"a", "b"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
 		{name: "no args does nothing", args: nil, wantCode: 0, wantNoOut: true, wantNoErr: true},
 		{name: "path does nothing yet", args: []string{"file.txt"}, wantCode: 0, wantNoOut: true, wantNoErr: true},

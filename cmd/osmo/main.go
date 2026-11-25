@@ -55,9 +55,10 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs := flag.NewFlagSet("osmo", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {} // run prints usage itself, on the right stream
-	fs.BoolVar(&opts.resume, "c", false, "continue: resume the last document")
-	fs.BoolVar(&opts.follow, "follow", false, "keep reading as the input grows")
-	fs.BoolVar(&opts.version, "version", false, "print the version and exit")
+	// Descriptions live in usage(), the only place they are printed.
+	fs.BoolVar(&opts.resume, "c", false, "")
+	fs.BoolVar(&opts.follow, "follow", false, "")
+	fs.BoolVar(&opts.version, "version", false, "")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
