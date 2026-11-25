@@ -93,6 +93,15 @@ func keyName(msg tea.KeyPressMsg) string {
 
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	k := msg.Key()
+	if m.search.prompting {
+		return m.searchKey(msg)
+	}
+	if m.search.open {
+		if next, ok := m.resultsKey(keyName(msg)); ok {
+			next.matcher.Reset()
+			return next, nil
+		}
+	}
 	if m.treeShown() {
 		if next, ok := m.treeKey(keyName(msg)); ok {
 			next.matcher.Reset()
@@ -116,7 +125,7 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) keyRelease(msg tea.KeyReleaseMsg) (tea.Model, tea.Cmd) {
 	k := tea.Key(msg)
-	if !m.protocol || m.treeShown() || !m.isHoldKey(k) {
+	if !m.protocol || m.treeShown() || m.search.prompting || !m.isHoldKey(k) {
 		return m, nil
 	}
 	return m.holdEvent(hold.Event{Key: k.Code, Kind: hold.Release})
@@ -140,6 +149,12 @@ func (m Model) act(a keys.Action) (tea.Model, tea.Cmd) {
 		m.engine.SetWPM(m.engine.Config().WPM + wpmStep)
 	case keys.Tree:
 		m.toggleTree()
+	case keys.Search:
+		m.openSearch()
+	case keys.SearchNext:
+		m.stepMatch(true)
+	case keys.SearchPrev:
+		m.stepMatch(false)
 	case keys.Top:
 		m.jump(0)
 	case keys.Bottom:
