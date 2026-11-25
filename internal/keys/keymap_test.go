@@ -87,6 +87,15 @@ func TestHomeHasSectionKeys(t *testing.T) {
 	}
 }
 
+func TestHomeHasSearchKeys(t *testing.T) {
+	km := Home()
+	for key, want := range map[string]Action{"/": Search, "n": SearchNext, "N": SearchPrev} {
+		if got := km[key]; got != want {
+			t.Errorf("home[%q] = %q, want %q", key, got, want)
+		}
+	}
+}
+
 func TestMatcherCount(t *testing.T) {
 	tests := []struct {
 		name      string

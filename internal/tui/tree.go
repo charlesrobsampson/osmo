@@ -56,17 +56,18 @@ func currentItem(items []listItem, pos int) int {
 	return sort.Search(len(items), func(i int) bool { return items[i].Value > pos }) - 1
 }
 
-// treeCols is the width of the tree column, or 0 when the screen is too narrow
-// or the tree is closed.
-func (m Model) treeCols() int {
-	if !m.treeOpen || m.width < treeMinWidth {
+// slotCols is the width of the side column, or 0 when the screen is too narrow
+// or neither the tree nor the search results are open.
+func (m Model) slotCols() int {
+	if !(m.treeOpen || m.search.open) || m.width < treeMinWidth {
 		return 0
 	}
 	return min(m.width/3, treeMaxCols)
 }
 
-// treeShown reports whether the tree is on screen and so has the keys.
-func (m Model) treeShown() bool { return m.treeCols() > 0 }
+// treeShown reports whether the tree is on screen and so has the keys. Search
+// results take its slot while they are open.
+func (m Model) treeShown() bool { return m.treeOpen && !m.search.open && m.slotCols() > 0 }
 
 // toggleTree opens or closes the pane. Opening selects the section being read.
 func (m *Model) toggleTree() {
