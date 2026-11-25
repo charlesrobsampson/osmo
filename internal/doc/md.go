@@ -154,7 +154,8 @@ func (b *mdBuilder) lines(n ast.Node) string {
 // knows where it starts, and the delimiter row has no node, so the end is the end
 // of the last row's line (or of the delimiter line when there are no body rows).
 func (b *mdBuilder) table(t *extast.Table) {
-	start := t.Pos()
+	// Not t.Pos(): a table that follows a paragraph line directly starts there.
+	start := t.FirstChild().Pos()
 	last := t.LastChild()
 	end := b.lineEnd(last.Pos())
 	if _, isHeader := last.(*extast.TableHeader); isHeader {
