@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )
@@ -71,8 +72,20 @@ func openReader(path string, env environment) error {
 		return err
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
+	var save func(pos, wpm int)
+	if env.store != nil && env.store.Dir != "" {
+		// Resume where the last run left off. A saved position is clamped to
+		// this document, and no file at all means the start.
+		r := env.store.Load(path, d.WordCount())
+		if r.WPM > 0 {
+			engine.SetWPM(r.WPM)
+		}
+		engine.Seek(r.Pos)
+		// A failed save must never stop the reader, so errors are dropped.
+		save = func(pos, wpm int) { _ = env.store.Save(path, state.Resume{Pos: pos, WPM: wpm}) }
+	}
 	color, altScreen := termCaps(env.getenv)
-	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen}))
+	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}))
 }
 
 // errFlag marks errors the flag package has already reported on stderr.

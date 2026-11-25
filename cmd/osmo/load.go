@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/tty"
 )
 
@@ -17,10 +18,12 @@ type environment struct {
 	getenv     func(string) string
 	isTerminal func() bool
 	start      func(m tea.Model) error
+	store      *state.Store // where resume positions live; nil keeps none
 }
 
 func systemEnv() environment {
 	return environment{
+		store:  state.DefaultStore(),
 		getenv: os.Getenv,
 		isTerminal: func() bool {
 			return tty.IsTerminal(os.Stdin) && tty.IsTerminal(os.Stdout)

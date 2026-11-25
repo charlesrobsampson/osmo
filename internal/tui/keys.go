@@ -122,6 +122,7 @@ func (m Model) act(a keys.Action) (tea.Model, tea.Cmd) {
 	case keys.Quit:
 		m.endHold()
 		m.stop()
+		m.save()
 		return m, tea.Quit
 	case keys.PlayPause:
 		m.endHold()

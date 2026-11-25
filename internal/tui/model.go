@@ -25,7 +25,19 @@ type Options struct {
 
 	// Clock times the hold keys; nil is the real clock.
 	Clock timing.Clock
+
+	// Save is told the position and speed when they changed, every SaveEvery
+	// and on quit. nil turns saving off.
+	Save func(pos, wpm int)
+
+	// SaveEvery is the time between saves; zero is 30 seconds.
+	SaveEvery time.Duration
 }
+
+const defaultSaveEvery = 30 * time.Second
+
+// saveTickMsg is the save timer firing.
+type saveTickMsg struct{}
 
 // advanceMsg is the result of one wait for the next word. gen says which play
 // it belongs to, so the answer to a play that was paused or replaced is ignored.
@@ -55,6 +67,8 @@ type Model struct {
 	protocol bool      // the terminal reports key release: hold uses it
 	holdGen  int       // which hold loop a tick belongs to
 	nextStep time.Time // when the hold loop reads its next word
+
+	lastSaved *[2]int // position and speed last handed to Options.Save
 }
 
 // New makes a model paused at the engine's position. A nil document is an empty one.
@@ -63,6 +77,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		d = &doc.Document{}
 	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock}
+	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
 	if m.clock == nil {
 		m.clock = timing.RealClock{}
 	}
@@ -72,8 +87,36 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 // Playing reports whether the reader is advancing.
 func (m Model) Playing() bool { return m.playing }
 
-// Init starts nothing: the reader is paused at the start.
-func (m Model) Init() tea.Cmd { return nil }
+// Init starts the save timer, if there is something to save to. The reader
+// itself starts paused.
+func (m Model) Init() tea.Cmd {
+	if m.opts.Save == nil {
+		return nil
+	}
+	return m.saveTick()
+}
+
+func (m Model) saveTick() tea.Cmd {
+	every := m.opts.SaveEvery
+	if every <= 0 {
+		every = defaultSaveEvery
+	}
+	return tea.Tick(every, func(time.Time) tea.Msg { return saveTickMsg{} })
+}
+
+// save hands the position and speed to Options.Save when they changed since
+// the last time, so an untouched document is never written.
+func (m Model) save() {
+	if m.opts.Save == nil {
+		return
+	}
+	cur := [2]int{m.engine.Pos(), m.engine.Config().WPM}
+	if cur == *m.lastSaved {
+		return
+	}
+	*m.lastSaved = cur
+	m.opts.Save(cur[0], cur[1])
+}
 
 // Update handles keys, resizes and the engine's word advances.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -90,6 +133,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.endHold()
 			m.newHold()
 		}
+	case saveTickMsg:
+		m.save()
+		return m, m.saveTick()
 	case holdTickMsg:
 		return m.holdTick(msg)
 	case advanceMsg:
