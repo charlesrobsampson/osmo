@@ -13,6 +13,8 @@ const (
 
 // Matcher turns keys into actions one key at a time, holding the prefix of a
 // multi-key sequence such as the first g of gg.
+// A pending prefix waits for the next key however long that takes; it does
+// not expire.
 type Matcher struct {
 	km      Keymap
 	pending string

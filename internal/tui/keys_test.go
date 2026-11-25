@@ -298,3 +298,49 @@ func TestHoldKeyFollowsKeymap(t *testing.T) {
 		t.Errorf("rebound x: pos %d, want 1", e.Pos())
 	}
 }
+
+func TestStaleHoldTickIgnored(t *testing.T) {
+	m, e, clk := newTest(t, eightWords)
+	e.Seek(4)
+	m, _ = send(t, m, eventTypes)
+	m, old := send(t, m, press('j')) // 5, with a tick pending
+	m, _ = send(t, m, release('j'))
+	m, _ = send(t, m, press('k')) // 4, a new hold with its own tick
+	if e.Pos() != 4 {
+		t.Fatalf("pos %d, want 4", e.Pos())
+	}
+	// the first hold's tick arrives while the second hold is reading
+	m, cmd := tick(t, m, old, clk, 1, time.Second)
+	if e.Pos() != 4 {
+		t.Errorf("stale tick moved to %d, want 4", e.Pos())
+	}
+	if cmd != nil {
+		t.Error("stale tick scheduled a second loop")
+	}
+	_ = m
+}
+
+func TestModifiedHoldKeysAreNotHolds(t *testing.T) {
+	for _, mod := range []tea.KeyMod{tea.ModCtrl, tea.ModAlt} {
+		m, e, _ := newTest(t, eightWords)
+		e.Seek(3)
+		m, _ = send(t, m, eventTypes)
+		m, cmd := send(t, m, tea.KeyPressMsg{Code: 'j', Mod: mod})
+		m, _ = send(t, m, tea.KeyPressMsg{Code: 'k', Mod: mod})
+		if e.Pos() != 3 || cmd != nil {
+			t.Errorf("mod %v: pos %d, cmd %v; want 3 and none", mod, e.Pos(), cmd != nil)
+		}
+	}
+}
+
+func TestModifiedKeyReachesKeymap(t *testing.T) {
+	// ctrl+j is not the hold key j: the keymap may bind it
+	m, e, _ := newTest(t, eightWords)
+	km := m.keymap
+	km["ctrl+j"] = "faster"
+	m = m.WithKeymap(km)
+	m, _ = send(t, m, tea.KeyPressMsg{Code: 'j', Mod: tea.ModCtrl})
+	if got := e.Config().WPM; got != 85 || e.Pos() != 0 {
+		t.Errorf("wpm %d pos %d, want 85 and 0", got, e.Pos())
+	}
+}
