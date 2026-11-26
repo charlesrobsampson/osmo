@@ -166,3 +166,31 @@ func TestOpenBlockGoldens(t *testing.T) {
 		})
 	}
 }
+
+func TestScrollReachesTheEndBesideAPane(t *testing.T) {
+	table := "| a1111111111 | b2222222222 | c3333333333 | d4444444444 | e5555555555 | last |\n|---|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 |\n"
+	long := "```\n" + strings.Repeat("0123456789", 7) + "END\n```\n"
+	tests := []struct {
+		name, src, keys, want string
+	}{
+		{"table columns", table, strings.Repeat("l", 8), "last"},
+		{"code cells", long, strings.Repeat("l", 20), "END"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := newBlockTest(t, tc.src)
+			m = resize(t, m, 80, 12)
+			m.stats = true
+			m = key(t, m, space)
+			if rows, width := m.readerSize(); width >= 80 {
+				t.Fatalf("the reader should be narrower than the screen, got %dx%d", width, rows)
+			}
+			for _, r := range tc.keys {
+				m, _ = send(t, m, press(r))
+			}
+			if got := m.Render(); !strings.Contains(got, tc.want) {
+				t.Errorf("the end should be reachable beside the stats pane:\n%s", got)
+			}
+		})
+	}
+}

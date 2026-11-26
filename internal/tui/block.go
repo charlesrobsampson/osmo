@@ -14,6 +14,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -167,14 +168,21 @@ func blockLines(b doc.Block) []string {
 	return strings.Split(strings.ReplaceAll(strings.TrimRight(b.Raw, "\r\n"), "\t", "    "), "\n")
 }
 
-// blockStyles color the classes of a rendered block; a class not listed is left as it is.
-var blockStyles = map[block.Class]lipgloss.Style{
-	block.Keyword: lipgloss.NewStyle().Foreground(lipgloss.Color("5")),
-	block.String:  lipgloss.NewStyle().Foreground(lipgloss.Color("2")),
-	block.Number:  lipgloss.NewStyle().Foreground(lipgloss.Color("6")),
-	block.Comment: lipgloss.NewStyle().Faint(true),
-	block.Dim:     lipgloss.NewStyle().Faint(true),
-	block.Header:  lipgloss.NewStyle().Bold(true),
+// blockStyle colors a class of a rendered block; false leaves it as it is.
+func blockStyle(c block.Class) (lipgloss.Style, bool) {
+	switch c {
+	case block.Keyword:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("5")), true
+	case block.String:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("2")), true
+	case block.Number:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("6")), true
+	case block.Comment, block.Dim:
+		return lipgloss.NewStyle().Faint(true), true
+	case block.Header:
+		return lipgloss.NewStyle().Bold(true), true
+	}
+	return lipgloss.Style{}, false
 }
 
 // blockBody draws the open block's source in rows lines, width cells wide, and
@@ -201,7 +209,7 @@ func (m Model) blockBody(b doc.Block, rows, width int) ([]string, block.Max) {
 	for _, line := range drawn[:min(len(drawn), max(rows, 0))] {
 		var sb strings.Builder
 		for _, span := range line {
-			if style, ok := blockStyles[span.Class]; ok && m.opts.Color {
+			if style, ok := blockStyle(span.Class); ok && m.opts.Color {
 				sb.WriteString(style.Render(span.Text))
 			} else {
 				sb.WriteString(span.Text)
@@ -263,6 +271,17 @@ func centered(s string, width int) string {
 	return strings.Repeat(" ", (width-cellWidth(s))/2) + s
 }
 
+// readerSize is the rows and width the layout gives the reader, which is less
+// than the screen while a side pane is open.
+func (m Model) readerSize() (rows, width int) {
+	for _, p := range m.place(m.paused()) {
+		if p.Slot == layout.SlotReader {
+			return p.Rect.H, p.Rect.W
+		}
+	}
+	return m.paneRows(), m.width
+}
+
 // blockKey reads the keys that open, close and leave a block. The keymap would
 // take space for play, so it is read here first.
 func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
@@ -273,6 +292,12 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	st := ext[blockState](m, blockExt)
 	name := keyName(msg)
 	resume := name == "space" || name == "enter"
+	act := m.keymap[name]
+	// A table moves a column at a time so none is left half hidden at the edge.
+	sideways, colStep := b.Kind == doc.BlockTable || b.Kind == doc.BlockCode, 8
+	if b.Kind == doc.BlockTable {
+		colStep = 1
+	}
 	switch {
 	case !st.open && resume:
 		st.open, st.scroll, st.col = true, 0, 0
@@ -290,21 +315,20 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		return next, cmd, true
 	case st.open && name == "esc":
 		st.open = false
-	case st.open && slices.Contains([]keys.Action{keys.HoldForward, keys.HoldBack}, m.keymap[name]):
-		_, limit := m.blockBody(b, m.paneRows()-blockTop(b), m.width)
-		st.scroll = min(max(st.scroll+map[keys.Action]int{keys.HoldForward: 1, keys.HoldBack: -1}[m.keymap[name]], 0), limit.Row)
-	case st.open && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) &&
-		slices.Contains([]keys.Action{keys.SentenceNext, keys.SentencePrev}, m.keymap[name]):
-		// A table moves a column at a time so none is left half hidden at the edge.
-		step := 8
-		if b.Kind == doc.BlockTable {
-			step = 1
+	case st.open && (act == keys.HoldForward || act == keys.HoldBack || sideways && (act == keys.SentenceNext || act == keys.SentencePrev)):
+		rows, cols := m.readerSize()
+		_, limit := m.blockBody(b, rows-blockTop(b), cols)
+		switch act {
+		case keys.HoldForward:
+			st.scroll++
+		case keys.HoldBack:
+			st.scroll--
+		case keys.SentenceNext:
+			st.col += colStep
+		case keys.SentencePrev:
+			st.col -= colStep
 		}
-		if m.keymap[name] == keys.SentencePrev {
-			step = -step
-		}
-		_, limit := m.blockBody(b, m.paneRows()-blockTop(b), m.width)
-		st.col = min(max(st.col+step, 0), limit.Col)
+		st.scroll, st.col = min(max(st.scroll, 0), limit.Row), min(max(st.col, 0), limit.Col)
 	default:
 		return m, nil, false
 	}
