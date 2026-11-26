@@ -21,15 +21,15 @@ func (m Model) View() tea.View {
 	return v
 }
 
-// Render draws the reader in the middle of the screen and the status line on the
-// last row. It always returns exactly height lines, none wider than width cells.
+// Render draws the reader in the middle of the screen and the status on the
+// last rows. It always returns exactly height lines, none wider than width cells.
 func (m Model) Render() string {
 	if m.width <= 0 || m.height <= 0 {
 		return ""
 	}
 	rows := m.paneRows()
 	lines := make([]string, 0, m.height)
-	if rows < m.height-1 {
+	if rows < m.height-m.statusRows() {
 		lines = append(lines, m.title())
 	}
 	if m.sideCols() >= m.width {
@@ -61,7 +61,7 @@ func (m Model) Render() string {
 		}
 		lines = append(lines, compose(placed, panes, rows)...)
 	}
-	lines = append(lines, m.status())
+	lines = append(lines, m.status()...)
 	return strings.Join(lines, "\n")
 }
 
@@ -125,30 +125,47 @@ func (m Model) word() string {
 	return w.Text
 }
 
-func (m Model) status() string {
+// status is the status rows: the section and the progress, or a message or
+// prompt from a feature in place of the progress. The section row is left out on
+// a screen too short to spare it.
+func (m Model) status() []string {
 	pos := m.engine.Pos()
 	heading := m.headingAt(pos)
+	message := ""
 	for _, f := range features {
 		if f.status == nil {
 			continue
 		}
 		h, line := f.status(m)
-		if line != "" {
-			return line
+		if line != "" && message == "" {
+			message = line
 		}
 		if h != "" {
 			heading = h
 		}
 	}
-	if m.preset().QuietStatus {
-		return ""
+	var section, progress string
+	if !m.preset().QuietStatus {
+		section = sectionRow(heading, m.width)
+		progress = progressRow(m.engine.Config().WPM,
+			percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	}
-	line := statusLine(heading, m.engine.Config().WPM,
-		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
-		return lipgloss.NewStyle().Faint(true).Render(line)
+		faint := lipgloss.NewStyle().Faint(true)
+		if section != "" {
+			section = faint.Render(section)
+		}
+		if progress != "" {
+			progress = faint.Render(progress)
+		}
 	}
-	return line
+	if message != "" {
+		progress = message
+	}
+	if m.statusRows() == 1 {
+		return []string{progress}
+	}
+	return []string{section, progress}
 }
 
 // wordRow is the row the reader draws the word on, and so the row peek keeps it on.

@@ -42,7 +42,7 @@ func readerCells(t *testing.T, m Model) (layout.Rect, []string) {
 			r = p.Rect
 		}
 	}
-	lines := strings.Split(m.Render(), "\n")[m.height-1-m.paneRows():]
+	lines := strings.Split(m.Render(), "\n")[m.height-m.statusRows()-m.paneRows():]
 	cells := make([]string, r.H)
 	for i := range cells {
 		row := []rune(lines[r.Y+i])
@@ -104,7 +104,7 @@ func TestRevealOnPause(t *testing.T) {
 	outside := func(m Model) string {
 		rect, _ := readerCells(t, m)
 		var b strings.Builder
-		for y, l := range strings.Split(m.Render(), "\n")[:23] {
+		for y, l := range strings.Split(m.Render(), "\n")[:m.height-m.statusRows()] {
 			for x, c := range []rune(l) {
 				if x < rect.X || x >= rect.X+rect.W || y < rect.Y || y >= rect.Y+rect.H {
 					b.WriteRune(c)
@@ -192,7 +192,7 @@ func TestTabClearsToggles(t *testing.T) {
 }
 
 func TestPanesDropOnSmallScreens(t *testing.T) {
-	m := toPreset(t, newPresetModel(t, 40, 9), "cockpit")
+	m := toPreset(t, newPresetModel(t, 40, 10), "cockpit")
 	got := m.Render()
 	for _, gone := range []string{"speed 60 wpm", ">*One"} {
 		if strings.Contains(got, gone) {
@@ -200,11 +200,13 @@ func TestPanesDropOnSmallScreens(t *testing.T) {
 		}
 	}
 	if !strings.Contains(got, "for all keys") {
-		t.Errorf("keys row missing on a 9 row screen:\n%s", got)
+		t.Errorf("keys row missing on a 10 row screen:\n%s", got)
 	}
-	short := toPreset(t, newPresetModel(t, 80, 6), "cockpit")
-	if strings.Contains(short.Render(), "for all keys") {
-		t.Errorf("keys row on a 6 row screen:\n%s", short.Render())
+	for _, h := range []int{6, 9} {
+		short := toPreset(t, newPresetModel(t, 80, h), "cockpit")
+		if strings.Contains(short.Render(), "for all keys") {
+			t.Errorf("keys row on a %d row screen:\n%s", h, short.Render())
+		}
 	}
 }
 
@@ -277,6 +279,35 @@ func TestBareKeepsMessagesAndPrompts(t *testing.T) {
 	lines = strings.Split(m.Render(), "\n")
 	if !strings.HasPrefix(lines[len(lines)-1], "/") {
 		t.Errorf("search prompt hidden in bare: %q", lines[len(lines)-1])
+	}
+}
+
+func TestPromptTakesTheProgressRowInEveryPreset(t *testing.T) {
+	for _, p := range layout.Presets() {
+		t.Run(p.Name, func(t *testing.T) {
+			m, _ := send(t, toPreset(t, newPresetModel(t, 80, 24), p.Name), press('/'))
+			lines := strings.Split(m.Render(), "\n")
+			if !strings.HasPrefix(lines[len(lines)-1], "/") {
+				t.Errorf("prompt row is %q", lines[len(lines)-1])
+			}
+			wantSection := "One"
+			if p.QuietStatus {
+				wantSection = ""
+			}
+			if got := strings.TrimSpace(lines[len(lines)-2]); got != wantSection {
+				t.Errorf("section row is %q, want %q", got, wantSection)
+			}
+		})
+	}
+}
+
+func TestBareAndQuietGiveTheReaderTheSameRectangle(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {40, 9}, {30, 6}, {20, 4}, {10, 2}} {
+		bareRect, bare := readerCells(t, toPreset(t, newPresetModel(t, size[0], size[1]), "bare"))
+		quietRect, quiet := readerCells(t, toPreset(t, newPresetModel(t, size[0], size[1]), "quiet"))
+		if bareRect != quietRect || strings.Join(bare, "\n") != strings.Join(quiet, "\n") {
+			t.Errorf("%dx%d: reader moved between bare %v and quiet %v", size[0], size[1], bareRect, quietRect)
+		}
 	}
 }
 

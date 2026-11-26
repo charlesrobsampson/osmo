@@ -23,20 +23,22 @@ var cond = func() *runewidth.Condition {
 
 func cellWidth(s string) int { return cond.StringWidth(s) }
 
-// statusLine is the one-line status: heading, speed, progress and time left. It
-// is never wider than width cells. A heading that does not fit is cut first; if
-// the fields still do not fit, they are dropped from the right.
-func statusLine(heading string, wpm, pct int, left time.Duration, width int) string {
+// sectionRow is the first status row: the title of the section being read,
+// cut with an ellipsis to width cells. It is blank before the first heading.
+func sectionRow(heading string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	return cond.Truncate(heading, width, ellipsis)
+}
+
+// progressRow is the second status row: speed, progress and time left. It is
+// never wider than width cells; fields that do not fit are dropped from the right.
+func progressRow(wpm, pct int, left time.Duration, width int) string {
 	if width <= 0 {
 		return ""
 	}
 	fields := []string{fmt.Sprintf("%d wpm", wpm), fmt.Sprintf("%d%%", pct), formatLeft(left) + " left"}
-	if heading != "" {
-		room := width - cellWidth(strings.Join(fields, sep)) - cellWidth(sep)
-		if room >= 4 {
-			fields = append([]string{cond.Truncate(heading, room, ellipsis)}, fields...)
-		}
-	}
 	line := strings.Join(fields, sep)
 	for cellWidth(line) > width && len(fields) > 1 {
 		fields = fields[:len(fields)-1]

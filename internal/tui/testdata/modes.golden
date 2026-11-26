@@ -26,7 +26,7 @@ scroll at "Alpha" color=false
 |                   The                  |
 |                   quick                |
 |                   brown                |
-|                                        |
+||
 |60 wpm · 3% · 0:44 left|
 page at "Alpha" color=false
 |                                        |
@@ -36,7 +36,7 @@ page at "Alpha" color=false
 |                                        |
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
-|                                        |
+||
 |60 wpm · 3% · 0:44 left|
 pivot at "brown" color=false
 ||
@@ -66,7 +66,7 @@ scroll at "brown" color=false
 |                   fox.                 |
 |                  Jumped                |
 |                   over                 |
-|                                        |
+||
 |60 wpm · 13% · 0:39 left|
 page at "brown" color=false
 |                                        |
@@ -76,7 +76,7 @@ page at "brown" color=false
 | today. Then it slept.                  |
 |                                        |
 | Second paragraph here. It has two      |
-| sentences.                             |
+||
 |60 wpm · 13% · 0:39 left|
 pivot at "Second" color=false
 ||
@@ -106,7 +106,7 @@ scroll at "Second" color=false
 |                  paragraph             |
 |                   here.                |
 |                   It                   |
-|                                        |
+||
 |60 wpm · 44% · 0:26 left|
 page at "Second" color=false
 | The quick brown fox. Jumped over zebra |
@@ -116,7 +116,7 @@ page at "Second" color=false
 | sentences.                             |
 |                                        |
 | # Beta                                 |
-|                                        |
+||
 |60 wpm · 44% · 0:26 left|
 pivot at "soon." color=false
 ||
@@ -146,7 +146,7 @@ scroll at "soon." color=false
 |                                        |
 |                                        |
 |                                        |
-|                                        |
+||
 |60 wpm · 96% · 0:03 left|
 page at "soon." color=false
 |                                        |
@@ -156,7 +156,7 @@ page at "soon." color=false
 |                                        |
 |                                        |
 |                                        |
-|                                        |
+||
 |60 wpm · 96% · 0:03 left|
 pivot at "Alpha" color=true
 ||
@@ -186,7 +186,7 @@ scroll at "Alpha" color=true
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
 |                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
 |                   ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m                |
-|                                        |
+||
 |ESC[2m60 wpm · 3% · 0:44 leftESC[m|
 page at "Alpha" color=true
 |                                        |
@@ -196,7 +196,7 @@ page at "Alpha" color=true
 |                                        |
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
-|                                        |
+||
 |ESC[2m60 wpm · 3% · 0:44 leftESC[m|
 pivot at "brown" color=true
 ||
@@ -226,7 +226,7 @@ scroll at "brown" color=true
 |                   ESC[2mfESC[0mESC[2moESC[0mESC[2mx.ESC[0m                 |
 |                  ESC[2mJuESC[0mESC[2mmESC[0mESC[2mpedESC[0m                |
 |                   ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m                 |
-|                                        |
+||
 |ESC[2m60 wpm · 13% · 0:39 leftESC[m|
 page at "brown" color=true
 |                                        |
@@ -236,7 +236,7 @@ page at "brown" color=true
 | today. Then it slept.                  |
 |                                        |
 | Second paragraph here. It has two      |
-| sentences.                             |
+||
 |ESC[2m60 wpm · 13% · 0:39 leftESC[m|
 pivot at "Second" color=true
 ||
@@ -266,7 +266,7 @@ scroll at "Second" color=true
 |                  ESC[2mpaESC[0mESC[2mrESC[0mESC[2magraphESC[0m             |
 |                   ESC[2mhESC[0mESC[2meESC[0mESC[2mre.ESC[0m                |
 |                   ESC[2mIESC[0mESC[2mtESC[0m                   |
-|                                        |
+||
 |ESC[2m60 wpm · 44% · 0:26 leftESC[m|
 page at "Second" color=true
 | The quick brown fox. Jumped over zebra |
@@ -276,7 +276,7 @@ page at "Second" color=true
 | sentences.                             |
 |                                        |
 | # Beta                                 |
-|                                        |
+||
 |ESC[2m60 wpm · 44% · 0:26 leftESC[m|
 pivot at "soon." color=true
 ||
@@ -306,7 +306,7 @@ scroll at "soon." color=true
 |                                        |
 |                                        |
 |                                        |
-|                                        |
+||
 |ESC[2m60 wpm · 96% · 0:03 leftESC[m|
 page at "soon." color=true
 |                                        |
@@ -316,5 +316,5 @@ page at "soon." color=true
 |                                        |
 |                                        |
 |                                        |
-|                                        |
+||
 |ESC[2m60 wpm · 96% · 0:03 leftESC[m|

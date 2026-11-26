@@ -28,7 +28,8 @@ func TestStatusGolden(t *testing.T) {
 	var b strings.Builder
 	for _, c := range cases {
 		for _, w := range []int{80, 40, 20, 12} {
-			fmt.Fprintf(&b, "%s @%d\n|%s|\n", c.name, w, statusLine(c.heading, c.wpm, c.pct, c.left, w))
+			fmt.Fprintf(&b, "%s @%d\n|%s|\n|%s|\n", c.name, w,
+				sectionRow(c.heading, w), progressRow(c.wpm, c.pct, c.left, w))
 		}
 	}
 	golden(t, "testdata/status.golden", b.String())
@@ -56,9 +57,10 @@ func golden(t *testing.T, path, got string) {
 func TestStatusNeverExceedsWidth(t *testing.T) {
 	for w := 0; w < 100; w++ {
 		for _, h := range []string{"", "Intro", "第一章　はじめに　第一章　はじめに", strings.Repeat("long ", 30)} {
-			s := statusLine(h, 1234, 100, 100*time.Hour, w)
-			if got := cellWidth(s); got > w {
-				t.Fatalf("width %d heading %q: line is %d cells: %q", w, h, got, s)
+			for _, s := range []string{sectionRow(h, w), progressRow(1234, 100, 100*time.Hour, w)} {
+				if got := cellWidth(s); got > w {
+					t.Fatalf("width %d heading %q: row is %d cells: %q", w, h, got, s)
+				}
 			}
 		}
 	}
@@ -101,13 +103,41 @@ func TestHeadingAt(t *testing.T) {
 	}
 }
 
-func TestViewHasStatusLine(t *testing.T) {
+func TestViewHasTwoStatusRows(t *testing.T) {
+	m, e, _ := newTestMD(t, "intro\n\n# Title\n\nalpha beta gamma\n")
+	row := func() (string, string) {
+		lines := strings.Split(m.Render(), "\n")
+		return lines[len(lines)-2], lines[len(lines)-1]
+	}
+	section, progress := row()
+	if strings.TrimSpace(section) != "" || !contains(progress, "60 wpm") {
+		t.Errorf("before the first heading: section %q, progress %q", section, progress)
+	}
+	e.Seek(2)
+	section, progress = row()
+	if section != "Title" {
+		t.Errorf("section row %q, want Title", section)
+	}
+	for _, want := range []string{"60 wpm", "%", "left"} {
+		if !contains(progress, want) || contains(section, want) {
+			t.Errorf("progress %q / section %q: %q misplaced", progress, section, want)
+		}
+	}
+}
+
+func TestRenderIsAlwaysHeightLines(t *testing.T) {
 	m, _, _ := newTestMD(t, "# Title\n\nalpha beta gamma\n")
-	lines := strings.Split(m.Render(), "\n")
-	last := lines[len(lines)-1]
-	for _, want := range []string{"Title", "60 wpm", "0%", "left"} {
-		if !contains(last, want) {
-			t.Errorf("status %q lacks %q", last, want)
+	for h := 1; h <= 30; h++ {
+		for _, w := range []int{1, 5, 12, 40, 100} {
+			lines := strings.Split(resize(t, m, w, h).Render(), "\n")
+			if len(lines) != h {
+				t.Fatalf("%dx%d: %d lines", w, h, len(lines))
+			}
+			for _, l := range lines {
+				if cellWidth(l) > w {
+					t.Fatalf("%dx%d: line %q too wide", w, h, l)
+				}
+			}
 		}
 	}
 }

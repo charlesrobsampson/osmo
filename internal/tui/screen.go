@@ -16,29 +16,44 @@ const (
 	// keysRows is the height of the keys row.
 	keysRows = 2
 
-	// keysMinRows is the fewest rows above the status row that leave room for
+	// keysMinRows is the fewest rows above the status rowss that leave room for
 	// the keys row. It counts the title row too, so the keys row shows on the
 	// same screen sizes whether or not a title is.
 	keysMinRows = 8
 
-	// titleMinRows is the fewest rows above the status row that leave room for
+	// titleMinRows is the fewest rows above the status rowss that leave room for
 	// the title row. Below it no preset has one, so presets never differ in it.
 	titleMinRows = 5
 )
 
-// paneRows is the rows the panes get: the screen less the status row and,
+// statusRowsMinHeight is the shortest screen that has the section row above the
+// progress row; below it the reader keeps the rows.
+const statusRowsMinHeight = 5
+
+// statusRows is the rows the status takes at the bottom: the section and the
+// progress, or the progress alone on a screen too short to spare the section.
+// The same in every preset, so switching presets cannot move the reader.
+func (m Model) statusRows() int {
+	if m.height >= statusRowsMinHeight {
+		return 2
+	}
+	return 1
+}
+
+// paneRows is the rows the panes get: the screen less the status rows and,
 // when the document has a title to show and the screen is tall enough, the
 // title row. The row is kept in every preset, blank in the ones that hide the
 // title, so switching presets cannot move the reader. A host that sets no
 // title, or turns it off, gets the row back.
 func (m Model) paneRows() int {
-	if m.opts.Title != "" && m.opts.TitleMode != TitleNone && m.height-1 >= titleMinRows {
-		return m.height - 2
+	rows := m.height - m.statusRows()
+	if m.opts.Title != "" && m.opts.TitleMode != TitleNone && rows >= titleMinRows {
+		return rows - 1
 	}
-	return m.height - 1
+	return rows
 }
 
-// place lays the panes out on the rows above the status row. A pane that
+// place lays the panes out on the rows above the status rowss. A pane that
 // does not fit the screen is left out, so a narrow screen gets the reader alone.
 func (m Model) place(paused bool) layout.Layout {
 	rows := m.paneRows()
@@ -46,7 +61,7 @@ func (m Model) place(paused bool) layout.Layout {
 	shown := layout.Shown{
 		Tree:  cols > 0 && cols < m.width,
 		Stats: m.stats && m.width >= treeMinWidth,
-		Keys:  m.keysOpen && m.height-1 >= keysMinRows,
+		Keys:  m.keysOpen && m.height-m.statusRows() >= keysMinRows,
 	}
 	dims := layout.Dims{Tree: cols + barWidth, Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
 	placed, err := layout.Compute(m.preset().Tree(shown, paused, dims), m.width, rows)
