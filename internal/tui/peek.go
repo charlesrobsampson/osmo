@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
@@ -318,4 +319,14 @@ func (m Model) peekWrappedRow(l peekLine, cur, width int) string {
 		b.WriteString(sep(cur+1, l.end-1 == cur))
 	}
 	return b.String()
+}
+
+func init() {
+	register(feature{name: "peek", actions: map[keys.Action]func(*Model) tea.Cmd{
+		keys.Peek: func(m *Model) tea.Cmd {
+			m.openPeek()
+			return nil
+		},
+		keys.PeekClose: func(*Model) tea.Cmd { return nil }, // peekKey closes it while open
+	}})
 }

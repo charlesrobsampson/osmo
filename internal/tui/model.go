@@ -74,6 +74,8 @@ type Model struct {
 	holdGen  int       // which hold loop a tick belongs to
 	nextStep time.Time // when the hold loop reads its next word
 
+	ext map[string]any // state of features that add no field here, see setExt
+
 	treeOpen  bool
 	tree      list       // the tree pane's list
 	treeItems []listItem // its items, from the document's headings or paragraphs

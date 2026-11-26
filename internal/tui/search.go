@@ -184,3 +184,20 @@ func (m Model) searchLabel() string {
 	}
 	return fmt.Sprintf("/%s %d", m.search.query, n)
 }
+
+func init() {
+	register(feature{name: "search", actions: map[keys.Action]func(*Model) tea.Cmd{
+		keys.Search: func(m *Model) tea.Cmd {
+			m.openSearch()
+			return nil
+		},
+		keys.SearchNext: func(m *Model) tea.Cmd {
+			m.stepMatch(true)
+			return nil
+		},
+		keys.SearchPrev: func(m *Model) tea.Cmd {
+			m.stepMatch(false)
+			return nil
+		},
+	}})
+}
