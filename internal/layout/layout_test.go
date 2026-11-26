@@ -77,8 +77,8 @@ func TestCompute(t *testing.T) {
 			Tree{Root: split(Row, flex, pane(SlotReader, flex), pane(SlotTree, flex), pane(SlotStats, flex))}, 2, 3,
 			Layout{{SlotReader, Rect{0, 0, 1, 3}}, {SlotTree, Rect{1, 0, 1, 3}}, {SlotStats, Rect{2, 0, 0, 3}}}},
 		{"huge weight does not overflow",
-			Tree{Root: split(Row, flex, pane(SlotReader, Size{Weight: math.MaxInt}), pane(SlotStats, Size{Weight: math.MaxInt}))}, 100, 10,
-			Layout{{SlotReader, Rect{0, 0, 50, 10}}, {SlotStats, Rect{50, 0, 50, 10}}}},
+			Tree{Root: split(Row, flex, pane(SlotReader, Size{Weight: math.MaxInt}), pane(SlotStats, Size{Weight: 1}))}, 100, 10,
+			Layout{{SlotReader, Rect{0, 0, 100, 10}}, {SlotStats, Rect{100, 0, 0, 10}}}},
 		{"no width", Tree{Root: pane(SlotReader, flex)}, 0, 30, nil},
 		{"negative height", Tree{Root: pane(SlotReader, flex)}, 80, -1, nil},
 	}
