@@ -200,8 +200,9 @@ func TestLongOnlyAppliesInThePivotReadMode(t *testing.T) {
 	if e.Config().PartLen != 0 {
 		t.Errorf("PartLen %d in ticker read mode", e.Config().PartLen)
 	}
-	m, _ = send(t, m, press('r'))
-	m, _ = send(t, m, press('r'))
+	for range int(modes) - 1 {
+		m, _ = send(t, m, press('r'))
+	}
 	if e.Config().PartLen != 14 {
 		t.Errorf("PartLen %d back in pivot", e.Config().PartLen)
 	}

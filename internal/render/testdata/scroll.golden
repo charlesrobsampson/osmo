@@ -1,38 +1,38 @@
 middle rows=1 plain=true
-|        [fox]        |
+|       — fox —       |
 middle rows=1 plain=false
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 middle rows=2 plain=true
-|        [fox]        |
+|       — fox —       |
 |         jumps       |
 middle rows=2 plain=false
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 |         ESC[2mjESC[0mESC[2muESC[0mESC[2mmpsESC[0m       |
 middle rows=3 plain=true
 |         brown       |
-|        [fox]        |
+|       — fox —       |
 |         jumps       |
 middle rows=3 plain=false
 |         ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m       |
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 |         ESC[2mjESC[0mESC[2muESC[0mESC[2mmpsESC[0m       |
 middle rows=5 plain=true
 |         quick       |
 |         brown       |
-|        [fox]        |
+|       — fox —       |
 |         jumps       |
 |         over        |
 middle rows=5 plain=false
 |         ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m       |
 |         ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m       |
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 |         ESC[2mjESC[0mESC[2muESC[0mESC[2mmpsESC[0m       |
 |         ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m        |
 middle rows=7 plain=true
 |         the         |
 |         quick       |
 |         brown       |
-|        [fox]        |
+|       — fox —       |
 |         jumps       |
 |         over        |
 |         lazy        |
@@ -40,7 +40,7 @@ middle rows=7 plain=false
 |         ESC[2mtESC[0mESC[2mhESC[0mESC[2meESC[0m         |
 |         ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m       |
 |         ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m       |
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 |         ESC[2mjESC[0mESC[2muESC[0mESC[2mmpsESC[0m       |
 |         ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m        |
 |         ESC[2mlESC[0mESC[2maESC[0mESC[2mzyESC[0m        |
@@ -50,7 +50,7 @@ middle rows=12 plain=true
 |         the         |
 |         quick       |
 |         brown       |
-|        [fox]        |
+|       — fox —       |
 |         jumps       |
 |         over        |
 |         lazy        |
@@ -63,7 +63,7 @@ middle rows=12 plain=false
 |         ESC[2mtESC[0mESC[2mhESC[0mESC[2meESC[0m         |
 |         ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m       |
 |         ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m       |
-|         ESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0m         |
+|       ESC[3m— ESC[0mESC[1mfESC[0mESC[7moESC[0mESC[1mxESC[0mESC[3m —ESC[0m       |
 |         ESC[2mjESC[0mESC[2muESC[0mESC[2mmpsESC[0m       |
 |         ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m        |
 |         ESC[2mlESC[0mESC[2maESC[0mESC[2mzyESC[0m        |
@@ -71,40 +71,40 @@ middle rows=12 plain=false
 |                     |
 |                     |
 first word rows=1 plain=true
-|        [Once]       |
+|       — Once —      |
 first word rows=1 plain=false
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 first word rows=2 plain=true
-|        [Once]       |
+|       — Once —      |
 |         upon        |
 first word rows=2 plain=false
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 |         ESC[2muESC[0mESC[2mpESC[0mESC[2monESC[0m        |
 first word rows=3 plain=true
 |                     |
-|        [Once]       |
+|       — Once —      |
 |         upon        |
 first word rows=3 plain=false
 |                     |
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 |         ESC[2muESC[0mESC[2mpESC[0mESC[2monESC[0m        |
 first word rows=5 plain=true
 |                     |
 |                     |
-|        [Once]       |
+|       — Once —      |
 |         upon        |
 |          a          |
 first word rows=5 plain=false
 |                     |
 |                     |
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 |         ESC[2muESC[0mESC[2mpESC[0mESC[2monESC[0m        |
 |          ESC[2maESC[0m          |
 first word rows=7 plain=true
 |                     |
 |                     |
 |                     |
-|        [Once]       |
+|       — Once —      |
 |         upon        |
 |          a          |
 |         time        |
@@ -112,7 +112,7 @@ first word rows=7 plain=false
 |                     |
 |                     |
 |                     |
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 |         ESC[2muESC[0mESC[2mpESC[0mESC[2monESC[0m        |
 |          ESC[2maESC[0m          |
 |         ESC[2mtESC[0mESC[2miESC[0mESC[2mmeESC[0m        |
@@ -122,7 +122,7 @@ first word rows=12 plain=true
 |                     |
 |                     |
 |                     |
-|        [Once]       |
+|       — Once —      |
 |         upon        |
 |          a          |
 |         time        |
@@ -135,7 +135,7 @@ first word rows=12 plain=false
 |                     |
 |                     |
 |                     |
-|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0m        |
+|       ESC[3m— ESC[0mESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[3m —ESC[0m      |
 |         ESC[2muESC[0mESC[2mpESC[0mESC[2monESC[0m        |
 |          ESC[2maESC[0m          |
 |         ESC[2mtESC[0mESC[2miESC[0mESC[2mmeESC[0m        |
@@ -143,40 +143,40 @@ first word rows=12 plain=false
 |                     |
 |                     |
 last word rows=1 plain=true
-|        [after.]     |
+|       — after. —    |
 last word rows=1 plain=false
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 last word rows=2 plain=true
-|        [after.]     |
+|       — after. —    |
 |                     |
 last word rows=2 plain=false
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 |                     |
 last word rows=3 plain=true
 |         ever        |
-|        [after.]     |
+|       — after. —    |
 |                     |
 last word rows=3 plain=false
 |         ESC[2meESC[0mESC[2mvESC[0mESC[2merESC[0m        |
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 |                     |
 last word rows=5 plain=true
 |        happily      |
 |         ever        |
-|        [after.]     |
+|       — after. —    |
 |                     |
 |                     |
 last word rows=5 plain=false
 |        ESC[2mhaESC[0mESC[2mpESC[0mESC[2mpilyESC[0m      |
 |         ESC[2meESC[0mESC[2mvESC[0mESC[2merESC[0m        |
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 |                     |
 |                     |
 last word rows=7 plain=true
 |                     |
 |        happily      |
 |         ever        |
-|        [after.]     |
+|       — after. —    |
 |                     |
 |                     |
 |                     |
@@ -184,7 +184,7 @@ last word rows=7 plain=false
 |                     |
 |        ESC[2mhaESC[0mESC[2mpESC[0mESC[2mpilyESC[0m      |
 |         ESC[2meESC[0mESC[2mvESC[0mESC[2merESC[0m        |
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 |                     |
 |                     |
 |                     |
@@ -194,7 +194,7 @@ last word rows=12 plain=true
 |                     |
 |        happily      |
 |         ever        |
-|        [after.]     |
+|       — after. —    |
 |                     |
 |                     |
 |                     |
@@ -207,7 +207,7 @@ last word rows=12 plain=false
 |                     |
 |        ESC[2mhaESC[0mESC[2mpESC[0mESC[2mpilyESC[0m      |
 |         ESC[2meESC[0mESC[2mvESC[0mESC[2merESC[0m        |
-|         ESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0mESC[3m —ESC[0m    |
 |                     |
 |                     |
 |                     |
@@ -215,40 +215,40 @@ last word rows=12 plain=false
 |                     |
 |                     |
 only word rows=1 plain=true
-|        [alone]      |
+|       — alone —     |
 only word rows=1 plain=false
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 only word rows=2 plain=true
-|        [alone]      |
+|       — alone —     |
 |                     |
 only word rows=2 plain=false
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 |                     |
 only word rows=3 plain=true
 |                     |
-|        [alone]      |
+|       — alone —     |
 |                     |
 only word rows=3 plain=false
 |                     |
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 |                     |
 only word rows=5 plain=true
 |                     |
 |                     |
-|        [alone]      |
+|       — alone —     |
 |                     |
 |                     |
 only word rows=5 plain=false
 |                     |
 |                     |
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 |                     |
 |                     |
 only word rows=7 plain=true
 |                     |
 |                     |
 |                     |
-|        [alone]      |
+|       — alone —     |
 |                     |
 |                     |
 |                     |
@@ -256,7 +256,7 @@ only word rows=7 plain=false
 |                     |
 |                     |
 |                     |
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 |                     |
 |                     |
 |                     |
@@ -266,7 +266,7 @@ only word rows=12 plain=true
 |                     |
 |                     |
 |                     |
-|        [alone]      |
+|       — alone —     |
 |                     |
 |                     |
 |                     |
@@ -279,7 +279,7 @@ only word rows=12 plain=false
 |                     |
 |                     |
 |                     |
-|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+|       ESC[3m— ESC[0mESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0mESC[3m —ESC[0m     |
 |                     |
 |                     |
 |                     |
@@ -287,40 +287,40 @@ only word rows=12 plain=false
 |                     |
 |                     |
 long word rows=1 plain=true
-|     [internationali…|
+|    — internationali…|
 long word rows=1 plain=false
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 long word rows=2 plain=true
-|     [internationali…|
+|    — internationali…|
 |          b          |
 long word rows=2 plain=false
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 |          ESC[2mbESC[0m          |
 long word rows=3 plain=true
 |          a          |
-|     [internationali…|
+|    — internationali…|
 |          b          |
 long word rows=3 plain=false
 |          ESC[2maESC[0m          |
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 |          ESC[2mbESC[0m          |
 long word rows=5 plain=true
 |                     |
 |          a          |
-|     [internationali…|
+|    — internationali…|
 |          b          |
 |                     |
 long word rows=5 plain=false
 |                     |
 |          ESC[2maESC[0m          |
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 |          ESC[2mbESC[0m          |
 |                     |
 long word rows=7 plain=true
 |                     |
 |                     |
 |          a          |
-|     [internationali…|
+|    — internationali…|
 |          b          |
 |                     |
 |                     |
@@ -328,7 +328,7 @@ long word rows=7 plain=false
 |                     |
 |                     |
 |          ESC[2maESC[0m          |
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 |          ESC[2mbESC[0m          |
 |                     |
 |                     |
@@ -338,7 +338,7 @@ long word rows=12 plain=true
 |                     |
 |                     |
 |          a          |
-|     [internationali…|
+|    — internationali…|
 |          b          |
 |                     |
 |                     |
@@ -351,7 +351,7 @@ long word rows=12 plain=false
 |                     |
 |                     |
 |          ESC[2maESC[0m          |
-|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+|    ESC[3m— ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
 |          ESC[2mbESC[0m          |
 |                     |
 |                     |
@@ -359,40 +359,40 @@ long word rows=12 plain=false
 |                     |
 |                     |
 wide rows=1 plain=true
-|       [語の世界]    |
+|      — 語の世界 —   |
 wide rows=1 plain=false
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 wide rows=2 plain=true
-|       [語の世界]    |
+|      — 語の世界 —   |
 |        です         |
 wide rows=2 plain=false
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 |        ESC[2mでESC[0mESC[2mすESC[0m         |
 wide rows=3 plain=true
 |        日本         |
-|       [語の世界]    |
+|      — 語の世界 —   |
 |        です         |
 wide rows=3 plain=false
 |        ESC[2m日ESC[0mESC[2m本ESC[0m         |
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 |        ESC[2mでESC[0mESC[2mすESC[0m         |
 wide rows=5 plain=true
 |                     |
 |        日本         |
-|       [語の世界]    |
+|      — 語の世界 —   |
 |        です         |
 |                     |
 wide rows=5 plain=false
 |                     |
 |        ESC[2m日ESC[0mESC[2m本ESC[0m         |
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 |        ESC[2mでESC[0mESC[2mすESC[0m         |
 |                     |
 wide rows=7 plain=true
 |                     |
 |                     |
 |        日本         |
-|       [語の世界]    |
+|      — 語の世界 —   |
 |        です         |
 |                     |
 |                     |
@@ -400,7 +400,7 @@ wide rows=7 plain=false
 |                     |
 |                     |
 |        ESC[2m日ESC[0mESC[2m本ESC[0m         |
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 |        ESC[2mでESC[0mESC[2mすESC[0m         |
 |                     |
 |                     |
@@ -410,7 +410,7 @@ wide rows=12 plain=true
 |                     |
 |                     |
 |        日本         |
-|       [語の世界]    |
+|      — 語の世界 —   |
 |        です         |
 |                     |
 |                     |
@@ -423,7 +423,7 @@ wide rows=12 plain=false
 |                     |
 |                     |
 |        ESC[2m日ESC[0mESC[2m本ESC[0m         |
-|        ESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m     |
+|      ESC[3m— ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[3m —ESC[0m   |
 |        ESC[2mでESC[0mESC[2mすESC[0m         |
 |                     |
 |                     |
