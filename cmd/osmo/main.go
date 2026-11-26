@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -124,6 +125,8 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 	topts := tui.Options{Long: long, Title: filepath.Base(path)}
 	if src.kind == fromStdin {
 		topts.Title = "stdin"
+	} else if abs, err := filepath.Abs(path); err == nil {
+		topts.ImageDir = filepath.Dir(abs)
 	}
 	var switchTo *state.Global
 	// Piped text has no name to remember it by, so only files resume and
@@ -173,6 +176,12 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 		_ = env.store.SaveLast(path)
 	}
 	color, altScreen := termCaps(env.getenv)
+	// Asking the terminal what it draws costs a moment, so only a document
+	// with an image asks.
+	if env.caps != nil && slices.ContainsFunc(d.Blocks, func(b doc.Block) bool { return b.Kind == doc.BlockImage }) {
+		topts.Caps = env.caps()
+	}
+	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
 	err = env.start(tui.New(d, engine, topts), input)
 	return switchTo, err

@@ -8,6 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/block"
+	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
@@ -70,6 +72,16 @@ type Options struct {
 	// width in cells over which a token is long; zero is DefaultLongLen.
 	Long    Long
 	LongLen int
+
+	// ImageDir is what an image's relative path is read from, normally the
+	// document's directory; empty for a document with no file.
+	ImageDir string
+
+	// Caps says whether the terminal draws images, and ImageOpener opens a file
+	// in the system viewer when it does not (nil when there is none). With
+	// neither, an image shows as its alt text and path.
+	Caps        caps.Caps
+	ImageOpener block.Opener
 
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
@@ -193,6 +205,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				nm = f.sync(nm)
 			}
 		}
+		nm, draw := nm.syncImage()
+		if draw != nil {
+			cmd = tea.Batch(cmd, draw)
+		}
 		return nm, cmd
 	}
 	return next, cmd
@@ -216,6 +232,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.endHold()
 			m.newHold()
 		}
+	case imageLoadedMsg:
+		return m.imageLoaded(msg)
+	case imageViewedMsg:
+		return m.imageViewed(msg), nil
 	case copiedMsg:
 		return m.copied(msg), nil
 	case saveTickMsg:

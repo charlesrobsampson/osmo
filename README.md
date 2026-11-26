@@ -256,6 +256,27 @@ On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
 screen is plain text with the same layout, and the alternate screen is not
 used. The pivot letter is then marked only by the guide marks above and below it.
 
+## Images and diagrams
+
+An image in Markdown is a block: the reader stops before it, and space or enter
+opens it. What happens then depends on the terminal:
+
+- Where the terminal draws images (kitty, ghostty, WezTerm; detected from the
+  environment, and asked of the terminal when it can be), a PNG, JPEG or GIF is
+  drawn in the reader, sized to fit. Esc or space removes it.
+- Otherwise the file is opened in the system viewer (`open` on macOS,
+  `xdg-open` on Linux, `termux-open` in Termux) and the reader waits until the
+  viewer exits. A viewer that returns at once, as most do, brings the reader
+  back at once; the block stays open until space resumes.
+- With neither, the block shows the alt text and the path.
+
+Paths are read from the document's directory; piped text has none, so its
+relative images show an error. A missing, unreadable or corrupt file, a
+directory, and a web address (osmo never goes to the network) show a short
+error in the block instead; space still goes on. Diagrams (`mermaid`,
+`plantuml` and `dot` fences) are not drawn: they open as source with a note of
+the tool that would draw them.
+
 ## Resume
 
 osmo remembers the position and speed of each file you read and picks up there

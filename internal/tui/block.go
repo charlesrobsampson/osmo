@@ -64,6 +64,7 @@ type blockState struct {
 	col    int  // first column (table) or cell (code) shown
 	at     int  // the position last synced to, to tell a move back
 	modes  BlockSettings
+	image  imageState // the image block being shown, see image.go
 }
 
 // blockStop is the block the reader is stopped on: the first one not yet
@@ -227,15 +228,35 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 		}
 		return out
 	}
-	body, limit := m.blockBody(b, rows-1, width)
 	hint := sep + "space resumes" + sep + "esc closes"
+	if b.Kind == doc.BlockImage {
+		out[0] = cond.Truncate(label+hint, width, ellipsis)
+		return m.imageRows(out, width)
+	}
+	top := blockTop(b)
+	if top == 2 {
+		out[1] = cond.Truncate("not drawn, it needs "+diagramTools[b.Lang]+"; this is the source", width, ellipsis)
+	}
+	body, limit := m.blockBody(b, rows-top, width)
 	if (limit.Row > 0 || limit.Col > 0) && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) {
 		hint = sep + "hjkl scroll" + hint // first: the narrowest screens cut the end
 	}
 	out[0] = cond.Truncate(label+hint, width, ellipsis)
-	copy(out[1:], body)
+	copy(out[top:], body)
 	return out
 }
+
+// blockTop is the first row of an open block's source: a diagram has a row for
+// the note that it is not drawn.
+func blockTop(b doc.Block) int {
+	if b.Kind == doc.BlockDiagram {
+		return 2
+	}
+	return 1
+}
+
+// diagramTools are what would draw a diagram; osmo draws none of them itself.
+var diagramTools = map[string]string{"mermaid": "mmdc", "plantuml": "plantuml", "dot": "graphviz"}
 
 func centered(s string, width int) string {
 	s = cond.Truncate(s, width, ellipsis)
@@ -255,6 +276,11 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	switch {
 	case !st.open && resume:
 		st.open, st.scroll, st.col = true, 0, 0
+		if b.Kind == doc.BlockImage {
+			st.image = imageState{stage: imageLoading, at: st.passed}
+			setExt(&m, blockExt, st)
+			return m, m.loadImage(b, st.passed), true
+		}
 	case st.open && resume:
 		st.open = false
 		st.passed++
@@ -265,7 +291,7 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	case st.open && name == "esc":
 		st.open = false
 	case st.open && slices.Contains([]keys.Action{keys.HoldForward, keys.HoldBack}, m.keymap[name]):
-		_, limit := m.blockBody(b, m.paneRows()-1, m.width)
+		_, limit := m.blockBody(b, m.paneRows()-blockTop(b), m.width)
 		st.scroll = min(max(st.scroll+map[keys.Action]int{keys.HoldForward: 1, keys.HoldBack: -1}[m.keymap[name]], 0), limit.Row)
 	case st.open && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) &&
 		slices.Contains([]keys.Action{keys.SentenceNext, keys.SentencePrev}, m.keymap[name]):
@@ -277,7 +303,7 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		if m.keymap[name] == keys.SentencePrev {
 			step = -step
 		}
-		_, limit := m.blockBody(b, m.paneRows()-1, m.width)
+		_, limit := m.blockBody(b, m.paneRows()-blockTop(b), m.width)
 		st.col = min(max(st.col+step, 0), limit.Col)
 	default:
 		return m, nil, false
