@@ -61,6 +61,34 @@ when it ends. The keys come from the home keymap, a table in `internal/keys`.
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 
+## Marks and jump list
+
+| Key | Does |
+|---|---|
+| m | set a mark: the next key, a letter or a digit, names it |
+| , | jump to a mark: the next key names it |
+| ,, | back along the jump trail |
+| ,. | forward along the jump trail |
+| M | list the marks and the jump trail |
+
+Lowercase letters and digits are marks of the document, saved with its resume
+position. Capital letters are global: `,A` in another document opens the
+document where `mA` was set, at that position (the reader asks the program
+running it to open it; a host that cannot shows a message and stays). Any other
+key after `m` or `,` cancels. A "large jump" is `gg`, `G`, `w`, `e`, a percent,
+a mark, and a search result, `n` or `N`. Each one records the word it left in
+the trail, which keeps the last 100 and does not record a repeat of the
+newest entry. `,,` steps back (and remembers where it started, so `,.` can
+return); a new jump after stepping back discards the entries ahead, as a
+browser does. Marks and trail are clamped when the document is shorter than
+when they were saved.
+
+`M` opens a list in the tree's column (the whole screen below 60 columns) with
+two tabs, Marks and Trail. Tab switches, j and k (or up and down) choose, enter
+goes there, esc or `M` closes. Rows are plain text: the key or percent, then
+the words at that place; `>` is the selected row and `*` the current trail
+entry. Everything works without color.
+
 ## Copy
 
 | Key | Does |

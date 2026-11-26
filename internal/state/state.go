@@ -32,6 +32,7 @@ type fileData struct {
 	V   int `json:"v"`
 	Pos int `json:"pos"`
 	WPM int `json:"wpm"`
+	marksData
 }
 
 // Store keeps one small file per document under Dir. The zero Store has no
@@ -74,12 +75,8 @@ func (s *Store) Load(path string, words int) Resume {
 	if s == nil || s.Dir == "" {
 		return Resume{}
 	}
-	b, err := os.ReadFile(s.file(path))
-	if err != nil {
-		return Resume{}
-	}
-	var d fileData
-	if json.Unmarshal(b, &d) != nil || d.V != version {
+	d, ok := s.read(path)
+	if !ok {
 		return Resume{}
 	}
 	r := Resume{Pos: min(max(d.Pos, 0), max(words, 0)), WPM: d.WPM}
@@ -96,7 +93,24 @@ func (s *Store) Save(path string, r Resume) error {
 	if s == nil || s.Dir == "" {
 		return errors.New("state: no state directory")
 	}
-	b, err := json.Marshal(fileData{V: version, Pos: r.Pos, WPM: r.WPM})
+	d, _ := s.read(path) // keep the marks beside the position
+	d.V, d.Pos, d.WPM = version, r.Pos, r.WPM
+	return s.write(path, d)
+}
+
+// read returns the document's file; ok is false when it is missing, damaged or
+// from another version.
+func (s *Store) read(path string) (fileData, bool) {
+	var d fileData
+	b, err := os.ReadFile(s.file(path))
+	if err != nil || json.Unmarshal(b, &d) != nil || d.V != version {
+		return fileData{}, false
+	}
+	return d, true
+}
+
+func (s *Store) write(path string, d fileData) error {
+	b, err := json.Marshal(d)
 	if err != nil {
 		return err
 	}

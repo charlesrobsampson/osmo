@@ -11,6 +11,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -35,6 +36,26 @@ type Options struct {
 	// Jump is told where the reader was and where it went after a large jump:
 	// a section, a percent, the top or the bottom. nil ignores them.
 	Jump func(from, to int)
+
+	// Path is the absolute path of the document, to tell a capital mark in this
+	// document from one in another. Empty when the document has no file.
+	Path string
+
+	// Marks are the document's saved marks and jump trail, and SaveMarks stores
+	// them when they changed (with Save's retry rule). nil keeps none.
+	Marks     state.Marks
+	SaveMarks func(state.Marks) error
+
+	// Globals lists the capital marks and SetGlobal sets one at a position of
+	// this document. nil turns capital marks off.
+	Globals   func() map[rune]state.Global
+	SetGlobal func(r rune, pos int) error
+
+	// OpenDoc is asked to continue reading the document at path from pos, for
+	// a capital mark in another document. The model has already saved its own
+	// state. An error, such as a document that is gone, leaves the reader where
+	// it is and is shown as a message. nil means the host cannot open anything.
+	OpenDoc func(path string, pos int) (tea.Cmd, error)
 
 	// Copy puts text on the clipboard. nil turns copying off.
 	Copy func(text string) error
@@ -86,6 +107,7 @@ type Model struct {
 
 	peek   peek // the context view, when open
 	search searchState
+	marks  *markState
 
 	lastSaved *[2]int // position and speed last handed to Options.Save
 }
@@ -95,7 +117,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	if d == nil {
 		d = &doc.Document{}
 	}
-	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock}
+	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock, marks: &markState{data: opts.Marks, saved: true}}
 	m.treeItems = treeItems(d)
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2
@@ -113,7 +135,7 @@ func (m Model) Playing() bool { return m.playing }
 // Init starts the save timer, if there is something to save to. The reader
 // itself starts paused.
 func (m Model) Init() tea.Cmd {
-	if m.opts.Save == nil {
+	if m.opts.Save == nil && m.opts.SaveMarks == nil {
 		return nil
 	}
 	return m.saveTick()
@@ -130,6 +152,7 @@ func (m Model) saveTick() tea.Cmd {
 // save hands the position and speed to Options.Save when they changed since
 // the last time, so an untouched document is never written.
 func (m Model) save() {
+	m.saveMarks()
 	if m.opts.Save == nil {
 		return
 	}
