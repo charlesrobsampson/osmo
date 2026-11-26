@@ -27,8 +27,8 @@ Flags go before the path. A path cannot be combined with `-c`.
 An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
 `osmo file.md` shows the reader: the current word in the middle of the screen
-with its pivot letter on a fixed column, and one status line at the bottom with
-the current heading, the speed, how far along you are and the time left. It
+with its pivot letter on a fixed column, and two status rows at the bottom: the
+current section title, then the speed, how far along you are and the time left. It
 starts paused. Files ending in `.md` or `.markdown` are read as Markdown, any
 other file as plain text. The reader needs a terminal.
 
@@ -97,7 +97,7 @@ entry. Everything works without color.
 | yw, yy, yp, ys | copy the word, sentence, paragraph or section being read |
 | y (in peek) | copy what peek shows: the sentence it is on, the paragraph or the section |
 
-The status row says what was copied ("copied: 41 words") until the next key,
+The bottom status row says what was copied ("copied: 41 words") until the next key,
 or why it failed. Text is the words with single spaces, and a blank line
 between paragraphs. A section copy carries its tables, code, images and
 diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
@@ -171,7 +171,7 @@ esc closes peek first, then the search.
 | / | search: type a query |
 | n, N | next, previous match of the last search |
 
-Search (`/`) pauses the reader and opens a prompt on the status row. The query
+Search (`/`) pauses the reader and opens a prompt on the bottom status row. The query
 is plain text, not a regular expression, and ignores case unless it has an
 uppercase letter. It matches over the whole document, across sentence and
 paragraph ends, so `sat. the` finds that run of words. Results show as snippets
@@ -207,8 +207,8 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 
 | Preset | Shows |
 |---|---|
-| bare | the reader alone; the title row and the status row stay blank unless a message or the search prompt needs the status row |
-| quiet | the reader and the status row |
+| bare | the reader alone; the title row and the two status rows stay blank unless a message or the search prompt needs the bottom one |
+| quiet | the reader and the two status rows |
 | guided | quiet and the keys row under the reader (a hint to press `?`) |
 | dash | quiet and a right column with the Stats and Keys tabs |
 | cockpit | the tree on the left, the stats on the right and the keys row (the hint) under them |
