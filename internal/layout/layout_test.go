@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -55,6 +56,29 @@ func TestCompute(t *testing.T) {
 		{"fixed pane yields so the reader keeps a cell",
 			Tree{Root: split(Row, flex, pane(SlotReader, flex), pane(SlotTree, fixed(30)))}, 20, 5,
 			Layout{{SlotReader, Rect{0, 0, 1, 5}}, {SlotTree, Rect{1, 0, 19, 5}}}},
+		{"last fixed pane shrinks first",
+			Tree{Root: split(Row, flex, pane(SlotReader, flex), pane(SlotTree, fixed(30)), pane(SlotKeys, fixed(10)))}, 35, 5,
+			Layout{{SlotReader, Rect{0, 0, 1, 5}}, {SlotTree, Rect{1, 0, 30, 5}}, {SlotKeys, Rect{31, 0, 4, 5}}}},
+		{"fixed panes shrink from the end until they fit",
+			Tree{Root: split(Row, flex, pane(SlotReader, flex), pane(SlotTree, fixed(30)), pane(SlotKeys, fixed(10)))}, 25, 5,
+			Layout{{SlotReader, Rect{0, 0, 1, 5}}, {SlotTree, Rect{1, 0, 24, 5}}, {SlotKeys, Rect{25, 0, 0, 5}}}},
+		{"stats under the reader",
+			Tree{Root: split(Column, flex, pane(SlotReader, flex), pane(SlotStats, fixed(5)))}, 80, 24,
+			Layout{{SlotReader, Rect{0, 0, 80, 19}}, {SlotStats, Rect{0, 19, 80, 5}}}},
+		{"all four panes nested",
+			Tree{Root: split(Column, flex,
+				split(Row, flex, pane(SlotTree, fixed(20)), pane(SlotReader, flex), pane(SlotStats, fixed(15))),
+				pane(SlotKeys, fixed(2)))}, 80, 24,
+			Layout{{SlotTree, Rect{0, 0, 20, 22}}, {SlotReader, Rect{20, 0, 45, 22}}, {SlotStats, Rect{65, 0, 15, 22}}, {SlotKeys, Rect{0, 22, 80, 2}}}},
+		{"odd total with weights 1:2",
+			Tree{Root: split(Row, flex, pane(SlotReader, Size{Weight: 1}), pane(SlotStats, Size{Weight: 2}))}, 101, 10,
+			Layout{{SlotReader, Rect{0, 0, 34, 10}}, {SlotStats, Rect{34, 0, 67, 10}}}},
+		{"more flexible panes than cells leaves some empty",
+			Tree{Root: split(Row, flex, pane(SlotReader, flex), pane(SlotTree, flex), pane(SlotStats, flex))}, 2, 3,
+			Layout{{SlotReader, Rect{0, 0, 1, 3}}, {SlotTree, Rect{1, 0, 1, 3}}, {SlotStats, Rect{2, 0, 0, 3}}}},
+		{"huge weight does not overflow",
+			Tree{Root: split(Row, flex, pane(SlotReader, Size{Weight: math.MaxInt}), pane(SlotStats, Size{Weight: math.MaxInt}))}, 100, 10,
+			Layout{{SlotReader, Rect{0, 0, 50, 10}}, {SlotStats, Rect{50, 0, 50, 10}}}},
 		{"no width", Tree{Root: pane(SlotReader, flex)}, 0, 30, nil},
 		{"negative height", Tree{Root: pane(SlotReader, flex)}, 80, -1, nil},
 	}

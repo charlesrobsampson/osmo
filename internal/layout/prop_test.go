@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"slices"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -124,16 +125,34 @@ func TestPropHidingDoesNotMoveReaderWhenReserved(t *testing.T) {
 		tree := genTree().Draw(t, "tree")
 		tree.Reserve = true
 		w, h := rapid.IntRange(1, 200).Draw(t, "w"), rapid.IntRange(1, 80).Draw(t, "h")
-		shown := setHidden(tree.Root, func(Slot) bool { return false })
-		allHidden := setHidden(tree.Root, func(Slot) bool { return true })
-		someHidden := setHidden(tree.Root, func(s Slot) bool { return int(s)%2 == 0 })
-		want := readerRect(t, Tree{Root: shown, Reserve: true}, w, h)
-		for _, root := range []Node{allHidden, someHidden, tree.Root} {
+		want := readerRect(t, Tree{Root: setHidden(tree.Root, func(Slot) bool { return false }), Reserve: true}, w, h)
+		for mask := 0; mask < 8; mask++ {
+			root := setHidden(tree.Root, func(s Slot) bool { return mask>>(int(s)-int(SlotTree))&1 == 1 })
 			if got := readerRect(t, Tree{Root: root, Reserve: true}, w, h); got != want {
-				t.Fatalf("reader moved from %v to %v", want, got)
+				t.Fatalf("hide mask %03b moved the reader from %v to %v", mask, want, got)
 			}
 		}
 	})
+}
+
+func slotsOf(n Node) []Slot {
+	if len(n.Children) == 0 {
+		return []Slot{n.Slot}
+	}
+	var out []Slot
+	for _, c := range n.Children {
+		out = append(out, slotsOf(c)...)
+	}
+	return out
+}
+
+func indexOf(l Layout, s Slot) int {
+	for i, p := range l {
+		if p.Slot == s {
+			return i
+		}
+	}
+	return -1
 }
 
 func TestPropSwap(t *testing.T) {
@@ -149,6 +168,14 @@ func TestPropSwap(t *testing.T) {
 		swapped := Swap(tree, a, b)
 		if _, err := Compute(swapped, w, h); err != nil {
 			t.Fatalf("swapped tree invalid: %v", err)
+		}
+		if got, want := slices.Sorted(slices.Values(slotsOf(swapped.Root))), slices.Sorted(slices.Values(slotsOf(tree.Root))); !slices.Equal(got, want) {
+			t.Fatalf("swap changed the slots from %v to %v", want, got)
+		}
+		afterOne, _ := Compute(swapped, w, h)
+		if a != b && indexOf(before, a) >= 0 && indexOf(before, b) >= 0 &&
+			(indexOf(afterOne, b) != indexOf(before, a) || indexOf(afterOne, a) != indexOf(before, b)) {
+			t.Fatalf("%s and %s did not trade places: %v became %v", a, b, before, afterOne)
 		}
 		after, err := Compute(Swap(swapped, a, b), w, h)
 		if err != nil {

@@ -39,17 +39,17 @@ const (
 
 // Size is a child's share of its split. A positive Fixed is a number of cells;
 // otherwise the child is flexible and takes Weight parts (0 counts as 1) of
-// what the fixed children leave.
+// what the fixed children leave (weights above 1024 count as 1024).
 type Size struct {
 	Fixed  int
 	Weight int
 }
 
+// maxWeight keeps rest*weight in share from overflowing an int on any platform.
+const maxWeight = 1 << 10
+
 func (s Size) weight() int {
-	if s.Weight <= 0 {
-		return 1
-	}
-	return s.Weight
+	return min(max(s.Weight, 1), maxWeight)
 }
 
 // Node is a pane when it has no children, and a split of its children otherwise.
@@ -82,7 +82,8 @@ type Layout []Placement
 
 // Compute places the panes of the tree on a terminal of w by h cells. The
 // panes tile the terminal exactly, except that hidden panes of a reserving
-// tree leave their space empty.
+// tree leave their space empty. A shown pane squeezed out of space is still
+// placed, with a zero width or height, so callers must skip empty rectangles.
 func Compute(t Tree, w, h int) (Layout, error) {
 	if err := validate(t.Root); err != nil {
 		return nil, fmt.Errorf("compute layout: %w", err)
