@@ -1,6 +1,11 @@
 package tui
 
-import "charm.land/lipgloss/v2"
+import (
+	"strings"
+	"unicode"
+
+	"charm.land/lipgloss/v2"
+)
 
 // TitleMode says what the title row shows.
 type TitleMode int
@@ -18,7 +23,14 @@ func (m Model) title() string {
 	if m.preset().QuietTitle || m.opts.TitleMode == TitleNone {
 		return ""
 	}
-	name := m.opts.Title
+	// A file name may hold escape sequences or line breaks; on the terminal
+	// they would act, not show.
+	name := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, m.opts.Title)
 	if cellWidth(name) > m.width {
 		runes := []rune(name)
 		kept := 0

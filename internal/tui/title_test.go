@@ -169,3 +169,13 @@ func TestTitleRowCostsTheListsOneRow(t *testing.T) {
 		}
 	}
 }
+
+func TestTitleDropsControlCharacters(t *testing.T) {
+	m := titled(t, 40, 9, Options{Title: "a\x1b[31mb\n\tc.md"})
+	if got, want := firstRow(m), "a[31mbc.md"; strings.TrimSpace(got) != want {
+		t.Errorf("first row %q, want %q", got, want)
+	}
+	if n := len(strings.Split(m.Render(), "\n")); n != 9 {
+		t.Errorf("%d lines, want 9", n)
+	}
+}
