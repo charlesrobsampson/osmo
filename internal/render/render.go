@@ -24,9 +24,10 @@ const (
 // field adds no escape codes, so the zero Style gives plain text with the same
 // layout, which is the path for terminals without color.
 type Style struct {
-	Word  string // the word outside the pivot letter
-	Pivot string // the pivot letter
-	Guide string // the guide marks
+	Word    string // the word outside the pivot letter
+	Pivot   string // the pivot letter
+	Guide   string // the guide marks
+	Context string // the words around the current one in ticker mode
 }
 
 func (s Style) wrap(sgr, text string) string {

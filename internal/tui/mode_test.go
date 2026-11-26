@@ -1,0 +1,190 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/internal/render"
+)
+
+func screenLines(m Model) []string { return strings.Split(m.Render(), "\n") }
+
+func TestModeKeyCyclesPivotTickerScroll(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m = seek(t, m, "brown")
+	pivot := m.Render()
+	rowOf := func(m Model) string { return screenLines(m)[wordRow(8)] }
+
+	if !strings.Contains(rowOf(m), "brown") || strings.Contains(pivot, "[") {
+		t.Fatalf("pivot mode is not the plain word:\n%s", pivot)
+	}
+	m, _ = send(t, m, press('r'))
+	if got := rowOf(m); !strings.Contains(got, "The quick[brown]fox. Jumped") {
+		t.Errorf("ticker row = %q", got)
+	}
+	m, _ = send(t, m, press('r'))
+	if got := m.Render(); !strings.Contains(got, "quick[brown]fox.") {
+		t.Errorf("scroll mode does not mark the word:\n%s", got)
+	}
+	m, _ = send(t, m, press('r'))
+	if got := m.Render(); got != pivot {
+		t.Errorf("a full cycle did not come back to pivot:\n%s", got)
+	}
+}
+
+func TestModesKeepThePlaceAndThePivotColumn(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	m = seek(t, m, "brown")
+	pos := e.Pos()
+	for i := 0; i < 4; i++ {
+		if got := e.Pos(); got != pos {
+			t.Fatalf("after %d presses the position is %d, want %d", i, got, pos)
+		}
+		row, col := wordCell(t, m.Render(), "brown")
+		if row != wordRow(8) || (m.mode != modeScroll && col != render.PivotColumn(40)) {
+			t.Errorf("mode %d: word at row %d col %d", m.mode, row, col)
+		}
+		m, _ = send(t, m, press('r'))
+	}
+}
+
+func TestModesKeepThePlaceWhilePlaying(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	m, _ = send(t, m, space)
+	if !m.playing {
+		t.Fatal("not playing")
+	}
+	pos := e.Pos()
+	m, _ = send(t, m, press('r'))
+	m, _ = send(t, m, press('r'))
+	if e.Pos() != pos || !m.playing {
+		t.Errorf("position %d playing %v, want %d and playing", e.Pos(), m.playing, pos)
+	}
+}
+
+func TestTickerAtTheEdgesOfTheDocument(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	m, _ = send(t, m, press('r'))
+	if got := screenLines(m)[wordRow(8)]; !strings.Contains(got, "[#]Alpha The quick") || strings.Contains(got, "…") {
+		t.Errorf("first word: %q", got)
+	}
+	e.Seek(m.doc.WordCount() - 1)
+	if got := screenLines(m)[wordRow(8)]; !strings.Contains(got, "Beta ends[soon.]") || strings.TrimSpace(got[strings.Index(got, "]")+1:]) != "" {
+		t.Errorf("last word: %q", got)
+	}
+}
+
+func TestScrollAtTheEdgesOfTheDocument(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	m, _ = send(t, m, press('r'))
+	m, _ = send(t, m, press('r'))
+	at := wordRow(8)
+	lines := screenLines(m)
+	for _, l := range lines[:at] {
+		if strings.TrimSpace(l) != "" {
+			t.Errorf("text above the first line: %q", l)
+		}
+	}
+	if !strings.Contains(lines[at], "[#]Alpha") || !strings.Contains(lines[at+2], "The quick brown fox.") {
+		t.Errorf("start of document:\n%s", m.Render())
+	}
+	e.Seek(m.doc.WordCount() - 1)
+	lines = screenLines(m)
+	if !strings.Contains(lines[at], "ends[soon.]") {
+		t.Errorf("end of document:\n%s", m.Render())
+	}
+	for _, l := range lines[at+1 : len(lines)-1] {
+		if strings.TrimSpace(l) != "" {
+			t.Errorf("text below the last line: %q", l)
+		}
+	}
+}
+
+func TestScrollShowsLinesOfNeighbouringParagraphs(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m = seek(t, m, "Second")
+	m, _ = send(t, m, press('r'))
+	m, _ = send(t, m, press('r'))
+	lines := screenLines(m)
+	at := wordRow(8)
+	if !strings.Contains(lines[at], "[Second]paragraph here.") {
+		t.Fatalf("current line:\n%s", m.Render())
+	}
+	if !strings.Contains(lines[at-2], "Then it slept.") || strings.TrimSpace(lines[at-1]) != "" {
+		t.Errorf("paragraph before:\n%s", m.Render())
+	}
+}
+
+func TestModesInColor(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m.opts.Color = true
+	m = seek(t, m, "brown")
+	for _, name := range []string{"ticker", "scroll"} {
+		m, _ = send(t, m, press('r'))
+		got := m.Render()
+		if !strings.Contains(got, "\x1b[1;31m") || strings.Contains(got, "[brown]") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
+func TestPeekStaysOnTopOfTheMode(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m = seek(t, m, "brown")
+	m, _ = send(t, m, press('d'))
+	peeked := m.Render()
+	m, _ = send(t, m, press('r'))
+	if got := m.Render(); got != peeked {
+		t.Errorf("changing mode under peek changed the screen:\n%s\n--- was\n%s", got, peeked)
+	}
+	m, _ = send(t, m, press('D'))
+	if !strings.Contains(screenLines(m)[wordRow(8)], "[brown]") {
+		t.Errorf("after peek the ticker is back:\n%s", m.Render())
+	}
+}
+
+func TestModesFitAnySize(t *testing.T) {
+	for _, text := range []string{peekText, "one", ""} {
+		m2, _, _ := newTest(t, text)
+		for _, color := range []bool{false, true} {
+			m2.opts.Color = color
+			for i := 0; i < 3; i++ {
+				for _, size := range [][2]int{{1, 1}, {2, 2}, {5, 3}, {12, 4}, {40, 9}, {80, 30}} {
+					next, _ := send(t, m2, tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+					lines := screenLines(next)
+					if len(lines) != size[1] {
+						t.Fatalf("mode %d %v: %d lines", next.mode, size, len(lines))
+					}
+					for _, l := range lines {
+						if w := cellWidth(stripSGR(l)); w > size[0] {
+							t.Fatalf("mode %d %v: line of %d cells %q", next.mode, size, w, l)
+						}
+					}
+				}
+				m2, _ = send(t, m2, press('r'))
+			}
+		}
+	}
+}
+
+func TestModesGolden(t *testing.T) {
+	var b strings.Builder
+	for _, color := range []bool{false, true} {
+		for _, word := range []string{"Alpha", "brown", "Second", "soon."} {
+			m, _, _ := newTest(t, peekText)
+			m.opts.Color = color
+			m = seek(t, m, word)
+			for _, mode := range []string{"pivot", "ticker", "scroll"} {
+				fmt.Fprintf(&b, "%s at %q color=%v\n", mode, word, color)
+				for _, l := range screenLines(m) {
+					fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
+				}
+				m, _ = send(t, m, press('r'))
+			}
+		}
+	}
+	golden(t, "testdata/modes.golden", b.String())
+}

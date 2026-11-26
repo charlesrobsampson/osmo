@@ -67,3 +67,9 @@ func TestREADMEListsEveryBinding(t *testing.T) {
 		}
 	}
 }
+
+func TestModeKey(t *testing.T) {
+	if got := Home()["r"]; got != Mode {
+		t.Errorf("r does %q, want %q", got, Mode)
+	}
+}

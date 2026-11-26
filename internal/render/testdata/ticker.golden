@@ -1,0 +1,84 @@
+middle @40 plain
+|         the quick[brown]fox jumps over |
+middle @40 color
+|         ESC[2mthe quick ESC[0mESC[1mbESC[0mESC[7mrESC[0mESC[1mownESC[0mESC[2m fox jumps overESC[0m |
+middle @21 plain
+|…e quick[brown]fox j…|
+middle @21 color
+|ESC[2m…e quick ESC[0mESC[1mbESC[0mESC[7mrESC[0mESC[1mownESC[0mESC[2m fox j…ESC[0m|
+middle @12 plain
+|…ick[brown]…|
+middle @12 color
+|ESC[2m…ick ESC[0mESC[1mbESC[0mESC[7mrESC[0mESC[1mownESC[0mESC[2m …ESC[0m|
+first word @40 plain
+|                  [Once]upon a time     |
+first word @40 color
+|                   ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[2m upon a timeESC[0m     |
+first word @21 plain
+|        [Once]upon a…|
+first word @21 color
+|         ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[2m upon a…ESC[0m|
+first word @12 plain
+|    [Once]u…|
+first word @12 color
+|     ESC[1mOESC[0mESC[7mnESC[0mESC[1mceESC[0mESC[2m u…ESC[0m|
+last word @40 plain
+|      happily ever[after.]              |
+last word @40 color
+|      ESC[2mhappily ever ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m               |
+last word @21 plain
+|…ly ever[after.]     |
+last word @21 color
+|ESC[2m…ly ever ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m      |
+last word @12 plain
+|…ver[after.]|
+last word @12 color
+|ESC[2m…ver ESC[0mESC[1maESC[0mESC[7mfESC[0mESC[1mter.ESC[0m |
+only word @40 plain
+|                  [alone]               |
+only word @40 color
+|                   ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m                |
+only word @21 plain
+|        [alone]      |
+only word @21 color
+|         ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m       |
+only word @12 plain
+|    [alone] |
+only word @12 color
+|     ESC[1maESC[0mESC[7mlESC[0mESC[1moneESC[0m  |
+long word @40 plain
+|              a[internationalization]b  |
+long word @40 color
+|              ESC[2ma ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationalizationESC[0mESC[2m bESC[0m  |
+long word @21 plain
+|    a[internationali…|
+long word @21 color
+|    ESC[2ma ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+long word @12 plain
+|a[internati…|
+long word @12 color
+|ESC[2ma ESC[0mESC[1minteESC[0mESC[7mrESC[0mESC[1mnati…ESC[0m|
+wide @40 plain
+|             日本[語の世界]です         |
+wide @40 color
+|             ESC[2m日本 ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[2m ですESC[0m         |
+wide @21 plain
+|   日本[語の世界]です|
+wide @21 color
+|   ESC[2m日本 ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0mESC[2m ですESC[0m|
+wide @12 plain
+|…本[語の世界|
+wide @12 color
+|ESC[2m…本 ESC[0mESC[1m語ESC[0mESC[7mのESC[0mESC[1m世界ESC[0m|
+empty @40 plain
+|                                        |
+empty @40 color
+|                                        |
+empty @21 plain
+|                     |
+empty @21 color
+|                     |
+empty @12 plain
+|            |
+empty @12 color
+|            |

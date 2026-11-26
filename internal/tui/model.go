@@ -105,6 +105,7 @@ type Model struct {
 	treeItems []listItem // its items, from the document's headings or paragraphs
 	treeCur   int        // item last synced to, so a section change is noticed
 
+	mode   readMode
 	peek   peek // the context view, when open
 	search searchState
 	marks  *markState

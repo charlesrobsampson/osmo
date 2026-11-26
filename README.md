@@ -102,6 +102,18 @@ between paragraphs. A section copy carries its tables, code, images and
 diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
 Markdown document with headings. Copying does not pause or move the reader.
 
+## Read modes
+
+| Key | Does |
+|---|---|
+| r | next read mode: pivot, ticker, scroll, and back to pivot |
+
+- **pivot** is the default: one word with its pivot letter on a fixed column.
+- **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode.
+- **scroll** shows a few lines of the text, wrapped to the screen, with the line of the current word on the same row the pivot word is on; the lines move, not the word. Paragraphs are separated by a blank line, and rows before the start or after the end of the document are blank.
+
+Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]`, the same marker peek uses. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
+
 ## Peek
 
 `d` pauses and replaces the word with its context, in the reader's own space.

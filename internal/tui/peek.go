@@ -100,32 +100,40 @@ func (m Model) sectionSpan(pos int) doc.Span {
 	return span
 }
 
-// layoutPeek wraps the span of the level to the pane. Paragraphs are separated
-// by a blank row.
+// layoutPeek wraps the span of the level to the pane.
 func (m *Model) layoutPeek() {
 	m.peek.width = m.paneWidth()
 	m.peek.lines = nil
-	span, ok := m.peekSpan()
-	if !ok || span.End <= span.Start {
-		return
+	if span, ok := m.peekSpan(); ok {
+		m.peek.lines = wrapSpan(m.doc, span, m.peek.width)
 	}
-	inner := m.peek.width
-	if m.peek.width >= 3 {
-		inner -= 2 // a cell each side for the marker of a word at the edge
+}
+
+// wrapSpan wraps the words of span to width cells. Paragraphs are separated by
+// a blank line. The width less two is used when there is room, a cell each side
+// for the marker of a word at the edge.
+func wrapSpan(d *doc.Document, span doc.Span, width int) []peekLine {
+	if span.End <= span.Start {
+		return nil
 	}
-	first, _ := m.doc.ParagraphOf(span.Start)
-	last, _ := m.doc.ParagraphOf(span.End - 1)
+	inner := width
+	if width >= 3 {
+		inner -= 2
+	}
+	var lines []peekLine
+	first, _ := d.ParagraphOf(span.Start)
+	last, _ := d.ParagraphOf(span.End - 1)
 	for p := first; p <= last; p++ {
-		para, _ := m.doc.Paragraph(p)
+		para, _ := d.Paragraph(p)
 		start, end := max(para.Start, span.Start), min(para.End, span.End)
 		if p > first {
-			m.peek.lines = append(m.peek.lines, peekLine{start, start})
+			lines = append(lines, peekLine{start, start})
 		}
 		used, from := 0, start
 		for i := start; i < end; i++ {
-			w := min(cellWidth(m.doc.Words[i].Text), inner)
+			w := min(cellWidth(d.Words[i].Text), inner)
 			if i > from && used+1+w > inner {
-				m.peek.lines = append(m.peek.lines, peekLine{from, i})
+				lines = append(lines, peekLine{from, i})
 				used, from = 0, i
 			}
 			if i > from {
@@ -134,9 +142,10 @@ func (m *Model) layoutPeek() {
 			used += w
 		}
 		if end > from {
-			m.peek.lines = append(m.peek.lines, peekLine{from, end})
+			lines = append(lines, peekLine{from, end})
 		}
 	}
+	return lines
 }
 
 // lineOf is the line holding word pos.
