@@ -129,7 +129,7 @@ func TestScrollGolden(t *testing.T) {
 func TestScrollShape(t *testing.T) {
 	st := Style{Word: "1", Pivot: "7", Context: "2"}
 	for _, c := range scrollCases {
-		for width := 0; width <= 60; width += 3 {
+		for width := 0; width <= 60; width++ {
 			for rows := 0; rows <= 30; rows++ {
 				for _, style := range []Style{{}, st} {
 					out := Scroll(c.before, c.cur, c.after, max(rows-1, 0)/2, rows, width, style)
@@ -148,14 +148,16 @@ func TestScrollShape(t *testing.T) {
 }
 
 func TestScrollPutsEveryPivotOnTheColumn(t *testing.T) {
-	const width = 21
-	col := PivotColumn(width)
-	out := Scroll([]string{"the", "quick", "brown"}, "fox", []string{"jumps", "over", "lazy"}, 3, 7, width, Style{Pivot: "7", Context: "2"})
-	words := []string{"the", "quick", "brown", "fox", "jumps", "over", "lazy"}
-	for i, l := range out {
-		_, pv, _ := Split(words[i])
-		if got := string([]rune(strip(l))[col : col+1]); got != pv {
-			t.Errorf("row %d: %q at the pivot column, want %q in %q", i, got, pv, strip(l))
+	words := []string{"the", "日本語", "brown", "世界の人", "jumps", "over", "lazy"}
+	for _, width := range []int{20, 21, 40} {
+		col := PivotColumn(width)
+		out := Scroll(words[:3], words[3], words[4:], 3, 7, width, Style{Pivot: "7", Context: "2"})
+		for i, l := range out {
+			_, pv, _ := Split(words[i])
+			line := strip(l)
+			if at := cond.StringWidth(line[:strings.Index(line, pv)]); at != col {
+				t.Errorf("@%d row %d: %q starts at cell %d, want %d in %q", width, i, pv, at, col, line)
+			}
 		}
 	}
 }
