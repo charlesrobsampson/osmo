@@ -141,3 +141,20 @@ func TestRenderIsAlwaysHeightLines(t *testing.T) {
 		}
 	}
 }
+
+func TestSectionRowNeedsFiveRows(t *testing.T) {
+	m, e, _ := newTestMD(t, "# Title\n\nalpha beta gamma\n")
+	e.Seek(1)
+	for _, tc := range []struct {
+		height  int
+		section bool
+	}{{3, false}, {4, false}, {5, true}, {6, true}} {
+		lines := strings.Split(resize(t, m, 40, tc.height).Render(), "\n")
+		if len(lines) != tc.height || !contains(lines[len(lines)-1], "wpm") {
+			t.Fatalf("height %d: %d lines, last %q", tc.height, len(lines), lines[len(lines)-1])
+		}
+		if got := strings.TrimSpace(lines[len(lines)-2]) == "Title"; got != tc.section {
+			t.Errorf("height %d: section row shown %v, want %v", tc.height, got, tc.section)
+		}
+	}
+}

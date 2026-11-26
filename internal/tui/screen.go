@@ -16,12 +16,12 @@ const (
 	// keysRows is the height of the keys row.
 	keysRows = 2
 
-	// keysMinRows is the fewest rows above the status rowss that leave room for
+	// keysMinRows is the fewest rows above the status rows that leave room for
 	// the keys row. It counts the title row too, so the keys row shows on the
 	// same screen sizes whether or not a title is.
 	keysMinRows = 8
 
-	// titleMinRows is the fewest rows above the status rowss that leave room for
+	// titleMinRows is the fewest rows above the status rows that leave room for
 	// the title row. Below it no preset has one, so presets never differ in it.
 	titleMinRows = 5
 )
@@ -53,7 +53,7 @@ func (m Model) paneRows() int {
 	return rows
 }
 
-// place lays the panes out on the rows above the status rowss. A pane that
+// place lays the panes out on the rows above the status rows. A pane that
 // does not fit the screen is left out, so a narrow screen gets the reader alone.
 func (m Model) place(paused bool) layout.Layout {
 	rows := m.paneRows()
