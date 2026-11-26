@@ -331,6 +331,18 @@ func init() {
 			return next, nil, ok
 		},
 		modal: func(m Model) bool { return m.peek.open },
+		body: func(m Model, rows, width int) ([]string, bool) {
+			if !m.peek.open {
+				return nil, false
+			}
+			return m.peekRows(rows, width), true
+		},
+		sync: func(m Model) Model {
+			if m.peek.open {
+				m.syncPeek()
+			}
+			return m
+		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Peek: func(m *Model) tea.Cmd {
 				m.openPeek()

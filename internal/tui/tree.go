@@ -127,6 +127,18 @@ func init() {
 			return next, nil, ok
 		},
 		modal: func(m Model) bool { return m.treeShown() },
+		side: func(m Model, rows int) ([]string, int, bool) {
+			cols := m.slotCols()
+			if cols == 0 || m.search.open {
+				return nil, 0, false
+			}
+			return m.tree.View(cols, rows, m.opts.Color), cols, true
+		},
+		sync: func(m Model) Model {
+			m.tree = m.tree.Resize(m.height - 1)
+			m.syncTree()
+			return m
+		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Tree: func(m *Model) tea.Cmd {
 				m.toggleTree()

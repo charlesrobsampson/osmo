@@ -143,13 +143,11 @@ func (m Model) save() {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	next, cmd := m.update(msg)
 	if nm, ok := next.(Model); ok {
-		nm.tree = nm.tree.Resize(nm.height - 1)
-		nm.search.results = nm.search.results.Resize(nm.height - 1)
-		nm.syncTree()
-		if nm.peek.open {
-			nm.syncPeek()
+		for _, f := range features {
+			if f.sync != nil {
+				nm = f.sync(nm)
+			}
 		}
-		nm.syncSearch()
 		return nm, cmd
 	}
 	return next, cmd

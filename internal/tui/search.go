@@ -199,6 +199,30 @@ func init() {
 			return m, nil, false
 		},
 		modal: func(m Model) bool { return m.search.prompting },
+		side: func(m Model, rows int) ([]string, int, bool) {
+			cols := m.slotCols()
+			switch {
+			case m.search.prompting && cols == 0:
+				return m.search.results.View(m.width, rows, m.opts.Color), m.width, true
+			case m.search.open && cols > 0:
+				return m.search.results.View(cols, rows, m.opts.Color), cols, true
+			}
+			return nil, 0, false
+		},
+		status: func(m Model) (string, string) {
+			switch {
+			case m.search.prompting:
+				return "", m.searchLine()
+			case m.search.query != "":
+				return m.searchLabel(), ""
+			}
+			return "", ""
+		},
+		sync: func(m Model) Model {
+			m.search.results = m.search.results.Resize(m.height - 1)
+			m.syncSearch()
+			return m
+		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Search: func(m *Model) tea.Cmd {
 				m.openSearch()
