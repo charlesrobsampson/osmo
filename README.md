@@ -107,7 +107,7 @@ Markdown document with headings. Copying does not pause or move the reader.
 
 | Key | Does |
 |---|---|
-| r | next read mode: pivot, ticker, scroll, and back to pivot |
+| r | next read mode: pivot, ticker, scroll, page, and back to pivot |
 
 - **pivot** is the default: one word with its pivot letter on a fixed column.
 - **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode.
