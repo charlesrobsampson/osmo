@@ -180,19 +180,37 @@ func TestPageShowsLinesOfNeighbouringParagraphs(t *testing.T) {
 	}
 }
 
-func TestTickerKeepsPivotModesGuide(t *testing.T) {
+func TestTickerGuideAboveAndBelow(t *testing.T) {
 	for _, color := range []bool{false, true} {
-		m, _, _ := newTest(t, peekText)
-		m.opts.Color = color
-		m = seek(t, m, "brown")
-		m, _ = send(t, m, press('r'))
-		lines := screenLines(m)
-		at := wordRow(8)
-		if got, want := strings.TrimRight(lines[at-1], " "), strings.TrimRight(guideRow(m), " "); got != want {
-			t.Errorf("color=%v guide row %q, want %q", color, got, want)
-		}
-		if strings.Contains(lines[at+1], "|") {
-			t.Errorf("color=%v: guide below the ticker: %q", color, lines[at+1])
+		for _, height := range []int{1, 2, 3, 4, 5, 8, 24, 30} {
+			m, _, _ := newTest(t, peekText)
+			m.opts.Color = color
+			m = seek(t, m, "brown")
+			m, _ = send(t, m, press('r'))
+			lines := m.reader(height, 40)
+			at := wordRow(height)
+			if !strings.Contains(stripSGR(lines[at]), "brown") {
+				t.Fatalf("color=%v h=%d: word not on its row:\n%s", color, height, strings.Join(lines, "\n"))
+			}
+			guided := 0
+			for i, l := range lines {
+				if i == at || strings.TrimSpace(stripSGR(l)) == "" {
+					continue
+				}
+				if col := strings.Index(stripSGR(l), "|"); col != render.PivotColumn(40) {
+					t.Errorf("color=%v h=%d: guide at column %d: %q", color, height, col, l)
+				}
+				guided++
+			}
+			want := guideRow(m)
+			switch {
+			case height < 3 && guided != 0:
+				t.Errorf("color=%v h=%d: %d guide rows, want none", color, height, guided)
+			case height >= 3 && (guided != 2 ||
+				strings.TrimRight(lines[at-1], " ") != strings.TrimRight(want, " ") ||
+				strings.TrimRight(lines[at+1], " ") != strings.TrimRight(want, " ")):
+				t.Errorf("color=%v h=%d: want guide above and below the word:\n%s", color, height, strings.Join(lines, "\n"))
+			}
 		}
 	}
 }

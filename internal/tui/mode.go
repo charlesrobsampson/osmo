@@ -32,19 +32,15 @@ func (m Model) wordTexts(from, to int) []string {
 	return out
 }
 
-// tickerRows is the ticker line on the reader's row, with pivot mode's guide above it.
+// tickerRows is the ticker line on the reader's row, with pivot mode's guide above and below it.
 func (m Model) tickerRows(rows, width int) []string {
-	out := make([]string, rows)
 	if m.doc.WordCount() == 0 || rows <= 0 {
-		return out
+		return make([]string, max(rows, 0))
 	}
 	pos := m.peekWord()
-	if rows >= 3 {
-		out[wordRow(rows)-1], _, _ = render.PivotLines("", width, m.style())
-	}
-	out[wordRow(rows)] = render.Ticker(m.wordTexts(pos-modeContext, pos), m.doc.Words[pos].Text,
+	line := render.Ticker(m.wordTexts(pos-modeContext, pos), m.doc.Words[pos].Text,
 		m.wordTexts(pos+1, pos+1+modeContext), width, m.style())
-	return out
+	return aroundWord(rows, width, line, m.style())
 }
 
 // scrollRows is the words around the current one a row each, with the

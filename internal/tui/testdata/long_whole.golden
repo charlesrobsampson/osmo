@@ -8,7 +8,7 @@ whole @40 color=false
 
 
 
-60 wpm · 33% · 0:05 left
+< > slide
 -- window right 1
 
 
@@ -18,7 +18,7 @@ whole @40 color=false
 
 
 
-60 wpm · 33% · 0:05 left
+< > slide
 -- window right 2
 
 
@@ -28,7 +28,7 @@ whole @40 color=false
 
 
 
-60 wpm · 33% · 0:05 left
+< > slide
 -- window right 3
 
 
@@ -38,7 +38,7 @@ whole @40 color=false
 
 
 
-60 wpm · 33% · 0:05 left
+< > slide
 whole @40 color=true
 -- start
 
@@ -49,7 +49,7 @@ whole @40 color=true
 
 
 
-ESC[2m60 wpm · 33% · 0:05 leftESC[m
+< > slide
 -- window right 1
 
 
@@ -59,7 +59,7 @@ ESC[2m60 wpm · 33% · 0:05 leftESC[m
 
 
 
-ESC[2m60 wpm · 33% · 0:05 leftESC[m
+< > slide
 -- window right 2
 
 
@@ -69,7 +69,7 @@ ESC[2m60 wpm · 33% · 0:05 leftESC[m
 
 
 
-ESC[2m60 wpm · 33% · 0:05 leftESC[m
+< > slide
 -- window right 3
 
 
@@ -79,7 +79,7 @@ ESC[2m60 wpm · 33% · 0:05 leftESC[m
 
 
 
-ESC[2m60 wpm · 33% · 0:05 leftESC[m
+< > slide
 whole @21 color=false
 -- start
 
@@ -90,7 +90,7 @@ whole @21 color=false
 
 
 
-60 wpm · 33%
+< > slide
 -- window right 1
 
 
@@ -100,7 +100,7 @@ whole @21 color=false
 
 
 
-60 wpm · 33%
+< > slide
 -- window right 2
 
 
@@ -110,7 +110,7 @@ whole @21 color=false
 
 
 
-60 wpm · 33%
+< > slide
 -- window right 3
 
 
@@ -120,7 +120,7 @@ whole @21 color=false
 
 
 
-60 wpm · 33%
+< > slide
 whole @21 color=true
 -- start
 
@@ -131,7 +131,7 @@ whole @21 color=true
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+< > slide
 -- window right 1
 
 
@@ -141,7 +141,7 @@ ESC[2m…ESC[0mocal/share/doc/osmoESC[2m…ESC[0m
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+< > slide
 -- window right 2
 
 
@@ -151,7 +151,7 @@ ESC[2m…ESC[0m/doc/osmo/readme.txt
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+< > slide
 -- window right 3
 
 
@@ -161,4 +161,4 @@ ESC[2m…ESC[0m/doc/osmo/readme.txt
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+< > slide

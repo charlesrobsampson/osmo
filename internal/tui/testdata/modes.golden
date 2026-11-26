@@ -13,7 +13,7 @@ ticker at "Alpha" color=false
 ||
 |                    |                   |
 |                 #[Alpha]The quick brown|
-||
+|                    |                   |
 ||
 ||
 ||
@@ -53,7 +53,7 @@ ticker at "brown" color=false
 ||
 |                    |                   |
 |   Alpha The quick[brown]fox. Jumped ov…|
-||
+|                    |                   |
 ||
 ||
 ||
@@ -93,7 +93,7 @@ ticker at "Second" color=false
 ||
 |                    |                   |
 |   Then it slept.[Second]paragraph here…|
-||
+|                    |                   |
 ||
 ||
 ||
@@ -133,7 +133,7 @@ ticker at "soon." color=false
 ||
 |                    |                   |
 |  words. Beta ends[soon.]               |
-||
+|                    |                   |
 ||
 ||
 ||
@@ -173,7 +173,7 @@ ticker at "Alpha" color=true
 ||
 |                    ESC[2m|ESC[0m                   |
 |                 ESC[2m# ESC[0mAESC[1;31mlESC[0mphaESC[2m The quick brownESC[0m|
-||
+|                    ESC[2m|ESC[0m                   |
 ||
 ||
 ||
@@ -213,7 +213,7 @@ ticker at "brown" color=true
 ||
 |                    ESC[2m|ESC[0m                   |
 |   ESC[2mAlpha The quick ESC[0mbESC[1;31mrESC[0mownESC[2m fox. Jumped ov…ESC[0m|
-||
+|                    ESC[2m|ESC[0m                   |
 ||
 ||
 ||
@@ -253,7 +253,7 @@ ticker at "Second" color=true
 ||
 |                    ESC[2m|ESC[0m                   |
 |   ESC[2mThen it slept. ESC[0mSeESC[1;31mcESC[0mondESC[2m paragraph here…ESC[0m|
-||
+|                    ESC[2m|ESC[0m                   |
 ||
 ||
 ||
@@ -293,7 +293,7 @@ ticker at "soon." color=true
 ||
 |                    ESC[2m|ESC[0m                   |
 |  ESC[2mwords. Beta ends ESC[0msESC[1;31moESC[0mon.                |
-||
+|                    ESC[2m|ESC[0m                   |
 ||
 ||
 ||
