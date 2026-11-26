@@ -12,7 +12,7 @@ func TestWideWordsKeepThePivotColumnInEveryMode(t *testing.T) {
 		"ａｂｃｄ", "한국어", "ｱｲｳ", "wide", "x",
 	}
 	context := []string{"日本語の世界", "word", "テスト"}
-	for _, width := range []int{20, 21, 40, 99, 100} {
+	for _, width := range []int{3, 4, 20, 21, 40, 99, 100} {
 		col := PivotColumn(width)
 		for _, w := range words {
 			modes := map[string]string{
@@ -41,5 +41,28 @@ func TestWordStartsAtTheSameColumnInPivotAndTicker(t *testing.T) {
 				t.Errorf("scroll @%d %q starts at %d, pivot at %d", width, w, got, want)
 			}
 		}
+	}
+}
+
+// A word over the long-word limit is drawn in parts in pivot mode, so its text
+// starts where the part's own pivot letter puts it, while ticker and scroll draw the
+// whole word: the starts differ by design, the pivot letter never leaves the column.
+func TestSplitWideWordKeepsThePivotColumnAndStartsApartByDesign(t *testing.T) {
+	const word, width = "日本語の文章です", 100
+	st := Style{Pivot: "7"}
+	parts := []string{"日本語の", "文章です"}
+	col := PivotColumn(width)
+	for i := range parts {
+		if got := pivotColumn(t, Token(parts, i, width, st)); got != col {
+			t.Errorf("part %d: pivot at %d, want %d", i, got, col)
+		}
+	}
+	start := func(line, text string) int { return cond.StringWidth(line[:strings.Index(line, text)]) }
+	whole := start(Ticker(nil, word, nil, width, Style{}), word)
+	if got := start(Scroll(nil, word, nil, 0, 1, width, Style{})[0], word); got != whole || whole != 46 {
+		t.Errorf("whole word starts at %d (scroll %d), want 46", whole, got)
+	}
+	if got := start(Token(parts, 0, width, Style{}), "日本語の"); got != 48 {
+		t.Errorf("first part starts at %d, want 48", got)
 	}
 }
