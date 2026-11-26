@@ -71,7 +71,7 @@
 ||
 ||
 |% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
-|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|D peek close  G bottom  M marks  N search prev  T tab next  d peek              |
 |One · 60 wpm · 0% · 0:25 left|
 == dash 80x24 paused
 |                                                            | [Stats] Keys      |
@@ -121,7 +121,7 @@
 |                          |                                 |                   |
 |                          |                                 |                   |
 |% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
-|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|D peek close  G bottom  M marks  N search prev  T tab next  d peek              |
 |One · 60 wpm · 0% · 0:25 left|
 == pop 80x24 paused
 |>*One                     |                                 |word  1 / 13       |
@@ -146,7 +146,7 @@
 |                          |                                 |                   |
 |                          |                                 |                   |
 |% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
-|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|D peek close  G bottom  M marks  N search prev  T tab next  d peek              |
 |One · 60 wpm · 0% · 0:25 left|
 == pop 80x24 flowing
 |                           |
