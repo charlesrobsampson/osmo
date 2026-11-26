@@ -29,7 +29,7 @@ func TestStatusGolden(t *testing.T) {
 	for _, c := range cases {
 		for _, w := range []int{80, 40, 20, 12} {
 			fmt.Fprintf(&b, "%s @%d\n|%s|\n|%s|\n", c.name, w,
-				sectionRow(c.heading, w), progressRow(c.wpm, c.pct, c.left, w))
+				sectionRow(c.heading, w), progressRow(c.wpm, c.pct, c.left, 0, w))
 		}
 	}
 	golden(t, "testdata/status.golden", b.String())
@@ -57,7 +57,7 @@ func golden(t *testing.T, path, got string) {
 func TestStatusNeverExceedsWidth(t *testing.T) {
 	for w := 0; w < 100; w++ {
 		for _, h := range []string{"", "Intro", "第一章　はじめに　第一章　はじめに", strings.Repeat("long ", 30)} {
-			for _, s := range []string{sectionRow(h, w), progressRow(1234, 100, 100*time.Hour, w)} {
+			for _, s := range []string{sectionRow(h, w), progressRow(1234, 100, 100*time.Hour, 0, w)} {
 				if got := cellWidth(s); got > w {
 					t.Fatalf("width %d heading %q: row is %d cells: %q", w, h, got, s)
 				}
