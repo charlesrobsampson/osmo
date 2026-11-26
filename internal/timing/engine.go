@@ -34,6 +34,9 @@ type Engine struct {
 	// Pausing or changing speed keeps it, so a word is not shown twice as long.
 	frac float64
 
+	// part is the part of the current word being shown, 0 for a word shown whole.
+	part int
+
 	// The wait in progress, if any, so the time already spent can be worked out.
 	waiting   bool
 	waitStart time.Time
@@ -41,9 +44,10 @@ type Engine struct {
 
 	wake chan struct{} // tells a waiting Next that the position or speed changed
 
-	delays     []time.Duration // delays[i] is the time word i is shown
-	cum        []time.Duration // cum[i] is the sum of delays[:i], so len(cum) = words+1
-	blocksFrom []int           // blocksFrom[i] is the blocks ahead of position i
+	delays     []time.Duration         // delays[i] is the time word i is shown
+	parts      map[int][]time.Duration // the delay of each part of the words shown in parts
+	cum        []time.Duration         // cum[i] is the sum of delays[:i], so len(cum) = words+1
+	blocksFrom []int                   // blocksFrom[i] is the blocks ahead of position i
 }
 
 // New makes an engine at position 0. A nil document is an empty one. The config
@@ -66,8 +70,16 @@ func (e *Engine) build() {
 	n := len(e.doc.Words)
 	e.delays = make([]time.Duration, n)
 	e.cum = make([]time.Duration, n+1)
+	e.parts = map[int][]time.Duration{}
 	for i := 0; i < n; i++ {
 		e.delays[i] = e.cfg.delay(e.doc, i)
+		if parts := e.cfg.partDelays(e.doc, i); parts != nil {
+			e.parts[i] = parts
+			e.delays[i] = 0
+			for _, p := range parts {
+				e.delays[i] += p
+			}
+		}
 		e.cum[i+1] = e.cum[i] + e.delays[i]
 	}
 	// A block sits before the word at its Pos; one after the last word has Pos == n
@@ -97,7 +109,16 @@ func (e *Engine) Pos() int {
 	return e.pos
 }
 
-// Delay is how long the word at pos is shown at the current speed; 0 outside the text.
+// Part is the part of the current word being shown: 0 for a word shown whole and
+// for the first part of one shown in parts (see Config.PartLen).
+func (e *Engine) Part() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.part
+}
+
+// Delay is how long the word at pos is shown at the current speed, all its parts
+// together; 0 outside the text.
 func (e *Engine) Delay(pos int) time.Duration {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -124,6 +145,9 @@ func (e *Engine) SetConfig(cfg Config) {
 	e.settle()
 	e.cfg = cfg.normalize()
 	e.build()
+	if e.part >= len(e.parts[e.pos]) {
+		e.part = 0
+	}
 	e.signal()
 }
 
@@ -132,6 +156,7 @@ func (e *Engine) Seek(pos int) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.pos = min(max(pos, 0), len(e.doc.Words))
+	e.part = 0
 	e.frac = 1
 	e.waiting = false
 	e.signal()
@@ -153,8 +178,10 @@ func (e *Engine) Remaining(pos int) Left {
 }
 
 // Next waits out the delay of the word at the current position, then moves to the
-// next word and returns the new position. done is true once the position is the
-// end of the text; at the end Next returns at once without moving.
+// next word and returns the new position. A word shown in parts is left one part
+// per call, returning the same position until its last part is done. done is true
+// once the position is the end of the text; at the end Next returns at once
+// without moving.
 //
 // If ctx is cancelled, Next returns ctx.Err() with the position unchanged and
 // remembers how much of the word's delay was spent, so a later Next carries on
@@ -173,6 +200,10 @@ func (e *Engine) Next(ctx context.Context) (pos int, done bool, err error) {
 			return pos, true, nil
 		}
 		full := e.delays[e.pos]
+		parts := e.parts[e.pos]
+		if parts != nil {
+			full = parts[e.part]
+		}
 		wait := time.Duration(math.Round(e.frac * float64(full)))
 		e.waiting, e.waitFull, e.waitStart = true, full, e.clock.Now()
 		timer := e.clock.NewTimer(wait)
@@ -187,8 +218,15 @@ func (e *Engine) Next(ctx context.Context) (pos int, done bool, err error) {
 			default:
 			}
 			e.waiting = false
-			e.pos++
 			e.frac = 1
+			if e.part+1 < len(parts) {
+				e.part++
+				pos = e.pos
+				e.mu.Unlock()
+				return pos, false, nil
+			}
+			e.part = 0
+			e.pos++
 			pos, done = e.pos, e.pos >= n
 			e.mu.Unlock()
 			return pos, done, nil

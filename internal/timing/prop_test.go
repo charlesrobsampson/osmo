@@ -14,7 +14,7 @@ import (
 func genWord() *rapid.Generator[string] {
 	return rapid.SampledFrom([]string{
 		"a", "word", "end.", "stop!", "why?", "comma,", "semi;", "colon:", "\"quoted,\"",
-		"extraordinarily", "extraordinary.", "(paren)", "Dr.", "3.14", "é", "你好",
+		"extraordinarily", "extraordinary.", "path/to/file.txt", "snake_case_name,", "https://example.com/a.", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "你好世界你好世界你好世界", "(paren)", "Dr.", "3.14", "é", "你好",
 	})
 }
 
@@ -49,6 +49,7 @@ func genConfig() *rapid.Generator[Config] {
 			ParagraphMult: mult.Draw(t, "paragraph"),
 			LongWordLen:   rapid.IntRange(0, 15).Draw(t, "long"),
 			LongWordMult:  mult.Draw(t, "longmult"),
+			PartLen:       rapid.IntRange(0, 20).Draw(t, "partlen"),
 			BlockEstimate: time.Duration(rapid.IntRange(0, 30).Draw(t, "block")) * time.Second,
 		}
 	})

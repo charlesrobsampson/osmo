@@ -21,6 +21,9 @@ var cond = func() *runewidth.Condition {
 	return c
 }()
 
+// Width is the number of terminal cells s takes.
+func Width(s string) int { return cond.StringWidth(s) }
+
 // Parts splits a long token so it can be read piece by piece. A token is long
 // when it is wider than limit cells or has two or more runs of / _ - . between
 // letters (a ":" before "//" belongs to the run, so "https://" is one run). A
