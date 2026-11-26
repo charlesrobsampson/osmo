@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -147,8 +148,9 @@ func (m Model) status() []string {
 	var section, progress string
 	if !m.preset().QuietStatus {
 		section = sectionRow(heading, m.width)
-		progress = progressRow(m.engine.Config().WPM,
-			percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
+		left := m.left(pos)
+		progress = progressRow(m.engine.Config().WPM, percent(pos, m.doc.WordCount()),
+			left.Time-time.Duration(left.Blocks)*m.engine.Config().BlockEstimate, left.Blocks, m.width)
 	}
 	if m.opts.Color {
 		faint := lipgloss.NewStyle().Faint(true)

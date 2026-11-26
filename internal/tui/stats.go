@@ -15,7 +15,7 @@ import (
 // and the section rows only exist in a document with headings, after its first.
 func (m Model) statsLines(width int) []string {
 	pos, n := m.engine.Pos(), m.doc.WordCount()
-	left := m.engine.Remaining(pos)
+	left := m.left(pos)
 	approx := ""
 	if left.Blocks > 0 {
 		approx = "~"
@@ -36,8 +36,8 @@ func (m Model) statsLines(width int) []string {
 	if at < len(h) {
 		end = h[at].Pos
 	}
-	inSection := m.engine.Remaining(pos)
-	afterSection := m.engine.Remaining(end)
+	inSection := m.left(pos)
+	afterSection := m.left(end)
 	inSection.Time -= afterSection.Time
 	inSection.Blocks -= afterSection.Blocks
 	return append(lines,
@@ -51,15 +51,7 @@ func (m Model) statsLines(width int) []string {
 
 // formatTimeLeft shows the time of the words, then the blocks counted apart.
 func (m Model) formatTimeLeft(l timing.Left) string {
-	s := formatLeft(l.Time - time.Duration(l.Blocks)*m.engine.Config().BlockEstimate)
-	switch l.Blocks {
-	case 0:
-	case 1:
-		s += " + 1 block"
-	default:
-		s += fmt.Sprintf(" + %d blocks", l.Blocks)
-	}
-	return s
+	return formatLeft(l.Time-time.Duration(l.Blocks)*m.engine.Config().BlockEstimate) + blockCount(l.Blocks)
 }
 
 // progressBar is plain ASCII so it needs no color and no wide glyphs.

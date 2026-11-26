@@ -32,19 +32,31 @@ func sectionRow(heading string, width int) string {
 	return cond.Truncate(heading, width, ellipsis)
 }
 
-// progressRow is the second status row: speed, progress and time left. It is
-// never wider than width cells; fields that do not fit are dropped from the right.
-func progressRow(wpm, pct int, left time.Duration, width int) string {
+// progressRow is the second status row: speed, progress and time left, the
+// words' time then the blocks still to come. It is never wider than width
+// cells; fields that do not fit are dropped from the right.
+func progressRow(wpm, pct int, left time.Duration, blocks, width int) string {
 	if width <= 0 {
 		return ""
 	}
-	fields := []string{fmt.Sprintf("%d wpm", wpm), fmt.Sprintf("%d%%", pct), formatLeft(left) + " left"}
+	fields := []string{fmt.Sprintf("%d wpm", wpm), fmt.Sprintf("%d%%", pct), formatLeft(left) + blockCount(blocks) + " left"}
 	line := strings.Join(fields, sep)
 	for cellWidth(line) > width && len(fields) > 1 {
 		fields = fields[:len(fields)-1]
 		line = strings.Join(fields, sep)
 	}
 	return cond.Truncate(line, width, "")
+}
+
+// blockCount is the part of a time left that counts blocks: nothing for none.
+func blockCount(n int) string {
+	switch n {
+	case 0:
+		return ""
+	case 1:
+		return " + 1 block"
+	}
+	return fmt.Sprintf(" + %d blocks", n)
 }
 
 // formatLeft shows a time as m:ss, or h:mm:ss from an hour up, rounding up to
