@@ -61,6 +61,19 @@ when it ends. The keys come from the home keymap, a table in `internal/keys`.
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
 
+## Copy
+
+| Key | Does |
+|---|---|
+| yw, yy, yp, ys | copy the word, sentence, paragraph or section being read |
+| y (in peek) | copy what peek shows: the sentence it is on, the paragraph or the section |
+
+The status row says what was copied ("copied: 41 words") until the next key,
+or why it failed. Text is the words with single spaces, and a blank line
+between paragraphs. A section copy carries its tables, code, images and
+diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
+Markdown document with headings. Copying does not pause or move the reader.
+
 ## Peek
 
 `d` pauses and replaces the word with its context, in the reader's own space.
