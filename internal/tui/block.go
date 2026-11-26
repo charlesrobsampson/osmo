@@ -61,6 +61,7 @@ type blockState struct {
 	scroll int  // first source line shown
 	at     int  // the position last synced to, to tell a move back
 	modes  BlockSettings
+	image  imageState // the image block being shown, see image.go
 }
 
 // blockStop is the block the reader is stopped on: the first one not yet
@@ -180,14 +181,33 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 		return out
 	}
 	out[0] = cond.Truncate(label+sep+"space resumes"+sep+"esc closes", width, ellipsis)
+	if b.Kind == doc.BlockImage {
+		return m.imageRows(out, width)
+	}
+	top := blockTop(b)
+	if top == 2 {
+		out[1] = cond.Truncate("not drawn, it needs "+diagramTools[b.Lang]+"; this is the source", width, ellipsis)
+	}
 	for i, line := range blockLines(b)[min(st.scroll, m.blockScrollMax(b, rows)):] {
-		if i+1 >= rows {
+		if i+top >= rows {
 			break
 		}
-		out[i+1] = cond.Truncate(line, width, ellipsis)
+		out[i+top] = cond.Truncate(line, width, ellipsis)
 	}
 	return out
 }
+
+// blockTop is the first row of an open block's source: a diagram has a row for
+// the note that it is not drawn.
+func blockTop(b doc.Block) int {
+	if b.Kind == doc.BlockDiagram {
+		return 2
+	}
+	return 1
+}
+
+// diagramTools are what would draw a diagram; osmo draws none of them itself.
+var diagramTools = map[string]string{"mermaid": "mmdc", "plantuml": "plantuml", "dot": "graphviz"}
 
 func centered(s string, width int) string {
 	s = cond.Truncate(s, width, ellipsis)
@@ -196,7 +216,7 @@ func centered(s string, width int) string {
 
 // blockScrollMax is the last first line that still fills the area.
 func (m Model) blockScrollMax(b doc.Block, rows int) int {
-	return max(len(blockLines(b))-(rows-1), 0)
+	return max(len(blockLines(b))-(rows-blockTop(b)), 0)
 }
 
 // blockKey reads the keys that open, close and leave a block. The keymap would
@@ -212,6 +232,11 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	switch {
 	case !st.open && resume:
 		st.open, st.scroll = true, 0
+		if b.Kind == doc.BlockImage {
+			st.image = imageState{stage: imageLoading, at: st.passed}
+			setExt(&m, blockExt, st)
+			return m, m.loadImage(b, st.passed), true
+		}
 	case st.open && resume:
 		st.open = false
 		st.passed++
