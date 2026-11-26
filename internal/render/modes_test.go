@@ -96,30 +96,30 @@ func TestTickerPlainMarksTheWord(t *testing.T) {
 	}
 }
 
-var scrollLines = []Line{
-	{Words: []string{"First", "paragraph", "ends"}, Cur: -1},
-	{Cur: -1},
-	{Words: []string{"Second", "starts", "here"}, Cur: 1},
-	{Words: []string{"and", "runs", "on."}, Cur: -1},
+var scrollCases = []struct {
+	name   string
+	before []string
+	cur    string
+	after  []string
+}{
+	{"middle", []string{"the", "quick", "brown"}, "fox", []string{"jumps", "over", "lazy"}},
+	{"first word", nil, "Once", []string{"upon", "a", "time"}},
+	{"last word", []string{"happily", "ever"}, "after.", nil},
+	{"only word", nil, "alone", nil},
+	{"long word", []string{"a"}, "internationalization", []string{"b"}},
+	{"wide", []string{"日本"}, "語の世界", []string{"です"}},
+	{"empty", nil, "", nil},
 }
 
 func TestScrollGolden(t *testing.T) {
 	var b strings.Builder
-	for _, c := range []struct {
-		name  string
-		lines []Line
-		row   int
-		rows  int
-	}{
-		{"middle", scrollLines, 2, 5},
-		{"first line on top", scrollLines[2:], 0, 3},
-		{"document start", scrollLines[2:], 2, 5},
-		{"too few rows", scrollLines, 0, 1},
-	} {
-		for _, st := range []Style{{}, {Pivot: "7"}} {
-			fmt.Fprintf(&b, "%s plain=%v\n", c.name, st == Style{})
-			for _, l := range Scroll(c.lines, c.row, c.rows, 20, st) {
-				fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
+	for _, c := range scrollCases {
+		for _, rows := range []int{1, 2, 3, 5, 7, 12} {
+			for _, st := range []Style{{}, {Word: "1", Pivot: "7", Context: "2"}} {
+				fmt.Fprintf(&b, "%s rows=%d plain=%v\n", c.name, rows, st == Style{})
+				for _, l := range Scroll(c.before, c.cur, c.after, (rows-1)/2, rows, 21, st) {
+					fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
+				}
 			}
 		}
 	}
@@ -127,16 +127,19 @@ func TestScrollGolden(t *testing.T) {
 }
 
 func TestScrollShape(t *testing.T) {
-	for width := 0; width <= 30; width++ {
-		for rows := 0; rows <= 6; rows++ {
-			for _, st := range []Style{{}, {Pivot: "7"}} {
-				out := Scroll(scrollLines, rows/2, rows, width, st)
-				if len(out) != rows {
-					t.Fatalf("rows %d: got %d lines", rows, len(out))
-				}
-				for _, l := range out {
-					if got := cond.StringWidth(strip(l)); got != width {
-						t.Fatalf("@%d: line of %d cells: %q", width, got, strip(l))
+	st := Style{Word: "1", Pivot: "7", Context: "2"}
+	for _, c := range scrollCases {
+		for width := 0; width <= 60; width += 3 {
+			for rows := 0; rows <= 30; rows++ {
+				for _, style := range []Style{{}, st} {
+					out := Scroll(c.before, c.cur, c.after, max(rows-1, 0)/2, rows, width, style)
+					if len(out) != rows {
+						t.Fatalf("%s rows %d: got %d lines", c.name, rows, len(out))
+					}
+					for _, l := range out {
+						if got := cond.StringWidth(strip(l)); got != width {
+							t.Fatalf("%s @%d: line of %d cells: %q", c.name, width, got, strip(l))
+						}
 					}
 				}
 			}
@@ -144,10 +147,61 @@ func TestScrollShape(t *testing.T) {
 	}
 }
 
-func TestScrollWithoutACurrentLine(t *testing.T) {
-	for _, l := range Scroll([]Line{{Words: []string{"x"}, Cur: -1}}, 1, 3, 10, Style{}) {
-		if strings.TrimSpace(l) != "" {
-			t.Errorf("drew %q without a current line", l)
+func TestScrollPutsEveryPivotOnTheColumn(t *testing.T) {
+	const width = 21
+	col := PivotColumn(width)
+	out := Scroll([]string{"the", "quick", "brown"}, "fox", []string{"jumps", "over", "lazy"}, 3, 7, width, Style{Pivot: "7", Context: "2"})
+	words := []string{"the", "quick", "brown", "fox", "jumps", "over", "lazy"}
+	for i, l := range out {
+		_, pv, _ := Split(words[i])
+		if got := string([]rune(strip(l))[col : col+1]); got != pv {
+			t.Errorf("row %d: %q at the pivot column, want %q in %q", i, got, pv, strip(l))
+		}
+	}
+}
+
+func TestScrollDimsOnlyTheContext(t *testing.T) {
+	st := Style{Pivot: "7", Context: "2"}
+	out := Scroll([]string{"a"}, "word", []string{"b"}, 1, 3, 20, st)
+	if strings.Contains(out[1], "\x1b[2m") || !strings.Contains(out[1], "\x1b[7m") {
+		t.Errorf("focus row %q", out[1])
+	}
+	for _, i := range []int{0, 2} {
+		if !strings.Contains(out[i], "\x1b[2m") || strings.Contains(out[i], "\x1b[7m") {
+			t.Errorf("context row %q", out[i])
+		}
+	}
+}
+
+func TestScrollPlainMarksOnlyTheFocusWord(t *testing.T) {
+	out := Scroll([]string{"the"}, "brown", []string{"fox"}, 1, 3, 21, Style{})
+	if strings.Count(strings.Join(out, ""), "[") != 1 || !strings.Contains(out[1], "[brown]") {
+		t.Errorf("markers: %q", out)
+	}
+	if strings.Contains(strings.Join(out, ""), "\x1b") {
+		t.Errorf("escape codes in plain scroll %q", out)
+	}
+}
+
+func TestScrollDropsWhatDoesNotFit(t *testing.T) {
+	before, after := []string{"a", "b", "c"}, []string{"d", "e", "f"}
+	for _, c := range []struct {
+		row, rows int
+		want      string
+	}{
+		{0, 1, "x"},
+		{0, 2, "x d"},
+		{1, 3, "c x d"},
+		{1, 5, "c x d e f"},
+	} {
+		var got []string
+		for _, l := range Scroll(before, "x", after, c.row, c.rows, 9, Style{}) {
+			if f := strings.Trim(l, " []"); f != "" {
+				got = append(got, f)
+			}
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("row %d of %d: %v, want %q", c.row, c.rows, got, c.want)
 		}
 	}
 }

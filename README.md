@@ -110,7 +110,7 @@ Markdown document with headings. Copying does not pause or move the reader.
 
 - **pivot** is the default: one word with its pivot letter on a fixed column.
 - **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode.
-- **scroll** shows a few lines of the text, wrapped to the screen, with the line of the current word on the same row the pivot word is on; the lines move, not the word. Paragraphs are separated by a blank line, and rows before the start or after the end of the document are blank.
+- **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
 
 Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]`, the same marker peek uses. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
 
