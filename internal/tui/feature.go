@@ -18,7 +18,8 @@ type feature struct {
 	// actions are what the feature's key bindings do (see internal/keys).
 	actions map[keys.Action]func(*Model) tea.Cmd
 
-	// key sees a key before the keymap does, and says whether it took it.
+	// key sees a key before the keymap does, and says whether it took it. The
+	// model it returns is kept even when it did not take the key.
 	key func(Model, tea.KeyPressMsg) (Model, tea.Cmd, bool)
 
 	// modal says the feature has the keyboard: key release is not read as a hold.
