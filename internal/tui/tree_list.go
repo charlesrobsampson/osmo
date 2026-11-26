@@ -6,7 +6,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// listItem is one row of a list. Level indents it (0 for a flat list); Value is
+// listItem is one row of a list. Level is its depth, shown as one dash per level (0 for a flat list); Value is
 // the owner's payload, such as a word position, and the list never reads it.
 type listItem struct {
 	Text  string
@@ -124,7 +124,11 @@ func (l list) View(width, rows int, color bool) []string {
 		if i == l.hi {
 			mark[1] = '*'
 		}
-		line := padCells(string(mark)+strings.Repeat("  ", max(it.Level, 0))+it.Text, width)
+		text := it.Text
+		if it.Level > 0 {
+			text = strings.Repeat("-", it.Level) + " " + text
+		}
+		line := padCells(string(mark)+text, width)
 		if color {
 			switch {
 			case i == l.sel:

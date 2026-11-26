@@ -36,7 +36,7 @@ const mdDoc = "# One\n\nalpha beta.\n\n## Two\n\ngamma delta.\n\n# Three\n\nepsi
 func TestTreeItemsHeadings(t *testing.T) {
 	m, _, _ := newTestMD(t, mdDoc)
 	its := m.treeItems
-	if len(its) != 3 || its[0].Text != "One" || its[1].Text != "Two" || its[1].Level != 1 {
+	if len(its) != 3 || its[0].Text != "One" || its[1].Text != "Two" || its[0].Level != 1 || its[1].Level != 2 {
 		t.Fatalf("items = %+v", its)
 	}
 }
