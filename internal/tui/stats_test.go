@@ -240,3 +240,31 @@ func TestStatsPlainTextBarAtTheEnds(t *testing.T) {
 		t.Errorf("end bar %q", got)
 	}
 }
+
+func TestStatsSectionsWithFewWords(t *testing.T) {
+	tests := []struct {
+		name, text string
+		pos        int
+		want       []string
+		done, of   int
+	}{
+		{"consecutive headings, first", "# A\n# B\nword", 0, []string{"part  1 / 2", "A", "words 1 / 1"}, 0, 1},
+		{"consecutive headings, second", "# A\n# B\nword", 1, []string{"part  2 / 2", "B", "words 1 / 2"}, 0, 2},
+		{"trailing heading without words", "# A\n\nword\n\n# B\n", 1, []string{"part  1 / 2", "A", "words 2 / 2"}, 1, 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m, e, _ := newTestMD(t, tc.text)
+			e.Seek(tc.pos)
+			got := statsRows(m, 40)
+			if want := bar(39, tc.done, tc.of); got[9] != want {
+				t.Errorf("section bar = %q, want %q", got[9], want)
+			}
+			for i, w := range tc.want {
+				if got[5+i] != w {
+					t.Errorf("row %d = %q, want %q\n%s", 5+i, got[5+i], w, strings.Join(got, "\n"))
+				}
+			}
+		})
+	}
+}
