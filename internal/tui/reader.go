@@ -27,8 +27,11 @@ func (m Model) Render() string {
 	if m.width <= 0 || m.height <= 0 {
 		return ""
 	}
-	rows := m.height - 1 // the last row is the status line
+	rows := m.paneRows()
 	lines := make([]string, 0, m.height)
+	if rows < m.height-1 {
+		lines = append(lines, m.title())
+	}
 	if m.sideCols() >= m.width {
 		// A list on a screen too narrow for a column takes the whole screen.
 		side, _ := m.sideLines(rows)
