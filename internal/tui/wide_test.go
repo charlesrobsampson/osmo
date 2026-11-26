@@ -18,7 +18,7 @@ func TestWideWordsKeepThePivotCellInEveryMode(t *testing.T) {
 	} {
 		m = seek(t, m, tc.word)
 		for mode := modePivot; mode < modes; mode++ {
-			row := screenLines(m)[wordRow(30)]
+			row := screenLines(m)[wordRow(m.paneRows())]
 			if mode != modePage {
 				shown := tc.shown
 				if mode != modePivot {

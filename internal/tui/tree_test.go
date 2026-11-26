@@ -168,7 +168,7 @@ func TestTreeFollowsReading500(t *testing.T) {
 	m = tsize(t, m, 80, 12)
 	m = tkey(t, m, "G")
 	m = tkey(t, m, "t")
-	if m.tree.hi != 499 || m.tree.sel != 499 || m.tree.top != 500-11 {
+	if m.tree.hi != 499 || m.tree.sel != 499 || m.tree.top != 500-10 {
 		t.Errorf("at end: hi=%d sel=%d top=%d", m.tree.hi, m.tree.sel, m.tree.top)
 	}
 	e.Seek(0)

@@ -55,8 +55,8 @@ func TestTitleModeNoneAndNoTitleGiveTheRowBack(t *testing.T) {
 			if m.title() != "" || strings.Contains(m.Render(), "essay.md") {
 				t.Error("title shown")
 			}
-			if m.paneRows() != 23 {
-				t.Errorf("pane rows %d, want 23", m.paneRows())
+			if m.paneRows() != 22 {
+				t.Errorf("pane rows %d, want 22", m.paneRows())
 			}
 		})
 	}
@@ -137,17 +137,17 @@ func TestPresetsKeepTheTitleRowAndTheReaderRows(t *testing.T) {
 			rect, _ := readerCells(t, m)
 			noTitle, _ := readerCells(t, bare)
 			want := noTitle.H
-			if h-1 >= titleMinRows {
+			if h-m.statusRows() >= titleMinRows {
 				want--
 			}
 			if rect.H != want || rect.Y != 0 {
 				t.Errorf("%s %dx%d: reader rows %d from %d, want %d from 0", p.Name, w, h, rect.H, rect.Y, want)
 			}
 			wantTitle := "essay.md"
-			if p.Name == "bare" || h-1 < titleMinRows {
+			if p.Name == "bare" || h-m.statusRows() < titleMinRows {
 				wantTitle = ""
 			}
-			if got := strings.TrimSpace(firstRow(m)); h-1 >= titleMinRows && got != wantTitle {
+			if got := strings.TrimSpace(firstRow(m)); h-m.statusRows() >= titleMinRows && got != wantTitle {
 				t.Errorf("%s %dx%d: first row %q, want %q", p.Name, w, h, got, wantTitle)
 			}
 		}
@@ -155,7 +155,7 @@ func TestPresetsKeepTheTitleRowAndTheReaderRows(t *testing.T) {
 }
 
 func TestTitleRowCostsTheListsOneRow(t *testing.T) {
-	for _, h := range []int{8, 9, 10} {
+	for _, h := range []int{9, 10, 11} {
 		with := titled(t, 80, h, Options{Title: "essay.md"})
 		without := titled(t, 80, h, Options{})
 		if with.sideRows(0) != without.sideRows(0)-1 {
@@ -164,7 +164,7 @@ func TestTitleRowCostsTheListsOneRow(t *testing.T) {
 		keys := func(m Model) bool {
 			return strings.Contains(toPreset(t, m, "guided").Render(), "for all keys")
 		}
-		if keys(with) != keys(without) || keys(with) != (h-1 >= keysMinRows) {
+		if keys(with) != keys(without) || keys(with) != (h-with.statusRows() >= keysMinRows) {
 			t.Errorf("height %d: keys row with title %v, without %v", h, keys(with), keys(without))
 		}
 	}

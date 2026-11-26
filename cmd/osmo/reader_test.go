@@ -84,12 +84,16 @@ func TestMarkdownVersusTextParser(t *testing.T) {
 	var out, errb bytes.Buffer
 	runWith([]string{write(t, "a.md", text)}, &out, &errb, md.env)
 	runWith([]string{write(t, "a.txt", text)}, &out, &errb, txt.env)
-	// The Markdown parser drops the "#" and gives a heading for the status line.
-	if v := viewOf(t, md.started); !strings.Contains(v, "Title ·") {
-		t.Errorf("md status lacks the heading:\n%s", v)
+	// The Markdown parser drops the "#" and gives a heading for the section row.
+	sectionRow := func(m tea.Model) string {
+		lines := strings.Split(viewOf(t, m), "\n")
+		return strings.TrimSpace(lines[len(lines)-2])
 	}
-	if v := viewOf(t, txt.started); strings.Contains(v, "Title ·") {
-		t.Errorf("txt status has a heading:\n%s", v)
+	if got := sectionRow(md.started); got != "Title" {
+		t.Errorf("md section row is %q, want the heading", got)
+	}
+	if got := sectionRow(txt.started); got != "" {
+		t.Errorf("txt section row is %q, want blank", got)
 	}
 }
 

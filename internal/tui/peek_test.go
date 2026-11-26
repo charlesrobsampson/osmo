@@ -426,7 +426,7 @@ func TestPeekKeepsTheWordOnItsRowAcrossResizes(t *testing.T) {
 			m = typed(t, m, presses)
 			for _, sz := range sizes {
 				m = resize(t, m, sz[0], sz[1])
-				rows := sz[1] - 1
+				rows := m.height - m.statusRows()
 				row, _ := wordCell(t, stripSGR(m.Render()), "target")
 				if row != wordRow(rows) {
 					t.Fatalf("%s tree=%v after %dx%d: word on row %d, reader draws it on %d\n%s",
