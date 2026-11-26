@@ -35,7 +35,7 @@ func Resolve(set Set, name string, w, h int) (Tree, string, error) {
 			return Tree{}, "", fmt.Errorf("resolve layout %s: %q is not defined", strings.Join(chain, " -> "), name)
 		}
 		fb := entry.Fallback
-		if fb == nil || (w >= fb.Under.Width && h >= fb.Under.Height) {
+		if fb == nil || !((fb.Under.Width > 0 && w < fb.Under.Width) || (fb.Under.Height > 0 && h < fb.Under.Height)) {
 			return entry.Tree, name, nil
 		}
 		for _, seen := range chain {

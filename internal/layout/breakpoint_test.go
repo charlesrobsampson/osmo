@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"reflect"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -46,7 +47,7 @@ func TestResolve(t *testing.T) {
 			if got != tc.want {
 				t.Errorf("resolved %q, want %q", got, tc.want)
 			}
-			if tree.Reserve != set[got].Tree.Reserve || len(tree.Root.Children) != len(set[got].Tree.Root.Children) {
+			if !reflect.DeepEqual(tree, set[got].Tree) {
 				t.Errorf("tree is not the one named %q", got)
 			}
 		})
@@ -63,6 +64,9 @@ func TestResolveZeroLimitNeverTriggers(t *testing.T) {
 	}
 	if _, got, _ := Resolve(set, "a", 1, 4); got != "b" {
 		t.Errorf("height under limit resolved %q", got)
+	}
+	if _, got, _ := Resolve(set, "a", -1, 10); got != "a" {
+		t.Errorf("negative width with no width limit resolved %q", got)
 	}
 }
 
@@ -118,8 +122,8 @@ func TestResolveProperty(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		names := []string{"a", "b", "c", "d"}
 		set := Set{}
-		for _, n := range names[:rapid.IntRange(1, 4).Draw(t, "count")] {
-			e := Entry{Tree: stackedTree()}
+		for i, n := range names[:rapid.IntRange(1, 4).Draw(t, "count")] {
+			e := Entry{Tree: Tree{Root: Node{Slot: SlotReader, Size: Size{Weight: i + 1}}}}
 			if rapid.Bool().Draw(t, "has-fallback") {
 				e.Fallback = &Breakpoint{
 					Under: Limit{Width: rapid.IntRange(0, 100).Draw(t, "uw"), Height: rapid.IntRange(0, 40).Draw(t, "uh")},
@@ -129,12 +133,15 @@ func TestResolveProperty(t *testing.T) {
 			set[n] = e
 		}
 		w, h := rapid.IntRange(-5, 120).Draw(t, "w"), rapid.IntRange(-5, 50).Draw(t, "h")
-		_, got, err := Resolve(set, "a", w, h)
+		tree, got, err := Resolve(set, "a", w, h)
 		if err != nil {
 			return
 		}
+		if !reflect.DeepEqual(tree, set[got].Tree) {
+			t.Fatalf("tree is not the one named %q", got)
+		}
 		fb := set[got].Fallback
-		if fb != nil && (w < fb.Under.Width || h < fb.Under.Height) {
+		if fb != nil && ((fb.Under.Width > 0 && w < fb.Under.Width) || (fb.Under.Height > 0 && h < fb.Under.Height)) {
 			t.Fatalf("resolved %q whose breakpoint still triggers at %dx%d", got, w, h)
 		}
 	})
