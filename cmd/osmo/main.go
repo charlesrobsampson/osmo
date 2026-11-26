@@ -131,7 +131,7 @@ func openReader(src source, env environment) error {
 		_ = env.store.SaveLast(path)
 	}
 	color, altScreen := termCaps(env.getenv)
-	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}), input)
+	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save, Copy: env.copy}), input)
 }
 
 // errFlag marks errors the flag package has already reported on stderr.
