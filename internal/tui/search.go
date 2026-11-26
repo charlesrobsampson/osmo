@@ -60,7 +60,7 @@ func (m *Model) setQuery(q string) {
 		}
 		items[i] = listItem{Text: strings.Join(words, " "), Value: mt.Pos}
 	}
-	s.results = newList(items).Resize(m.height - 1)
+	s.results = newList(items).Resize(m.sideRows(0))
 	if len(items) > 0 {
 		first := sort.Search(len(items), func(i int) bool { return items[i].Value >= s.from })
 		s.results = s.results.Center(first % len(items))
@@ -219,7 +219,7 @@ func init() {
 			return "", ""
 		},
 		sync: func(m Model) Model {
-			m.search.results = m.search.results.Resize(m.height - 1)
+			m.search.results = m.search.results.Resize(m.sideRows(0))
 			m.syncSearch()
 			return m
 		},

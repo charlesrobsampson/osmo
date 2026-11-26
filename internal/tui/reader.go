@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
 
@@ -28,32 +29,50 @@ func (m Model) Render() string {
 	}
 	rows := m.height - 1 // the last row is the status line
 	lines := make([]string, 0, m.height)
-	var side []string
-	var cols int
-	var found bool
+	if m.sideCols() >= m.width {
+		// A list on a screen too narrow for a column takes the whole screen.
+		side, _ := m.sideLines(rows)
+		lines = append(lines, side...)
+	} else {
+		panes := map[layout.Slot][]string{}
+		placed := m.place(m.paused())
+		for _, p := range placed {
+			r := p.Rect
+			if r.W <= 0 || r.H <= 0 {
+				continue
+			}
+			switch p.Slot {
+			case layout.SlotReader:
+				panes[p.Slot] = m.reader(r.H, r.W)
+			case layout.SlotTree:
+				side, _ := m.sideLines(r.H)
+				for i, l := range side {
+					side[i] = l + "|"
+				}
+				panes[p.Slot] = side
+			case layout.SlotStats:
+				panes[p.Slot] = m.statsSlot(r.W, r.H)
+			case layout.SlotKeys:
+				panes[p.Slot] = m.keysLines(r.W, r.H)
+			}
+		}
+		lines = append(lines, compose(placed, panes, rows)...)
+	}
+	lines = append(lines, m.status())
+	return strings.Join(lines, "\n")
+}
+
+// sideLines is what the first feature with a side column draws in rows lines.
+func (m Model) sideLines(rows int) ([]string, bool) {
 	for _, f := range features {
 		if f.side == nil {
 			continue
 		}
-		if side, cols, found = f.side(m, rows); found {
-			break
+		if side, _, found := f.side(m, rows); found {
+			return side, true
 		}
 	}
-	// A hook that returns the screen's whole width has taken the screen: there
-	// is no reader beside it.
-	switch {
-	case !found:
-		lines = append(lines, m.reader(rows, m.width)...)
-	case cols >= m.width:
-		lines = append(lines, side...)
-	default:
-		body := m.reader(rows, m.paneWidth())
-		for i := range body {
-			lines = append(lines, side[i]+"|"+body[i])
-		}
-	}
-	lines = append(lines, m.status())
-	return strings.Join(lines, "\n")
+	return nil, false
 }
 
 // reader returns rows lines, width cells wide, with the word in the vertical middle.
@@ -114,6 +133,9 @@ func (m Model) status() string {
 			heading = h
 		}
 	}
+	if m.preset().QuietStatus {
+		return ""
+	}
 	line := statusLine(heading, m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
@@ -130,10 +152,12 @@ func wordRow(rows int) int {
 	return (rows-3)/2 + 1
 }
 
-// paneWidth is the width the reader gets: all of the screen, less the side column.
+// paneWidth is the width the reader gets.
 func (m Model) paneWidth() int {
-	if cols := m.slotCols(); cols > 0 {
-		return m.width - cols - 1
+	for _, p := range m.place(true) {
+		if p.Slot == layout.SlotReader {
+			return p.Rect.W
+		}
 	}
 	return m.width
 }

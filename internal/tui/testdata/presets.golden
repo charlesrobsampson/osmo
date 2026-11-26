@@ -1,0 +1,245 @@
+== bare 80x24 paused
+||
+||
+||
+||
+||
+||
+||
+||
+||
+||
+|                                        |                                       |
+|                                       One                                      |
+|                                        |                                       |
+||
+||
+||
+||
+||
+||
+||
+||
+||
+||
+||
+== quiet 80x24 paused
+||
+||
+||
+||
+||
+||
+||
+||
+||
+||
+|                                        |                                       |
+|                                       One                                      |
+|                                        |                                       |
+||
+||
+||
+||
+||
+||
+||
+||
+||
+||
+|One · 60 wpm · 0% · 0:25 left|
+== guided 80x24 paused
+||
+||
+||
+||
+||
+||
+||
+||
+||
+|                                        |                                       |
+|                                       One                                      |
+|                                        |                                       |
+||
+||
+||
+||
+||
+||
+||
+||
+||
+|% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
+|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|One · 60 wpm · 0% · 0:25 left|
+== dash 80x24 paused
+|                                                            | [Stats] Keys      |
+|                                                            |word  1 / 13       |
+|                                                            |read  0%           |
+|                                                            |speed 60 wpm       |
+|                                                            |left  0:25         |
+|                                                            |part  1 / 3        |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                              |                             |                   |
+|                             One                            |                   |
+|                              |                             |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|                                                            |                   |
+|One · 60 wpm · 0% · 0:25 left|
+== cockpit 80x24 paused
+|>*One                     |                                 |word  1 / 13       |
+|    Two                   |                                 |read  0%           |
+|  Three                   |                                 |speed 60 wpm       |
+|                          |                                 |left  0:25         |
+|                          |                                 |part  1 / 3        |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                |                |                   |
+|                          |               One               |                   |
+|                          |                |                |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
+|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|One · 60 wpm · 0% · 0:25 left|
+== pop 80x24 paused
+|>*One                     |                                 |word  1 / 13       |
+|    Two                   |                                 |read  0%           |
+|  Three                   |                                 |speed 60 wpm       |
+|                          |                                 |left  0:25         |
+|                          |                                 |part  1 / 3        |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                |                |                   |
+|                          |               One               |                   |
+|                          |                |                |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|                          |                                 |                   |
+|% percent  , mark go  , , jump back  , . jump forward  / search  ? toggle keys  |
+|D peek close  G bottom  M marks  N search prev  T tab next  ctrl+c quit  d peek |
+|One · 60 wpm · 0% · 0:25 left|
+== pop 80x24 flowing
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                                           |                |
+|                                          One               |
+|                                           |                |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+|                           |
+||
+||
+|One · 60 wpm · 0% · 0:25 left|
+== bare 40x9 paused
+||
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+||
+||
+== quiet 40x9 paused
+||
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+||
+|One · 60 wpm · 0% · 0:25 left|
+== guided 40x9 paused
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+|% percent  , mark go  , , jump back     |
+|, . jump forward  / search              |
+|One · 60 wpm · 0% · 0:25 left|
+== dash 40x9 paused
+||
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+||
+|One · 60 wpm · 0% · 0:25 left|
+== cockpit 40x9 paused
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+|% percent  , mark go  , , jump back     |
+|, . jump forward  / search              |
+|One · 60 wpm · 0% · 0:25 left|
+== pop 40x9 paused
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+|% percent  , mark go  , , jump back     |
+|, . jump forward  / search              |
+|One · 60 wpm · 0% · 0:25 left|
+== pop 40x9 flowing
+||
+|                    |                   |
+|                   One                  |
+|                    |                   |
+||
+||
+||
+||
+|One · 60 wpm · 0% · 0:25 left|
