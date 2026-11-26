@@ -52,7 +52,7 @@ func TestTitleModeNoneAndNoTitleGiveTheRowBack(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			m := titled(t, 80, 24, opts)
-			if strings.Contains(m.Render(), "essay.md") {
+			if m.title() != "" || strings.Contains(m.Render(), "essay.md") {
 				t.Error("title shown")
 			}
 			if m.paneRows() != 23 {
@@ -122,5 +122,50 @@ func TestTitleIsPlainWithoutColor(t *testing.T) {
 	}
 	if got := firstRow(titled(t, 40, 9, Options{Title: "essay.md", Color: true})); !strings.Contains(got, "\x1b") || !strings.Contains(got, "essay.md") {
 		t.Errorf("colored title %q lacks style or name", got)
+	}
+}
+
+func TestPresetsKeepTheTitleRowAndTheReaderRows(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {80, 12}, {40, 9}, {30, 6}, {30, 5}} {
+		w, h := size[0], size[1]
+		for _, p := range layout.Presets() {
+			m := toPreset(t, titled(t, w, h, Options{Title: "essay.md"}), p.Name)
+			bare := toPreset(t, titled(t, w, h, Options{}), p.Name)
+			if n := len(strings.Split(m.Render(), "\n")); n != h {
+				t.Errorf("%s %dx%d: %d lines", p.Name, w, h, n)
+			}
+			rect, _ := readerCells(t, m)
+			noTitle, _ := readerCells(t, bare)
+			want := noTitle.H
+			if h-1 >= titleMinRows {
+				want--
+			}
+			if rect.H != want || rect.Y != 0 {
+				t.Errorf("%s %dx%d: reader rows %d from %d, want %d from 0", p.Name, w, h, rect.H, rect.Y, want)
+			}
+			wantTitle := "essay.md"
+			if p.Name == "bare" || h-1 < titleMinRows {
+				wantTitle = ""
+			}
+			if got := strings.TrimSpace(firstRow(m)); h-1 >= titleMinRows && got != wantTitle {
+				t.Errorf("%s %dx%d: first row %q, want %q", p.Name, w, h, got, wantTitle)
+			}
+		}
+	}
+}
+
+func TestTitleRowCostsTheListsOneRow(t *testing.T) {
+	for _, h := range []int{8, 9, 10} {
+		with := titled(t, 80, h, Options{Title: "essay.md"})
+		without := titled(t, 80, h, Options{})
+		if with.sideRows(0) != without.sideRows(0)-1 {
+			t.Errorf("height %d: tree rows %d with a title, %d without", h, with.sideRows(0), without.sideRows(0))
+		}
+		keys := func(m Model) bool {
+			return strings.Contains(toPreset(t, m, "guided").Render(), "copy:")
+		}
+		if keys(with) != keys(without) || keys(with) != (h-1 >= keysMinRows) {
+			t.Errorf("height %d: keys row with title %v, without %v", h, keys(with), keys(without))
+		}
 	}
 }

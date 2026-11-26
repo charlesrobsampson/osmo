@@ -17,7 +17,8 @@ const (
 	keysRows = 2
 
 	// keysMinRows is the fewest rows above the status row that leave room for
-	// the keys row.
+	// the keys row. It counts the title row too, so the keys row shows on the
+	// same screen sizes whether or not a title is.
 	keysMinRows = 8
 
 	// titleMinRows is the fewest rows above the status row that leave room for

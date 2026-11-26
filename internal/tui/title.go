@@ -15,10 +15,10 @@ const (
 // title is the title row: the name, cut at the start to fit, so the end of a
 // long name, the part that tells files apart, stays.
 func (m Model) title() string {
-	name := m.opts.Title
-	if m.preset().QuietTitle {
+	if m.preset().QuietTitle || m.opts.TitleMode == TitleNone {
 		return ""
 	}
+	name := m.opts.Title
 	if cellWidth(name) > m.width {
 		runes := []rune(name)
 		kept := 0
