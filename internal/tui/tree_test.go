@@ -191,3 +191,16 @@ func TestTreeOpenKeepsMultiKeySequences(t *testing.T) {
 		t.Errorf("gg with the tree open: pos = %d, want 0", e.Pos())
 	}
 }
+
+func TestTreeRowsShowMarkersBesideDashes(t *testing.T) {
+	m, _, _ := newTestMD(t, mdDoc)
+	m = tsize(t, m, 80, 12)
+	m = tkey(t, m, "t")
+	m = tkey(t, m, "j")
+	lines := strings.Split(m.Render(), "\n")
+	for i, want := range []string{" *- One", "> -- Two", "  - Three"} {
+		if !strings.HasPrefix(lines[i], want) {
+			t.Errorf("row %d = %q, want prefix %q", i, lines[i], want)
+		}
+	}
+}

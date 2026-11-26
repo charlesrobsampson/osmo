@@ -6,8 +6,9 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// listItem is one row of a list. Level is its depth, shown as one dash per level (0 for a flat list); Value is
-// the owner's payload, such as a word position, and the list never reads it.
+// listItem is one row of a list. Level is its depth, shown as one dash per
+// level (0 for a flat list); Value is the owner's payload, such as a word
+// position, and the list never reads it.
 type listItem struct {
 	Text  string
 	Level int
