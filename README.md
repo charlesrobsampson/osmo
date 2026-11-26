@@ -103,6 +103,25 @@ between paragraphs. A section copy carries its tables, code, images and
 diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
 Markdown document with headings. Copying does not pause or move the reader.
 
+## Tables and code
+
+The reader stops before a table or a code block; space or enter opens it. A table
+opens as a text grid: columns fit their widest cell (up to 24 cells, a longer cell
+ends in a marker), alignment follows the `:--`, `--:` and `:-:` of the delimiter row, and the
+header stays on top. Code opens with line numbers and, for Go, Python, JavaScript and
+TypeScript, shell, JSON, YAML, C and C++, Rust, Java and SQL, color for keywords,
+strings, numbers and comments; other languages are shown uncolored. Long lines are cut,
+not wrapped.
+
+| Key | Does |
+|---|---|
+| j, k | scroll down or up a row |
+| h, l | scroll left or right: a column in a table, eight cells in code |
+| space, enter | carry on after the block |
+| esc | close it and stay paused |
+
+Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
+
 ## Read modes
 
 | Key | Does |

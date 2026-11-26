@@ -26,6 +26,8 @@ func Contexts() []ContextKey {
 		{"open block", "", []string{"space", "enter"}, "carry on after it"},
 		{"open block", HoldForward, nil, "scroll down"},
 		{"open block", HoldBack, nil, "scroll up"},
+		{"open block", SentenceNext, nil, "scroll a table or code right"},
+		{"open block", SentencePrev, nil, "scroll a table or code left"},
 		{"open block", "", []string{"esc"}, "close it and stay paused"},
 		{"tree", "", []string{"j", "down"}, "next item"},
 		{"tree", "", []string{"k", "up"}, "previous item"},
