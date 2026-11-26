@@ -57,6 +57,9 @@ type Options struct {
 	// it is and is shown as a message. nil means the host cannot open anything.
 	OpenDoc func(path string, pos int) (tea.Cmd, error)
 
+	// Copy puts text on the clipboard. nil turns copying off.
+	Copy func(text string) error
+
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
 }
@@ -194,6 +197,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.endHold()
 			m.newHold()
 		}
+	case copiedMsg:
+		return m.copied(msg), nil
 	case saveTickMsg:
 		m.save()
 		return m, m.saveTick()

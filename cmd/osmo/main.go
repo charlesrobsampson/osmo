@@ -169,7 +169,7 @@ func readOnce(src source, at int, env environment) (*state.Global, error) {
 		_ = env.store.SaveLast(path)
 	}
 	color, altScreen := termCaps(env.getenv)
-	topts.Color, topts.AltScreen, topts.Save = color, altScreen, save
+	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
 	err = env.start(tui.New(d, engine, topts), input)
 	return switchTo, err
 }

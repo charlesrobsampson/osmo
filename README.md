@@ -89,6 +89,19 @@ goes there, esc or `M` closes. Rows are plain text: the key or percent, then
 the words at that place; `>` is the selected row and `*` the current trail
 entry. Everything works without color.
 
+## Copy
+
+| Key | Does |
+|---|---|
+| yw, yy, yp, ys | copy the word, sentence, paragraph or section being read |
+| y (in peek) | copy what peek shows: the sentence it is on, the paragraph or the section |
+
+The status row says what was copied ("copied: 41 words") until the next key,
+or why it failed. Text is the words with single spaces, and a blank line
+between paragraphs. A section copy carries its tables, code, images and
+diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
+Markdown document with headings. Copying does not pause or move the reader.
+
 ## Peek
 
 `d` pauses and replaces the word with its context, in the reader's own space.

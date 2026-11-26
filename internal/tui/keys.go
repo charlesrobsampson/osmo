@@ -32,9 +32,11 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if f.key == nil {
 			continue
 		}
-		if next, cmd, ok := f.key(m, msg); ok {
-			next.matcher.Reset()
-			return next, cmd
+		next, cmd, ok := f.key(m, msg)
+		m = next
+		if ok {
+			m.matcher.Reset()
+			return m, cmd
 		}
 	}
 	if m.isHoldKey(k) {

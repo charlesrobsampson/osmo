@@ -80,18 +80,24 @@ func (m Model) peekSpan() (doc.Span, bool) {
 		span, _ := m.doc.Paragraph(p)
 		return span, true
 	case peekSection:
-		h := m.doc.Headings
-		i := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
-		span := doc.Span{End: m.doc.WordCount()}
-		if i > 0 {
-			span.Start = h[i-1].Pos
-		}
-		if i < len(h) {
-			span.End = h[i].Pos
-		}
-		return span, true
+		return m.sectionSpan(pos), true
 	}
 	return doc.Span{}, false
+}
+
+// sectionSpan is the words from the heading at or before pos to the next
+// heading; before the first heading it starts at the first word.
+func (m Model) sectionSpan(pos int) doc.Span {
+	h := m.doc.Headings
+	i := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
+	span := doc.Span{End: m.doc.WordCount()}
+	if i > 0 {
+		span.Start = h[i-1].Pos
+	}
+	if i < len(h) {
+		span.End = h[i].Pos
+	}
+	return span
 }
 
 // layoutPeek wraps the span of the level to the pane. Paragraphs are separated

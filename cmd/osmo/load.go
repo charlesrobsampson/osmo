@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/clip"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/tty"
 )
@@ -20,6 +21,7 @@ type environment struct {
 	keyboard   func() (io.Reader, error)                // where keys come from; nil reader means stdin
 	start      func(m tea.Model, input io.Reader) error // input nil means stdin
 	store      *state.Store                             // where resume positions live; nil keeps none
+	copy       func(text string) error                  // the clipboard; nil turns copying off
 }
 
 func systemEnv() environment {
@@ -30,6 +32,10 @@ func systemEnv() environment {
 		stdin:      os.Stdin,
 		stdinData:  stdinHasData,
 		keyboard:   systemKeyboard,
+		copy: func(text string) error {
+			_, err := clip.Copy(text)
+			return err
+		},
 		start: func(m tea.Model, input io.Reader) error {
 			var opts []tea.ProgramOption
 			if input != nil {
