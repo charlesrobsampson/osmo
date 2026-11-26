@@ -22,12 +22,9 @@ type keyEntry struct {
 	sortKey, text string
 }
 
-// keysLines lists the active keymap by feature, filling each row from the left
-// and wrapping to the next when full, so a column shows one entry a row and a
-// wide row several. An action on several keys is one entry. A group starts a
-// new row with its name, on the same row as its first entries; when the rows
-// run out the last groups are cut.
-func (m Model) keysLines(width, rows int) []string {
+// keyGroups lists the active keymap by feature, one entry per action even on
+// several keys, entries sorted by their shortest key.
+func (m Model) keyGroups() []keyGroup {
 	groupOf := map[keys.Action]string{}
 	var groups []keyGroup
 	for _, f := range keys.Registered() {
@@ -43,7 +40,7 @@ func (m Model) keysLines(width, rows int) []string {
 		seqsOf[act] = append(seqsOf[act], seq)
 	}
 	for act, seqs := range seqsOf {
-		slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+		sortSeqs(seqs)
 		entry := keyEntry{seqs[0], strings.Join(seqs, " or ") + " " + strings.ReplaceAll(string(act), "_", " ")}
 		name, ok := groupOf[act]
 		if !ok {
@@ -57,8 +54,44 @@ func (m Model) keysLines(width, rows int) []string {
 	for _, g := range groups {
 		slices.SortFunc(g.entries, byKey)
 	}
+	return groups
+}
 
-	lines := flow(groups, width)
+// sortSeqs puts the shortest key first, the order an entry lists them in.
+func sortSeqs(seqs []string) {
+	slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+}
+
+// keysOf is the keys the keymap has for a, shortest first.
+func (m Model) keysOf(a keys.Action) []string {
+	var seqs []string
+	for seq, act := range m.keymap {
+		if act == a {
+			seqs = append(seqs, seq)
+		}
+	}
+	sortSeqs(seqs)
+	return seqs
+}
+
+// keysHint is the keys row of the presets that have one: where the whole list is.
+func (m Model) keysHint(width, rows int) []string {
+	out := make([]string, rows)
+	for i := range out {
+		out[i] = padCells("", width)
+	}
+	if seqs := m.keysOf(keys.Help); rows > 0 && len(seqs) > 0 {
+		out[0] = padCells(cond.Truncate(strings.Join(seqs, " or ")+" for all keys", width, ellipsis), width)
+	}
+	return out
+}
+
+// keysLines fills each row from the left with the entries of keyGroups and
+// wraps to the next when full, so a column shows one entry a row and a wide row
+// several. A group starts a new row with its name, on the same row as its first
+// entries; when the rows run out the last groups are cut.
+func (m Model) keysLines(width, rows int) []string {
+	lines := flow(m.keyGroups(), width)
 	out := make([]string, rows)
 	for i := range out {
 		if i < len(lines) {

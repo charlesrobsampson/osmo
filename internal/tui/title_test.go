@@ -162,7 +162,7 @@ func TestTitleRowCostsTheListsOneRow(t *testing.T) {
 			t.Errorf("height %d: tree rows %d with a title, %d without", h, with.sideRows(0), without.sideRows(0))
 		}
 		keys := func(m Model) bool {
-			return strings.Contains(toPreset(t, m, "guided").Render(), "copy:")
+			return strings.Contains(toPreset(t, m, "guided").Render(), "for all keys")
 		}
 		if keys(with) != keys(without) || keys(with) != (h-1 >= keysMinRows) {
 			t.Errorf("height %d: keys row with title %v, without %v", h, keys(with), keys(without))

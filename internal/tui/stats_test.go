@@ -84,7 +84,7 @@ func TestStatsTabbedSlot(t *testing.T) {
 	if got := m.Render(); !strings.Contains(got, "[Stats]") || !strings.Contains(got, "left  0:25 + 2 blocks") {
 		t.Fatalf("dash does not open on the stats tab:\n%s", got)
 	}
-	m, _ = send(t, m, press('?'))
+	m, _ = send(t, m, press('K'))
 	if got := m.Render(); strings.Contains(got, "left  0:25") || !strings.Contains(got, "[Keys]") {
 		t.Fatalf("keys tab still shows the stats:\n%s", got)
 	}

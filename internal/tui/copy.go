@@ -107,7 +107,7 @@ func init() {
 			if copyNote(m) != "" {
 				setExt(&m, copyExt, "")
 			}
-			if m.peek.open && keyName(msg) == "y" {
+			if m.peek.open && !helpOpen(m) && keyName(msg) == "y" {
 				cmd := m.copyShown()
 				return m, cmd, true
 			}

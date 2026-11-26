@@ -199,7 +199,8 @@ keys move the selection, enter jumps the reader there, and t or esc closes it.
 |---|---|
 | tab | the next preset: bare, quiet, guided, dash, cockpit, pop, then bare again |
 | i | show or hide the stats pane |
-| ? | show or hide the keys pane |
+| K | show or hide the keys pane; in `guided` and `cockpit` it holds a hint, `? for all keys` |
+| ? | open the full help: every key, grouped, including the keys inside peek, the tree and search results. Scroll with `j`/`k`, the arrows or PgUp/PgDn; `?` or `esc` closes it |
 | T | the next tab of the slot that holds tabs (the right column of `dash`) |
 
 osmo starts on `quiet`. A preset says which panes are on screen:
@@ -208,15 +209,15 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 |---|---|
 | bare | the reader alone; the title row and the status row stay blank unless a message or the search prompt needs the status row |
 | quiet | the reader and the status row |
-| guided | quiet and the keys row under the reader |
+| guided | quiet and the keys row under the reader (a hint to press `?`) |
 | dash | quiet and a right column with the Stats and Keys tabs |
-| cockpit | the tree on the left, the stats on the right and the keys row under them |
+| cockpit | the tree on the left, the stats on the right and the keys row (the hint) under them |
 | pop | cockpit's panes, blank while the text flows and filled when you pause |
 
 Every other preset shows what is being read on the first row: the file name, or `stdin` for piped text (not on screens shorter than 6 rows). A name wider than the screen is cut at the start, so its end stays.
 
 In `pop` the space of the panes is kept while the text flows, so the word never
-moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
+moves when they appear. The tree, `i` and `K` work in any preset; `Tab` drops
 what they changed. The side columns need 60 columns and the keys row 9 rows,
 or they are left out. The stats pane shows the word number, the percent
 (marked `~` while blocks are still ahead), the speed, the time left of the words
