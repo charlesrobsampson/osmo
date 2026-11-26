@@ -1,7 +1,9 @@
 package keys
 
 import (
+	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -38,5 +40,29 @@ func TestClashKeepsFirstFeature(t *testing.T) {
 	}
 	if got := Home()["q"]; got != "mine" {
 		t.Errorf(`Home()["q"] = %q, want the first feature by name`, got)
+	}
+}
+
+func TestREADMEListsEveryBinding(t *testing.T) {
+	data, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	documented := map[string]bool{}
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "| ") {
+			continue
+		}
+		cell, _, _ := strings.Cut(strings.TrimPrefix(line, "| "), " |")
+		for _, k := range strings.Split(cell, ", ") {
+			documented[strings.TrimPrefix(k, "{n}")] = true
+		}
+	}
+	for _, f := range Registered() {
+		for _, b := range f.Bindings {
+			if seq := strings.ReplaceAll(b.Seq, " ", ""); !documented[seq] {
+				t.Errorf("feature %q binds %q, which no README key table lists", f.Name, seq)
+			}
+		}
 	}
 }
