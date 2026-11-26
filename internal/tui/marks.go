@@ -109,7 +109,9 @@ func (m *Model) goMark(r rune) tea.Cmd {
 			return m.openMark(g.Path, g.Pos)
 		}
 	}
-	m.marks.note = "no mark " + string(r)
+	if state.IsLocalMark(r) || state.IsGlobalMark(r) {
+		m.marks.note = "no mark " + string(r)
+	}
 	return nil
 }
 
@@ -214,9 +216,11 @@ func (m *Model) fillMarks() {
 // marksKey handles a key while the list has the keyboard.
 func (m Model) marksKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	s := m.marks
-	switch keyName(msg) {
-	case "ctrl+c":
+	name := keyName(msg)
+	if name == "ctrl+c" || m.keymap[name] == keys.Quit {
 		return m.act(keys.Quit)
+	}
+	switch name {
 	case "esc", "M":
 		s.open = false
 	case "j", "down":

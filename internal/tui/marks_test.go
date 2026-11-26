@@ -96,6 +96,31 @@ func TestMarkSetAndGo(t *testing.T) {
 	}
 }
 
+func TestGoToAKeyThatNamesNoMarkCancelsSilently(t *testing.T) {
+	for _, key := range []string{"!", "?", "#", " ", "é"} {
+		t.Run(key, func(t *testing.T) {
+			m, e := newMarks(t, (&markStore{}).options("/x.md"))
+			m = typed(t, m, "G,"+key)
+			if out := m.Render(); strings.Contains(out, "no mark") || !strings.Contains(out, "wpm") {
+				t.Errorf("not silent:\n%s", out)
+			}
+			if e.Pos() != 10 {
+				t.Errorf("moved to %d", e.Pos())
+			}
+		})
+	}
+}
+
+func TestQuitFromTheMarksList(t *testing.T) {
+	m, _ := newMarks(t, Options{})
+	m = typed(t, m, "M")
+	if _, cmd := send(t, m, press('q')); cmd == nil {
+		t.Fatal("q did nothing with the list open")
+	} else if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Errorf("q gave %T, want a quit", cmd())
+	}
+}
+
 func TestMarkPromptShowsWhileWaiting(t *testing.T) {
 	m, _ := newMarks(t, Options{})
 	if out := typed(t, m, "m").Render(); !strings.Contains(out, "m_") {
