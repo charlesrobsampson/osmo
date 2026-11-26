@@ -9,8 +9,8 @@ import "strings"
 // which is how the start and end of the document show.
 //
 // Every context word has its own pivot letter on the same column, in the
-// Context style, so the words line up like the ticker's. Only cur is marked in
-// plain text, with [ ].
+// Context style, so the words line up like the ticker's. cur is flanked by
+// focusMark, in color and in plain text alike; context words are never marked.
 func Scroll(before []string, cur string, after []string, row, rows, width int, s Style) []string {
 	out := make([]string, max(rows, 0))
 	if rows <= 0 {
@@ -22,7 +22,7 @@ func Scroll(before []string, cur string, after []string, row, rows, width int, s
 	for r := range out {
 		switch i := r - row; {
 		case i == 0:
-			out[r] = Ticker(nil, cur, nil, width, s)
+			out[r] = focus(cur, width, s)
 		case i < 0 && -i <= len(before):
 			out[r] = Pivot(before[len(before)+i], width, context)
 		case i > 0 && i <= len(after):
@@ -32,4 +32,24 @@ func Scroll(before []string, cur string, after []string, row, rows, width int, s
 		}
 	}
 	return out
+}
+
+// focus is cur between em dashes with its pivot on PivotColumn(width). A dash
+// with no room beside the word is left out instead of being cut to an ellipsis.
+func focus(cur string, width int, s Style) string {
+	col := PivotColumn(width)
+	head, pv, tail := Split(cur)
+	if pv == "" || cond.StringWidth(pv) > width-col {
+		return Pivot(cur, width, s)
+	}
+	dash := s
+	dash.Context = s.Guide
+	lead, trail := "", ""
+	if col-cond.StringWidth(head) >= 2 {
+		lead = focusMark + " "
+	}
+	if width-col-cond.StringWidth(pv)-cond.StringWidth(tail) >= 2 {
+		trail = " " + focusMark
+	}
+	return tickerLine(lead, head, pv, tail, trail, width, dash)
 }

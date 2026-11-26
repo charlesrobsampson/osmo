@@ -115,7 +115,7 @@ func TestScrollGolden(t *testing.T) {
 	var b strings.Builder
 	for _, c := range scrollCases {
 		for _, rows := range []int{1, 2, 3, 5, 7, 12} {
-			for _, st := range []Style{{}, {Word: "1", Pivot: "7", Context: "2"}} {
+			for _, st := range []Style{{}, {Word: "1", Pivot: "7", Guide: "3", Context: "2"}} {
 				fmt.Fprintf(&b, "%s rows=%d plain=%v\n", c.name, rows, st == Style{})
 				for _, l := range Scroll(c.before, c.cur, c.after, (rows-1)/2, rows, 21, st) {
 					fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
@@ -175,13 +175,46 @@ func TestScrollDimsOnlyTheContext(t *testing.T) {
 	}
 }
 
-func TestScrollPlainMarksOnlyTheFocusWord(t *testing.T) {
-	out := Scroll([]string{"the"}, "brown", []string{"fox"}, 1, 3, 21, Style{})
-	if strings.Count(strings.Join(out, ""), "[") != 1 || !strings.Contains(out[1], "[brown]") {
-		t.Errorf("markers: %q", out)
+func TestScrollFlanksOnlyTheFocusWordWithDashes(t *testing.T) {
+	for _, st := range []Style{{}, {Word: "1", Pivot: "7", Guide: "3", Context: "2"}} {
+		out := Scroll([]string{"the"}, "brown", []string{"fox"}, 1, 3, 21, st)
+		if got := strings.Count(strip(strings.Join(out, "")), focusMark); got != 2 || !strings.Contains(strip(out[1]), focusMark+" brown "+focusMark) {
+			t.Errorf("%v: dashes: %q", st, out)
+		}
+		if strings.ContainsAny(strip(strings.Join(out, "")), "[]") {
+			t.Errorf("%v: brackets: %q", st, out)
+		}
 	}
+	out := Scroll([]string{"the"}, "brown", []string{"fox"}, 1, 3, 21, Style{})
 	if strings.Contains(strings.Join(out, ""), "\x1b") {
 		t.Errorf("escape codes in plain scroll %q", out)
+	}
+}
+
+func TestScrollDashesLeavePivotColumnAlone(t *testing.T) {
+	for _, word := range []string{"a", "brown", "internationalization", "日本語の", "(quoted)"} {
+		for width := 1; width <= 40; width++ {
+			for _, st := range []Style{{}, {Pivot: "7", Guide: "3"}} {
+				got := Scroll(nil, word, nil, 0, 1, width, st)[0]
+				want := Pivot(word, width, st)
+				_, pv, _ := Split(word)
+				if pv == "" || cond.StringWidth(pv) > width-PivotColumn(width) {
+					continue
+				}
+				line := strip(got)
+				at := cond.StringWidth(line[:strings.Index(line, strip(pv))])
+				if wantAt := cond.StringWidth(strip(want)[:strings.Index(strip(want), pv)]); at != wantAt && !strings.Contains(strip(want), "…") {
+					t.Fatalf("%q @%d: pivot at %d, pivot mode has it at %d", word, width, at, wantAt)
+				}
+			}
+		}
+	}
+}
+
+func TestScrollDashesColorFollowGuide(t *testing.T) {
+	got := Scroll(nil, "brown", nil, 0, 1, 21, Style{Pivot: "7", Guide: "3"})[0]
+	if !strings.Contains(got, "\x1b[3m— \x1b[0m") || !strings.Contains(got, "\x1b[3m —\x1b[0m") {
+		t.Errorf("dashes not in the guide style: %q", got)
 	}
 }
 
@@ -198,12 +231,68 @@ func TestScrollDropsWhatDoesNotFit(t *testing.T) {
 	} {
 		var got []string
 		for _, l := range Scroll(before, "x", after, c.row, c.rows, 9, Style{}) {
-			if f := strings.Trim(l, " []"); f != "" {
+			if f := strings.Trim(l, " []—"); f != "" {
 				got = append(got, f)
 			}
 		}
 		if strings.Join(got, " ") != c.want {
 			t.Errorf("row %d of %d: %v, want %q", c.row, c.rows, got, c.want)
+		}
+	}
+}
+
+var pageLines = []Line{
+	{Words: []string{"First", "paragraph", "ends"}, Cur: -1},
+	{Cur: -1},
+	{Words: []string{"Second", "starts", "here"}, Cur: 1},
+	{Words: []string{"and", "runs", "on."}, Cur: -1},
+}
+
+func TestPageGolden(t *testing.T) {
+	var b strings.Builder
+	for _, c := range []struct {
+		name  string
+		lines []Line
+		row   int
+		rows  int
+	}{
+		{"middle", pageLines, 2, 5},
+		{"first line on top", pageLines[2:], 0, 3},
+		{"document start", pageLines[2:], 2, 5},
+		{"too few rows", pageLines, 0, 1},
+	} {
+		for _, st := range []Style{{}, {Pivot: "7"}} {
+			fmt.Fprintf(&b, "%s plain=%v\n", c.name, st == Style{})
+			for _, l := range Page(c.lines, c.row, c.rows, 20, st) {
+				fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
+			}
+		}
+	}
+	golden(t, "testdata/page.golden", b.String())
+}
+
+func TestPageShape(t *testing.T) {
+	for width := 0; width <= 30; width++ {
+		for rows := 0; rows <= 6; rows++ {
+			for _, st := range []Style{{}, {Pivot: "7"}} {
+				out := Page(pageLines, rows/2, rows, width, st)
+				if len(out) != rows {
+					t.Fatalf("rows %d: got %d lines", rows, len(out))
+				}
+				for _, l := range out {
+					if got := cond.StringWidth(strip(l)); got != width {
+						t.Fatalf("@%d: line of %d cells: %q", width, got, strip(l))
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestPageWithoutACurrentLine(t *testing.T) {
+	for _, l := range Page([]Line{{Words: []string{"x"}, Cur: -1}}, 1, 3, 10, Style{}) {
+		if strings.TrimSpace(l) != "" {
+			t.Errorf("drew %q without a current line", l)
 		}
 	}
 }
