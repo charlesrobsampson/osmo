@@ -29,47 +29,50 @@ func (m Model) Render() string {
 	}
 	rows := m.height - 1 // the last row is the status line
 	lines := make([]string, 0, m.height)
-	var side []string
-	var cols int
-	var found bool
-	for _, f := range features {
-		if f.side == nil {
-			continue
-		}
-		if side, cols, found = f.side(m, rows); found {
-			break
-		}
-	}
-	// A hook that returns the screen's whole width has taken the screen: there
-	// is no reader beside it.
-	if found && cols >= m.width {
+	if m.sideCols() >= m.width {
+		// A list on a screen too narrow for a column takes the whole screen.
+		side, _ := m.sideLines(rows)
 		lines = append(lines, side...)
 	} else {
-		sideCols := 0
-		if found {
-			sideCols = cols
-		}
-		placed, err := layout.Compute(screenTree(sideCols), m.width, rows)
-		if err != nil {
-			placed = layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
-		}
 		panes := map[layout.Slot][]string{}
+		placed := m.place(m.paused())
 		for _, p := range placed {
+			r := p.Rect
+			if r.W <= 0 || r.H <= 0 {
+				continue
+			}
 			switch p.Slot {
 			case layout.SlotReader:
-				panes[p.Slot] = m.reader(p.Rect.H, p.Rect.W)
+				panes[p.Slot] = m.reader(r.H, r.W)
 			case layout.SlotTree:
-				bars := make([]string, len(side))
+				side, _ := m.sideLines(r.H)
 				for i, l := range side {
-					bars[i] = l + "|"
+					side[i] = l + "|"
 				}
-				panes[p.Slot] = bars
+				panes[p.Slot] = side
+			case layout.SlotStats:
+				panes[p.Slot] = m.statsSlot(r.W, r.H)
+			case layout.SlotKeys:
+				panes[p.Slot] = m.keysPane(r.W, r.H)
 			}
 		}
 		lines = append(lines, compose(placed, panes, rows)...)
 	}
 	lines = append(lines, m.status())
 	return strings.Join(lines, "\n")
+}
+
+// sideLines is what the first feature with a side column draws in rows lines.
+func (m Model) sideLines(rows int) ([]string, bool) {
+	for _, f := range features {
+		if f.side == nil {
+			continue
+		}
+		if side, _, found := f.side(m, rows); found {
+			return side, true
+		}
+	}
+	return nil, false
 }
 
 // reader returns rows lines, width cells wide, with the word in the vertical middle.
@@ -126,6 +129,9 @@ func (m Model) status() string {
 			heading = h
 		}
 	}
+	if m.preset().QuietStatus {
+		return ""
+	}
 	line := statusLine(heading, m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
 	if m.opts.Color {
@@ -142,10 +148,12 @@ func wordRow(rows int) int {
 	return (rows-3)/2 + 1
 }
 
-// paneWidth is the width the reader gets: all of the screen, less the side column.
+// paneWidth is the width the reader gets.
 func (m Model) paneWidth() int {
-	if cols := m.slotCols(); cols > 0 {
-		return m.width - cols - 1
+	for _, p := range m.place(true) {
+		if p.Slot == layout.SlotReader {
+			return p.Rect.W
+		}
 	}
 	return m.width
 }

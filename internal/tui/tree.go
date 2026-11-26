@@ -68,17 +68,23 @@ func (m Model) slotCols() int {
 	return min(m.width/3, treeMaxCols)
 }
 
-// treeShown reports whether the tree is on screen and so has the keys. Search
+// treeShown reports whether the tree is on screen and has the keys: a tree a
+// preset shows leaves j and k to the reader until t asks for it. Search
 // results take its slot while they are open.
-func (m Model) treeShown() bool { return m.treeOpen && !m.search.open && m.slotCols() > 0 }
+func (m Model) treeShown() bool {
+	return m.treeOpen && m.treeFocus && !m.search.open && m.slotCols() > 0 && m.treeVisible()
+}
 
-// toggleTree opens or closes the pane. Opening selects the section being read.
+// toggleTree opens the pane and gives it the keys, or closes it. Opening
+// selects the section being read.
 func (m *Model) toggleTree() {
-	m.treeOpen = !m.treeOpen
 	m.endHold()
-	if m.treeOpen {
-		m.treeCur = -2 // force syncTree to select and center
+	if m.treeOpen && m.treeFocus {
+		m.treeOpen, m.treeFocus = false, false
+		return
 	}
+	m.treeOpen, m.treeFocus = true, true
+	m.treeCur = -2 // force syncTree to select and center
 }
 
 // syncTree keeps the list's highlight on the section being read. When the
@@ -135,7 +141,7 @@ func init() {
 			return m.tree.View(cols, rows, m.opts.Color), cols, true
 		},
 		sync: func(m Model) Model {
-			m.tree = m.tree.Resize(m.height - 1)
+			m.tree = m.tree.Resize(m.sideRows(0))
 			m.syncTree()
 			return m
 		},

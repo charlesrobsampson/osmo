@@ -25,6 +25,10 @@ type Preset struct {
 	// Tabbed puts the stats and keys panes in one slot, the stats slot, to
 	// be cycled; Shown.Keys is not used then.
 	Tabbed bool
+
+	// QuietStatus leaves the status row blank unless a message or a prompt
+	// has something to say. The row is kept, so the reader does not move.
+	QuietStatus bool
 }
 
 // DefaultPreset is the one a reader starts with.
@@ -33,7 +37,7 @@ const DefaultPreset = "quiet"
 // Presets lists the presets in the order Tab cycles them.
 func Presets() []Preset {
 	return []Preset{
-		{Name: "bare"},
+		{Name: "bare", QuietStatus: true},
 		{Name: DefaultPreset},
 		{Name: "guided", Shown: Shown{Keys: true}},
 		{Name: "dash", Shown: Shown{Stats: true}, Tabbed: true},

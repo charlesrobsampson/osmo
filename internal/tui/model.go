@@ -11,6 +11,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
@@ -101,9 +102,15 @@ type Model struct {
 	ext map[string]any // state of features that add no field here, see setExt
 
 	treeOpen  bool
+	treeFocus bool       // the tree has the keys; a tree a preset shows does not
 	tree      list       // the tree pane's list
 	treeItems []listItem // its items, from the document's headings or paragraphs
 	treeCur   int        // item last synced to, so a section change is noticed
+
+	presetAt int  // index in layout.Presets
+	stats    bool // the stats pane, or the slot holding the tabs, is shown
+	keysOpen bool // the keys row is shown
+	slotTab  int  // tab of the stats slot that is open
 
 	peek   peek // the context view, when open
 	search searchState
@@ -118,6 +125,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		d = &doc.Document{}
 	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock, marks: &markState{data: opts.Marks, saved: true}}
+	m.setPreset(layout.PresetIndex(layout.DefaultPreset))
 	m.treeItems = treeItems(d)
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2

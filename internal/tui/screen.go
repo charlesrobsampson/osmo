@@ -9,14 +9,73 @@ import (
 // barWidth is the cell a side column keeps for the bar between it and the reader.
 const barWidth = 1
 
-// screenTree is the layout of the screen above the status row: the reader,
-// with a side column of sideCols cells and its bar to the left when sideCols
-// is above zero.
-func screenTree(sideCols int) layout.Tree {
-	return layout.Tree{Root: layout.Node{Axis: layout.Row, Children: []layout.Node{
-		{Slot: layout.SlotTree, Size: layout.Size{Fixed: sideCols + barWidth}, Hidden: sideCols == 0},
-		{Slot: layout.SlotReader},
-	}}}
+const (
+	// statsMaxCols is the widest the stats column gets, bar included.
+	statsMaxCols = 28
+
+	// keysRows is the height of the keys row.
+	keysRows = 2
+
+	// keysMinRows is the fewest rows above the status row that leave room for
+	// the keys row.
+	keysMinRows = 8
+)
+
+// place lays the panes out on the rows above the status row. A pane that
+// does not fit the screen is left out, so a narrow screen gets the reader alone.
+func (m Model) place(paused bool) layout.Layout {
+	rows := m.height - 1
+	cols := m.sideCols()
+	shown := layout.Shown{
+		Tree:  cols > 0 && cols < m.width,
+		Stats: m.stats && m.width >= treeMinWidth,
+		Keys:  m.keysOpen && rows >= keysMinRows,
+	}
+	dims := layout.Dims{Tree: cols + barWidth, Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
+	placed, err := layout.Compute(m.preset().Tree(shown, paused, dims), m.width, rows)
+	if err != nil {
+		return layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
+	}
+	return placed
+}
+
+// sideCols is the width of the column a feature draws beside the reader, or
+// the whole screen's, or 0 for none. Asking for no rows costs no drawing.
+func (m Model) sideCols() int {
+	for _, f := range features {
+		if f.side == nil {
+			continue
+		}
+		if _, cols, found := f.side(m, 0); found {
+			return cols
+		}
+	}
+	return 0
+}
+
+// paused is whether the text is standing still, which is when a revealing
+// preset shows its panes.
+func (m Model) paused() bool { return !m.playing && !m.hold.Reading() }
+
+// treeVisible is whether the tree column is drawn right now: not while a
+// revealing preset is flowing.
+func (m Model) treeVisible() bool {
+	for _, p := range m.place(m.paused()) {
+		if p.Slot == layout.SlotTree {
+			return true
+		}
+	}
+	return false
+}
+
+// sideRows is the height of the tree column, for the lists that scroll in it.
+func (m Model) sideRows(spare int) int {
+	for _, p := range m.place(true) {
+		if p.Slot == layout.SlotTree {
+			return p.Rect.H - spare
+		}
+	}
+	return m.height - 1 - spare
 }
 
 // compose joins the panes into rows by their rectangles. A pane that is

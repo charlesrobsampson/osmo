@@ -210,7 +210,7 @@ func (m *Model) fillMarks() {
 			add(string(r)+"  "+m.snippet(s.data.Local[r]), markRow{pos: s.data.Local[r]})
 		}
 	}
-	s.list = newList(items).Resize(m.height - 2).Highlight(hi)
+	s.list = newList(items).Resize(m.sideRows(1)).Highlight(hi)
 }
 
 // marksKey handles a key while the list has the keyboard.
@@ -288,7 +288,7 @@ func init() {
 			return "", m.marks.note
 		},
 		sync: func(m Model) Model {
-			m.marks.list = m.marks.list.Resize(m.height - 2)
+			m.marks.list = m.marks.list.Resize(m.sideRows(1))
 			return m
 		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{

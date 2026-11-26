@@ -156,6 +156,36 @@ each paragraph when there are none. A `*` marks the section being read and `>`
 the selection, so it works without color. While it is open, j, k and the arrow
 keys move the selection, enter jumps the reader there, and t or esc closes it.
 
+## Presets and panes
+
+| Key | Does |
+|---|---|
+| tab | the next preset: bare, quiet, guided, dash, cockpit, pop, then bare again |
+| i | show or hide the stats pane |
+| ? | show or hide the keys pane |
+| T | the next tab of the slot that holds tabs (the right column of `dash`) |
+
+osmo starts on `quiet`. A preset says which panes are on screen:
+
+| Preset | Shows |
+|---|---|
+| bare | the reader alone; the status row stays blank unless a message or the search prompt needs it |
+| quiet | the reader and the status row |
+| guided | quiet and the keys row under the reader |
+| dash | quiet and a right column with the Stats and Keys tabs |
+| cockpit | the tree on the left, the stats on the right and the keys row under them |
+| pop | cockpit's panes, blank while the text flows and filled when you pause |
+
+In `pop` the space of the panes is kept while the text flows, so the word never
+moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
+what they changed. The side columns need 60 columns and the keys row 9 rows,
+or they are left out. The stats pane carries counts only: the word number,
+the percent, the speed, the time left and the section number. The keys pane
+lists the bindings of the keymap. Both are plain text.
+
+A tree that a preset shows leaves j and k to the reader; press `t` to give it
+the keys, and `t` again to close it.
+
 On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
 screen is plain text with the same layout, and the alternate screen is not
 used. The pivot letter is then marked only by the guide marks above and below it.
