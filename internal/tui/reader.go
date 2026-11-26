@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
 
@@ -41,16 +42,31 @@ func (m Model) Render() string {
 	}
 	// A hook that returns the screen's whole width has taken the screen: there
 	// is no reader beside it.
-	switch {
-	case !found:
-		lines = append(lines, m.reader(rows, m.width)...)
-	case cols >= m.width:
+	if found && cols >= m.width {
 		lines = append(lines, side...)
-	default:
-		body := m.reader(rows, m.paneWidth())
-		for i := range body {
-			lines = append(lines, side[i]+"|"+body[i])
+	} else {
+		sideCols := 0
+		if found {
+			sideCols = cols
 		}
+		placed, err := layout.Compute(screenTree(sideCols), m.width, rows)
+		if err != nil {
+			placed = layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
+		}
+		panes := map[layout.Slot][]string{}
+		for _, p := range placed {
+			switch p.Slot {
+			case layout.SlotReader:
+				panes[p.Slot] = m.reader(p.Rect.H, p.Rect.W)
+			case layout.SlotTree:
+				bars := make([]string, len(side))
+				for i, l := range side {
+					bars[i] = l + "|"
+				}
+				panes[p.Slot] = bars
+			}
+		}
+		lines = append(lines, compose(placed, panes, rows)...)
 	}
 	lines = append(lines, m.status())
 	return strings.Join(lines, "\n")
