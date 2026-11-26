@@ -72,10 +72,15 @@ func (m *Model) openMark(path string, pos int) tea.Cmd {
 		m.marks.note = "cannot open " + filepath.Base(path)
 		return nil
 	}
+	cmd, err := m.opts.OpenDoc(path, pos)
+	if err != nil {
+		m.marks.note = "cannot open " + filepath.Base(path)
+		return nil
+	}
 	m.stop()
 	m.endHold()
 	m.save()
-	return m.opts.OpenDoc(path, pos)
+	return cmd
 }
 
 // setMark names the reader's position with r.

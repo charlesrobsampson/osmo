@@ -18,6 +18,7 @@ type markStore struct {
 	globals map[rune]state.Global
 	opened  []state.Global
 	failing bool
+	openErr error
 }
 
 func (s *markStore) options(path string) Options {
@@ -38,9 +39,12 @@ func (s *markStore) options(path string) Options {
 			s.globals[r] = state.Global{Path: path, Pos: pos}
 			return nil
 		},
-		OpenDoc: func(p string, pos int) tea.Cmd {
+		OpenDoc: func(p string, pos int) (tea.Cmd, error) {
+			if s.openErr != nil {
+				return nil, s.openErr
+			}
 			s.opened = append(s.opened, state.Global{Path: p, Pos: pos})
-			return nil
+			return nil, nil
 		},
 	}
 }
@@ -229,6 +233,15 @@ func TestCapitalMarkWithoutHostSaysSo(t *testing.T) {
 	m, _ := newMarks(t, opts)
 	if out := typed(t, m, ",A").Render(); !strings.Contains(out, "cannot open a.md") {
 		t.Errorf("no message:\n%s", out)
+	}
+}
+
+func TestCapitalMarkToAMissingDocumentStays(t *testing.T) {
+	s := &markStore{globals: map[rune]state.Global{'A': {Path: "/docs/a.md", Pos: 3}}, openErr: errors.New("gone")}
+	m, e := newMarks(t, s.options("/docs/b.md"))
+	m = typed(t, m, "G,A")
+	if e.Pos() != 10 || !strings.Contains(m.Render(), "cannot open a.md") {
+		t.Errorf("at %d:\n%s", e.Pos(), m.Render())
 	}
 }
 

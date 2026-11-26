@@ -78,12 +78,13 @@ func (t *Trail) Forward() (pos int, ok bool) {
 	return t.Entries[t.Cur], true
 }
 
-// clamp drops positions outside a document of the given number of words.
+// clamp drops positions outside a document of the given number of words. The
+// count itself stays: it is the end, where a reader that finished stands.
 func (t *Trail) clamp(words int) {
 	kept := t.Entries[:0:0]
 	cur := t.Cur
 	for i, p := range t.Entries {
-		if p >= 0 && p < words {
+		if p >= 0 && p <= words {
 			kept = append(kept, p)
 		} else if i < t.Cur {
 			cur--

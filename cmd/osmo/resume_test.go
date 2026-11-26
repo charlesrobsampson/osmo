@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -105,5 +106,37 @@ func TestCapitalMarkOpensTheOtherDocumentAtItsPlace(t *testing.T) {
 	}
 	if g := s.Globals()['A']; g.Pos != 4 {
 		t.Errorf("global mark %+v", g)
+	}
+}
+
+func TestCapitalMarkToADeletedDocumentStaysPut(t *testing.T) {
+	f, _ := resumeEnv(t)
+	a := write(t, "a.txt", "alpha beta gamma\n")
+	b := write(t, "b.txt", "one two three\n")
+	var shown string
+	f.env.start = func(m tea.Model, _ io.Reader) error {
+		f.runs++
+		if f.runs == 1 {
+			for _, r := range "GmAq" {
+				m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+			}
+			return nil
+		}
+		if err := os.Remove(a); err != nil {
+			return err
+		}
+		for _, r := range ",A" {
+			m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		shown = viewOf(t, m)
+		return nil
+	}
+	var out, errb bytes.Buffer
+	runWith([]string{a}, &out, &errb, f.env)
+	if code := runWith([]string{b}, &out, &errb, f.env); code != 0 {
+		t.Fatalf("code %d: %s", code, errb.String())
+	}
+	if f.runs != 2 || !strings.Contains(shown, "cannot open a.txt") {
+		t.Errorf("runs %d; want the reader kept on b.txt with a message:\n%s", f.runs, shown)
 	}
 }

@@ -148,6 +148,7 @@ func TestLoadMarksDropsOutOfRange(t *testing.T) {
 	m.Trail.Push(1)
 	m.Trail.Push(60)
 	m.Trail.Push(3)
+	m.Trail.Push(10) // the end of a ten-word document
 	if err := s.SaveMarks(p, m); err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +156,7 @@ func TestLoadMarksDropsOutOfRange(t *testing.T) {
 	if _, ok := got.Local['b']; ok || got.Local['a'] != 2 {
 		t.Errorf("marks %v", got.Local)
 	}
-	if !slices.Equal(got.Trail.Entries, []int{1, 3}) || got.Trail.Cur != 2 {
+	if !slices.Equal(got.Trail.Entries, []int{1, 3, 10}) || got.Trail.Cur != 3 {
 		t.Errorf("trail %+v", got.Trail)
 	}
 }
@@ -224,7 +225,7 @@ func TestPropTrailClampAfterShrink(t *testing.T) {
 			rt.Fatalf("cur %d of %d", tr.Cur, len(tr.Entries))
 		}
 		for _, p := range tr.Entries {
-			if p < 0 || p >= words {
+			if p < 0 || p > words {
 				rt.Fatalf("entry %d outside %d words", p, words)
 			}
 		}

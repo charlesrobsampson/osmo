@@ -144,9 +144,14 @@ func readOnce(src source, at int, env environment) (*state.Global, error) {
 		topts.SaveMarks = func(m state.Marks) error { return env.store.SaveMarks(path, m) }
 		topts.Globals = env.store.Globals
 		topts.SetGlobal = func(r rune, pos int) error { return env.store.SetGlobal(r, path, pos) }
-		topts.OpenDoc = func(p string, pos int) tea.Cmd {
+		topts.OpenDoc = func(p string, pos int) (tea.Cmd, error) {
+			// Checked before the reader quits, so a document that is gone
+			// leaves the session where it is.
+			if _, err := loadDocument(p); err != nil {
+				return nil, err
+			}
 			switchTo = &state.Global{Path: p, Pos: pos}
-			return tea.Quit
+			return tea.Quit, nil
 		}
 	}
 	var input io.Reader

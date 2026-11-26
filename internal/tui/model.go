@@ -53,8 +53,9 @@ type Options struct {
 
 	// OpenDoc is asked to continue reading the document at path from pos, for
 	// a capital mark in another document. The model has already saved its own
-	// state. nil means the host cannot, and the reader says so.
-	OpenDoc func(path string, pos int) tea.Cmd
+	// state. An error, such as a document that is gone, leaves the reader where
+	// it is and is shown as a message. nil means the host cannot open anything.
+	OpenDoc func(path string, pos int) (tea.Cmd, error)
 
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
