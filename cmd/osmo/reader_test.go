@@ -180,3 +180,42 @@ func TestPlainTerminalIsPlain(t *testing.T) {
 		t.Errorf("escape codes on a dumb terminal: %q", v)
 	}
 }
+
+func TestLongFlagChoosesHowALongTokenIsShown(t *testing.T) {
+	// The token is a fixture string for a path: long by its three separators.
+	text := "cmd/jybe/queue_test.go and more\n"
+	tests := []struct {
+		flag string
+		want string
+		not  string
+	}{
+		{"", "[cmd/]jybe/queue_test.go", ""},
+		{"ticker", "[cmd/]jybe/queue_test.go", ""},
+		{"split", "cmd/", "jybe"},
+		{"whole", "cmd/jybe/queue_test.go", "["},
+	}
+	for _, tt := range tests {
+		t.Run("long "+tt.flag, func(t *testing.T) {
+			args := []string{write(t, "a.txt", text)}
+			if tt.flag != "" {
+				args = append([]string{"--long", tt.flag}, args...)
+			}
+			f := newFakeEnv(nil, true)
+			var out, errb bytes.Buffer
+			if code := runWith(args, &out, &errb, f.env); code != 0 {
+				t.Fatalf("code %d, stderr %q", code, errb.String())
+			}
+			v := viewOf(t, f.started)
+			if !strings.Contains(v, tt.want) || (tt.not != "" && strings.Contains(v, tt.not)) {
+				t.Errorf("view wants %q and not %q:\n%s", tt.want, tt.not, v)
+			}
+		})
+	}
+}
+
+func TestLongFlagRejectedValueIsAUsageError(t *testing.T) {
+	var out, errb bytes.Buffer
+	if code := runWith([]string{"--long", "cut", "x.txt"}, &out, &errb, newFakeEnv(nil, true).env); code != 2 {
+		t.Errorf("code %d, want 2; stderr %q", code, errb.String())
+	}
+}

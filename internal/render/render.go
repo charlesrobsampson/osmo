@@ -15,10 +15,7 @@ var cond = func() *runewidth.Condition {
 	return c
 }()
 
-const (
-	ellipsis = "…"
-	guide    = "|"
-)
+const ellipsis = "…"
 
 // Style holds SGR parameters (for example "1;31") for the parts of a line. An empty
 // field adds no escape codes, so the zero Style gives plain text with the same

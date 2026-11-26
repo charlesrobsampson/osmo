@@ -12,7 +12,7 @@ import (
 
 func screenLines(m Model) []string { return strings.Split(m.Render(), "\n") }
 
-func TestModeKeyCyclesPivotTickerScroll(t *testing.T) {
+func TestModeKeyCyclesPivotTickerScrollPage(t *testing.T) {
 	m, _, _ := newTest(t, peekText)
 	m = seek(t, m, "brown")
 	pivot := m.Render()
@@ -26,8 +26,12 @@ func TestModeKeyCyclesPivotTickerScroll(t *testing.T) {
 		t.Errorf("ticker row = %q", got)
 	}
 	m, _ = send(t, m, press('r'))
-	if got := m.Render(); !strings.Contains(screenLines(m)[wordRow(8)], "[brown]") || strings.Contains(got, "quick brown") {
-		t.Errorf("scroll mode is not the word with its neighbours a row each:\n%s", got)
+	if got := m.Render(); !strings.Contains(screenLines(m)[wordRow(8)], "— brown —") || strings.Contains(got, "quick brown") {
+		t.Errorf("scroll mode is not the word between dashes with its neighbours a row each:\n%s", got)
+	}
+	m, _ = send(t, m, press('r'))
+	if got := m.Render(); !strings.Contains(screenLines(m)[wordRow(8)], "quick[brown]fox.") {
+		t.Errorf("page mode is not the wrapped text with the word marked:\n%s", got)
 	}
 	m, _ = send(t, m, press('r'))
 	if got := m.Render(); got != pivot {
@@ -39,12 +43,12 @@ func TestModesKeepThePlaceAndThePivotColumn(t *testing.T) {
 	m, e, _ := newTest(t, peekText)
 	m = seek(t, m, "brown")
 	pos := e.Pos()
-	for i := 0; i < 4; i++ {
+	for i := 0; i <= int(modes); i++ {
 		if got := e.Pos(); got != pos {
 			t.Fatalf("after %d presses the position is %d, want %d", i, got, pos)
 		}
 		row, col := wordCell(t, m.Render(), "brown")
-		if row != wordRow(8) || col != render.PivotColumn(40) {
+		if row != wordRow(8) || (m.mode != modePage && col != render.PivotColumn(40)) {
 			t.Errorf("mode %d: word at row %d col %d", m.mode, row, col)
 		}
 		m, _ = send(t, m, press('r'))
@@ -58,8 +62,9 @@ func TestModesKeepThePlaceWhilePlaying(t *testing.T) {
 		t.Fatal("not playing")
 	}
 	pos := e.Pos()
-	m, _ = send(t, m, press('r'))
-	m, _ = send(t, m, press('r'))
+	for range int(modes) {
+		m, _ = send(t, m, press('r'))
+	}
 	if e.Pos() != pos || !m.playing {
 		t.Errorf("position %d playing %v, want %d and playing", e.Pos(), m.playing, pos)
 	}
@@ -88,14 +93,14 @@ func TestScrollAtTheEdgesOfTheDocument(t *testing.T) {
 			t.Errorf("text above the first word: %q", l)
 		}
 	}
-	for i, want := range []string{"[#]", "Alpha", "The", "quick"} {
+	for i, want := range []string{"— # —", "Alpha", "The", "quick"} {
 		if !strings.Contains(lines[at+i], want) {
 			t.Errorf("row %d of the start of the document is %q, want %q", i, lines[at+i], want)
 		}
 	}
 	e.Seek(m.doc.WordCount() - 1)
 	lines = screenLines(m)
-	if !strings.Contains(lines[at], "[soon.]") || !strings.Contains(lines[at-1], "ends") {
+	if !strings.Contains(lines[at], "— soon. —") || !strings.Contains(lines[at-1], "ends") {
 		t.Errorf("end of document:\n%s", m.Render())
 	}
 	for _, l := range lines[at+1 : len(lines)-1] {
@@ -112,7 +117,7 @@ func TestScrollRunsOnAcrossParagraphs(t *testing.T) {
 	m, _ = send(t, m, press('r'))
 	lines := screenLines(m)
 	at := wordRow(8)
-	if !strings.Contains(lines[at], "[Second]") {
+	if !strings.Contains(lines[at], "— Second —") {
 		t.Fatalf("current word:\n%s", m.Render())
 	}
 	if !strings.Contains(lines[at-1], "slept.") || !strings.Contains(lines[at+1], "paragraph") {
@@ -127,8 +132,68 @@ func TestScrollFollowsThePosition(t *testing.T) {
 	m, _ = send(t, m, press('r'))
 	before := m.Render()
 	e.Seek(e.Pos() + 1)
-	if after := m.Render(); after == before || !strings.Contains(after, "[brown]") {
+	if after := m.Render(); after == before || !strings.Contains(after, "— brown —") {
 		t.Errorf("the words did not scroll by one:\n%s\n--- was\n%s", after, before)
+	}
+}
+
+func TestPageAtTheEdgesOfTheDocument(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	for range 3 {
+		m, _ = send(t, m, press('r'))
+	}
+	at := wordRow(8)
+	lines := screenLines(m)
+	for _, l := range lines[:at] {
+		if strings.TrimSpace(l) != "" {
+			t.Errorf("text above the first line: %q", l)
+		}
+	}
+	if !strings.Contains(lines[at], "[#]Alpha") || !strings.Contains(lines[at+2], "The quick brown fox.") {
+		t.Errorf("start of document:\n%s", m.Render())
+	}
+	e.Seek(m.doc.WordCount() - 1)
+	lines = screenLines(m)
+	if !strings.Contains(lines[at], "ends[soon.]") {
+		t.Errorf("end of document:\n%s", m.Render())
+	}
+	for _, l := range lines[at+1 : len(lines)-1] {
+		if strings.TrimSpace(l) != "" {
+			t.Errorf("text below the last line: %q", l)
+		}
+	}
+}
+
+func TestPageShowsLinesOfNeighbouringParagraphs(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m = seek(t, m, "Second")
+	for range 3 {
+		m, _ = send(t, m, press('r'))
+	}
+	lines := screenLines(m)
+	at := wordRow(8)
+	if !strings.Contains(lines[at], "[Second]paragraph here.") {
+		t.Fatalf("current line:\n%s", m.Render())
+	}
+	if !strings.Contains(lines[at-2], "Then it slept.") || strings.TrimSpace(lines[at-1]) != "" {
+		t.Errorf("paragraph before:\n%s", m.Render())
+	}
+}
+
+func TestTickerKeepsPivotModesGuide(t *testing.T) {
+	for _, color := range []bool{false, true} {
+		m, _, _ := newTest(t, peekText)
+		m.opts.Color = color
+		m = seek(t, m, "brown")
+		m, _ = send(t, m, press('r'))
+		lines := screenLines(m)
+		at := wordRow(8)
+		if got, want := strings.TrimRight(lines[at-1], " "), strings.TrimRight(guideRow(m), " "); got != want {
+			t.Errorf("color=%v guide row %q, want %q", color, got, want)
+		}
+		if strings.Contains(lines[at+1], "|") {
+			t.Errorf("color=%v: guide below the ticker: %q", color, lines[at+1])
+		}
 	}
 }
 
@@ -136,7 +201,7 @@ func TestModesInColor(t *testing.T) {
 	m, _, _ := newTest(t, peekText)
 	m.opts.Color = true
 	m = seek(t, m, "brown")
-	for _, name := range []string{"ticker", "scroll"} {
+	for _, name := range []string{"ticker", "scroll", "page"} {
 		m, _ = send(t, m, press('r'))
 		got := m.Render()
 		if !strings.Contains(got, "\x1b[1;31m") || strings.Contains(got, "[brown]") {
@@ -169,7 +234,7 @@ func TestModesFitAnySize(t *testing.T) {
 		m2, _, _ := newTest(t, text)
 		for _, color := range []bool{false, true} {
 			m2.opts.Color = color
-			for i := 0; i < 3; i++ {
+			for i := 0; i < int(modes); i++ {
 				for _, size := range sizes {
 					next, _ := send(t, m2, tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 					lines := screenLines(next)
@@ -195,7 +260,7 @@ func TestModesGolden(t *testing.T) {
 			m, _, _ := newTest(t, peekText)
 			m.opts.Color = color
 			m = seek(t, m, word)
-			for _, mode := range []string{"pivot", "ticker", "scroll"} {
+			for _, mode := range []string{"pivot", "ticker", "scroll", "page"} {
 				fmt.Fprintf(&b, "%s at %q color=%v\n", mode, word, color)
 				for _, l := range screenLines(m) {
 					fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
@@ -205,4 +270,9 @@ func TestModesGolden(t *testing.T) {
 		}
 	}
 	golden(t, "testdata/modes.golden", b.String())
+}
+
+func guideRow(m Model) string {
+	top, _, _ := render.PivotLines("", 40, m.style())
+	return top
 }

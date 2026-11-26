@@ -1,0 +1,192 @@
+path part 0 @40 plain
+|                  [path/]to/file.txt    |
+path part 0 @40 color
+|                   ESC[1mpESC[0mESC[7maESC[0mESC[1mth/ESC[0mESC[2mto/file.txtESC[0m     |
+path part 0 @21 plain
+|        [path/]to/fi…|
+path part 0 @21 color
+|         ESC[1mpESC[0mESC[7maESC[0mESC[1mth/ESC[0mESC[2mto/fil…ESC[0m|
+path part 0 @12 plain
+|    [path/]…|
+path part 0 @12 color
+|     ESC[1mpESC[0mESC[7maESC[0mESC[1mth/ESC[0mESC[2mt…ESC[0m|
+path part 1 @40 plain
+|             path/[to/]file.txt         |
+path part 1 @40 color
+|              ESC[2mpath/ESC[0mESC[1mtESC[0mESC[7moESC[0mESC[1m/ESC[0mESC[2mfile.txtESC[0m          |
+path part 1 @21 plain
+|   path/[to/]file.txt|
+path part 1 @21 color
+|    ESC[2mpath/ESC[0mESC[1mtESC[0mESC[7moESC[0mESC[1m/ESC[0mESC[2mfile.txtESC[0m |
+path part 1 @12 plain
+|…th/[to/]fi…|
+path part 1 @12 color
+|ESC[2mpath/ESC[0mESC[1mtESC[0mESC[7moESC[0mESC[1m/ESC[0mESC[2mfil…ESC[0m|
+path part 2 @40 plain
+|          path/to/[file.]txt            |
+path part 2 @40 color
+|           ESC[2mpath/to/ESC[0mESC[1mfESC[0mESC[7miESC[0mESC[1mle.ESC[0mESC[2mtxtESC[0m             |
+path part 2 @21 plain
+|path/to/[file.]txt   |
+path part 2 @21 color
+| ESC[2mpath/to/ESC[0mESC[1mfESC[0mESC[7miESC[0mESC[1mle.ESC[0mESC[2mtxtESC[0m    |
+path part 2 @12 plain
+|…to/[file.]…|
+path part 2 @12 color
+|ESC[2m…/to/ESC[0mESC[1mfESC[0mESC[7miESC[0mESC[1mle.ESC[0mESC[2mt…ESC[0m|
+path part 3 @40 plain
+|     path/to/file.[txt]                 |
+path part 3 @40 color
+|      ESC[2mpath/to/file.ESC[0mESC[1mtESC[0mESC[7mxESC[0mESC[1mtESC[0m                  |
+path part 3 @21 plain
+|…o/file.[txt]        |
+path part 3 @21 color
+|ESC[2m…to/file.ESC[0mESC[1mtESC[0mESC[7mxESC[0mESC[1mtESC[0m         |
+path part 3 @12 plain
+|…le.[txt]   |
+path part 3 @12 color
+|ESC[2m…ile.ESC[0mESC[1mtESC[0mESC[7mxESC[0mESC[1mtESC[0m    |
+url part 0 @40 plain
+|                  [https://]example.com…|
+url part 0 @40 color
+|                   ESC[1mhESC[0mESC[7mtESC[0mESC[1mtps://ESC[0mESC[2mexample.com/…ESC[0m|
+url part 0 @21 plain
+|        [https://]ex…|
+url part 0 @21 color
+|         ESC[1mhESC[0mESC[7mtESC[0mESC[1mtps://ESC[0mESC[2mexa…ESC[0m|
+url part 0 @12 plain
+|    [https:…|
+url part 0 @12 color
+|     ESC[1mhESC[0mESC[7mtESC[0mESC[1mtps:…ESC[0m|
+url part 1 @40 plain
+|         https://[example.]com/a/b      |
+url part 1 @40 color
+|          ESC[2mhttps://ESC[0mESC[1mexESC[0mESC[7maESC[0mESC[1mmple.ESC[0mESC[2mcom/a/bESC[0m       |
+url part 1 @21 plain
+|…tps://[example.]com…|
+url part 1 @21 color
+|ESC[2mhttps://ESC[0mESC[1mexESC[0mESC[7maESC[0mESC[1mmple.ESC[0mESC[2mcom/…ESC[0m|
+url part 1 @12 plain
+|…//[example.|
+url part 1 @12 color
+|ESC[2m…://ESC[0mESC[1mexESC[0mESC[7maESC[0mESC[1mmple.ESC[0m|
+url part 2 @40 plain
+|  https://example.[com/]a/b             |
+url part 2 @40 color
+|   ESC[2mhttps://example.ESC[0mESC[1mcESC[0mESC[7moESC[0mESC[1mm/ESC[0mESC[2ma/bESC[0m              |
+url part 2 @21 plain
+|…xample.[com/]a/b    |
+url part 2 @21 color
+|ESC[2m…example.ESC[0mESC[1mcESC[0mESC[7moESC[0mESC[1mm/ESC[0mESC[2ma/bESC[0m     |
+url part 2 @12 plain
+|…le.[com/]a…|
+url part 2 @12 color
+|ESC[2m…ple.ESC[0mESC[1mcESC[0mESC[7moESC[0mESC[1mm/ESC[0mESC[2ma/bESC[0m|
+url part 3 @40 plain
+|…tps://example.com/[a/]b                |
+url part 3 @40 color
+|ESC[2mhttps://example.com/ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mbESC[0m                 |
+url part 3 @21 plain
+|…ple.com/[a/]b       |
+url part 3 @21 color
+|ESC[2m…mple.com/ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mbESC[0m        |
+url part 3 @12 plain
+|…com/[a/]b  |
+url part 3 @12 color
+|ESC[2m….com/ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mbESC[0m   |
+url part 4 @40 plain
+|…s://example.com/a/[b]                  |
+url part 4 @40 color
+|ESC[2m…ps://example.com/a/ESC[0mESC[7mbESC[0m                   |
+url part 4 @21 plain
+|…e.com/a/[b]         |
+url part 4 @21 color
+|ESC[2m…le.com/a/ESC[0mESC[7mbESC[0m          |
+url part 4 @12 plain
+|…m/a/[b]    |
+url part 4 @12 color
+|ESC[2m…om/a/ESC[0mESC[7mbESC[0m     |
+one part part 0 @40 plain
+|               [internationalization]   |
+one part part 0 @40 color
+|                ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationalizationESC[0m    |
+one part part 0 @21 plain
+|     [internationali…|
+one part part 0 @21 color
+|      ESC[1minteESC[0mESC[7mrESC[0mESC[1mnationali…ESC[0m|
+one part part 0 @12 plain
+| [internati…|
+one part part 0 @12 color
+|  ESC[1minteESC[0mESC[7mrESC[0mESC[1mnati…ESC[0m|
+wide part 0 @40 plain
+|                 [日本語の]世界です     |
+wide part 0 @40 color
+|                  ESC[1m日ESC[0mESC[7m本ESC[0mESC[1m語のESC[0mESC[2m世界ですESC[0m      |
+wide part 0 @21 plain
+|       [日本語の]世… |
+wide part 0 @21 color
+|        ESC[1m日ESC[0mESC[7m本ESC[0mESC[1m語のESC[0mESC[2m世界…ESC[0m|
+wide part 0 @12 plain
+|   [日本語の|
+wide part 0 @12 color
+|    ESC[1m日ESC[0mESC[7m本ESC[0mESC[1m語のESC[0m|
+wide part 1 @40 plain
+|         日本語の[世界です]             |
+wide part 1 @40 color
+|          ESC[2m日本語のESC[0mESC[1m世ESC[0mESC[7m界ESC[0mESC[1mですESC[0m              |
+wide part 1 @21 plain
+|…本語の[世界です]    |
+wide part 1 @21 color
+|ESC[2m日本語のESC[0mESC[1m世ESC[0mESC[7m界ESC[0mESC[1mですESC[0m     |
+wide part 1 @12 plain
+|…の[世界です|
+wide part 1 @12 color
+| ESC[2m…のESC[0mESC[1m世ESC[0mESC[7m界ESC[0mESC[1mですESC[0m|
+punctuation around part 0 @40 plain
+|                  [(a/]b/c).            |
+punctuation around part 0 @40 color
+|                   ESC[1m(ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mb/c).ESC[0m             |
+punctuation around part 0 @21 plain
+|        [(a/]b/c).   |
+punctuation around part 0 @21 color
+|         ESC[1m(ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mb/c).ESC[0m    |
+punctuation around part 0 @12 plain
+|    [(a/]b/…|
+punctuation around part 0 @12 color
+|     ESC[1m(ESC[0mESC[7maESC[0mESC[1m/ESC[0mESC[2mb/c…ESC[0m|
+punctuation around part 1 @40 plain
+|                (a/[b/]c).              |
+punctuation around part 1 @40 color
+|                 ESC[2m(a/ESC[0mESC[7mbESC[0mESC[1m/ESC[0mESC[2mc).ESC[0m               |
+punctuation around part 1 @21 plain
+|      (a/[b/]c).     |
+punctuation around part 1 @21 color
+|       ESC[2m(a/ESC[0mESC[7mbESC[0mESC[1m/ESC[0mESC[2mc).ESC[0m      |
+punctuation around part 1 @12 plain
+|  (a/[b/]c).|
+punctuation around part 1 @12 color
+|   ESC[2m(a/ESC[0mESC[7mbESC[0mESC[1m/ESC[0mESC[2mc).ESC[0m |
+punctuation around part 2 @40 plain
+|              (a/b/[c).]                |
+punctuation around part 2 @40 color
+|               ESC[2m(a/b/ESC[0mESC[7mcESC[0mESC[1m).ESC[0m                 |
+punctuation around part 2 @21 plain
+|    (a/b/[c).]       |
+punctuation around part 2 @21 color
+|     ESC[2m(a/b/ESC[0mESC[7mcESC[0mESC[1m).ESC[0m        |
+punctuation around part 2 @12 plain
+|(a/b/[c).]  |
+punctuation around part 2 @12 color
+| ESC[2m(a/b/ESC[0mESC[7mcESC[0mESC[1m).ESC[0m   |
+empty part 0 @40 plain
+|                                        |
+empty part 0 @40 color
+|                                        |
+empty part 0 @21 plain
+|                     |
+empty part 0 @21 color
+|                     |
+empty part 0 @12 plain
+|            |
+empty part 0 @12 color
+|            |

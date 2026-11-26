@@ -17,20 +17,25 @@ func Ticker(before []string, cur string, after []string, width int, s Style) str
 	if pv == "" || cond.StringWidth(pv) > width-col {
 		return Pivot(cur, width, s)
 	}
-	plain := s == Style{}
-
 	lead, trail := strings.Join(before, " "), strings.Join(after, " ")
 	switch {
-	case plain:
+	case s == Style{}:
 		lead += "["
 		trail = "]" + trail
 	case lead != "":
 		lead += " "
 	}
-	if !plain && trail != "" {
+	if s != (Style{}) && trail != "" {
 		trail = " " + trail
 	}
+	return tickerLine(lead, head, pv, tail, trail, width, s)
+}
 
+// tickerLine lays out the text before and after a pivot character: lead and head
+// to its left, tail and trail to its right. Context that does not fit is cut with
+// an ellipsis; the pivot stays on PivotColumn(width).
+func tickerLine(lead, head, pv, tail, trail string, width int, s Style) string {
+	col := PivotColumn(width)
 	head = clipStart(head, col)
 	lead = clipStart(lead, col-cond.StringWidth(head))
 	rest := width - col - cond.StringWidth(pv)

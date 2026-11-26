@@ -21,10 +21,11 @@ const version = "0.0.0"
 
 // options holds the parsed command line.
 type options struct {
-	path    string // document to read; empty means none given
-	resume  bool   // -c: continue the last document
-	follow  bool   // --follow: keep reading as the input grows
-	version bool   // --version: print the version and exit
+	path    string   // document to read; empty means none given
+	resume  bool     // -c: continue the last document
+	follow  bool     // --follow: keep reading as the input grows
+	version bool     // --version: print the version and exit
+	long    tui.Long // --long: how a long token is shown
 }
 
 func main() {
@@ -77,7 +78,7 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		}
 		src = source{kind: fromFile, path: path}
 	}
-	if err := openReader(src, env); err != nil {
+	if err := openReader(src, opts.long, env); err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1
 	}
@@ -86,13 +87,13 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 
 // openReader loads the document and runs the reader on it, paused at the
 // first word, or at the saved place for a file.
-func openReader(src source, env environment) error {
+func openReader(src source, long tui.Long, env environment) error {
 	if !env.isTerminal() {
 		return errors.New("the reader needs a terminal on standard output")
 	}
 	at := -1
 	for {
-		next, err := readOnce(src, at, env)
+		next, err := readOnce(src, at, long, env)
 		if err != nil || next == nil {
 			return err
 		}
@@ -103,7 +104,7 @@ func openReader(src source, env environment) error {
 // readOnce runs the reader on one document until it quits. at, when not
 // negative, is where to start instead of the saved place. It returns the
 // document to continue with when a capital mark asked for another one.
-func readOnce(src source, at int, env environment) (*state.Global, error) {
+func readOnce(src source, at int, long tui.Long, env environment) (*state.Global, error) {
 	var d *doc.Document
 	var err error
 	path := src.path
@@ -120,7 +121,7 @@ func readOnce(src source, at int, env environment) (*state.Global, error) {
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
 	var save func(pos, wpm int) error
-	topts := tui.Options{Title: filepath.Base(path)}
+	topts := tui.Options{Long: long, Title: filepath.Base(path)}
 	if src.kind == fromStdin {
 		topts.Title = "stdin"
 	}
@@ -190,6 +191,10 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&opts.resume, "c", false, "")
 	fs.BoolVar(&opts.follow, "follow", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
+	fs.Func("long", "", func(s string) (err error) {
+		opts.long, err = tui.ParseLong(s)
+		return err
+	})
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -223,6 +228,7 @@ func usage(w io.Writer) {
 flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
   --version    print the version and exit
   --help       show this help
 `)

@@ -1,0 +1,164 @@
+whole @40 color=false
+-- start
+
+
+                    |                   
+               /usr/local/share/doc/osm…
+                    |                   
+
+
+
+60 wpm · 33% · 0:05 left
+-- window right 1
+
+
+                    |                   
+    /usr/local/share/doc/osmo/readme.txt
+                    |                   
+
+
+
+60 wpm · 33% · 0:05 left
+-- window right 2
+
+
+                    |                   
+    /usr/local/share/doc/osmo/readme.txt
+                    |                   
+
+
+
+60 wpm · 33% · 0:05 left
+-- window right 3
+
+
+                    |                   
+    /usr/local/share/doc/osmo/readme.txt
+                    |                   
+
+
+
+60 wpm · 33% · 0:05 left
+whole @40 color=true
+-- start
+
+
+                    ESC[2m|ESC[0m                   
+               /usr/ESC[1;31mlESC[0mocal/share/doc/osm…
+                    ESC[2m|ESC[0m                   
+
+
+
+ESC[2m60 wpm · 33% · 0:05 leftESC[m
+-- window right 1
+
+
+                    ESC[2m|ESC[0m                   
+    /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
+                    ESC[2m|ESC[0m                   
+
+
+
+ESC[2m60 wpm · 33% · 0:05 leftESC[m
+-- window right 2
+
+
+                    ESC[2m|ESC[0m                   
+    /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
+                    ESC[2m|ESC[0m                   
+
+
+
+ESC[2m60 wpm · 33% · 0:05 leftESC[m
+-- window right 3
+
+
+                    ESC[2m|ESC[0m                   
+    /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
+                    ESC[2m|ESC[0m                   
+
+
+
+ESC[2m60 wpm · 33% · 0:05 leftESC[m
+whole @21 color=false
+-- start
+
+
+          |          
+     /usr/local/shar…
+          |          
+
+
+
+60 wpm · 33%
+-- window right 1
+
+
+          |          
+…ocal/share/doc/osmo…
+          |          
+
+
+
+60 wpm · 33%
+-- window right 2
+
+
+          |          
+…/doc/osmo/readme.txt
+          |          
+
+
+
+60 wpm · 33%
+-- window right 3
+
+
+          |          
+…/doc/osmo/readme.txt
+          |          
+
+
+
+60 wpm · 33%
+whole @21 color=true
+-- start
+
+
+          ESC[2m|ESC[0m          
+     /usr/ESC[1;31mlESC[0mocal/shar…
+          ESC[2m|ESC[0m          
+
+
+
+ESC[2m60 wpm · 33%ESC[m
+-- window right 1
+
+
+          ESC[2m|ESC[0m          
+ESC[2m…ESC[0mocal/share/doc/osmoESC[2m…ESC[0m
+          ESC[2m|ESC[0m          
+
+
+
+ESC[2m60 wpm · 33%ESC[m
+-- window right 2
+
+
+          ESC[2m|ESC[0m          
+ESC[2m…ESC[0m/doc/osmo/readme.txt
+          ESC[2m|ESC[0m          
+
+
+
+ESC[2m60 wpm · 33%ESC[m
+-- window right 3
+
+
+          ESC[2m|ESC[0m          
+ESC[2m…ESC[0m/doc/osmo/readme.txt
+          ESC[2m|ESC[0m          
+
+
+
+ESC[2m60 wpm · 33%ESC[m

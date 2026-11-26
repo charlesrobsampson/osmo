@@ -11,7 +11,7 @@ pivot at "Alpha" color=false
 ticker at "Alpha" color=false
 ||
 ||
-||
+|                    |                   |
 |                 #[Alpha]The quick brown|
 ||
 ||
@@ -22,10 +22,20 @@ scroll at "Alpha" color=false
 |                                        |
 |                                        |
 |                    #                   |
-|                  [Alpha]               |
+|                 — Alpha —              |
 |                   The                  |
 |                   quick                |
 |                   brown                |
+|                                        |
+|60 wpm · 3% · 0:44 left|
+page at "Alpha" color=false
+|                                        |
+|                                        |
+|                                        |
+| #[Alpha]                               |
+|                                        |
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
 |                                        |
 |60 wpm · 3% · 0:44 left|
 pivot at "brown" color=false
@@ -41,7 +51,7 @@ pivot at "brown" color=false
 ticker at "brown" color=false
 ||
 ||
-||
+|                    |                   |
 |   Alpha The quick[brown]fox. Jumped ov…|
 ||
 ||
@@ -52,11 +62,21 @@ scroll at "brown" color=false
 |                   Alpha                |
 |                   The                  |
 |                   quick                |
-|                  [brown]               |
+|                 — brown —              |
 |                   fox.                 |
 |                  Jumped                |
 |                   over                 |
 |                                        |
+|60 wpm · 13% · 0:39 left|
+page at "brown" color=false
+|                                        |
+| # Alpha                                |
+|                                        |
+| The quick[brown]fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| Second paragraph here. It has two      |
+| sentences.                             |
 |60 wpm · 13% · 0:39 left|
 pivot at "Second" color=false
 ||
@@ -71,7 +91,7 @@ pivot at "Second" color=false
 ticker at "Second" color=false
 ||
 ||
-||
+|                    |                   |
 |   Then it slept.[Second]paragraph here…|
 ||
 ||
@@ -82,10 +102,20 @@ scroll at "Second" color=false
 |                   Then                 |
 |                   it                   |
 |                   slept.               |
-|                 [Second]               |
+|                — Second —              |
 |                  paragraph             |
 |                   here.                |
 |                   It                   |
+|                                        |
+|60 wpm · 44% · 0:26 left|
+page at "Second" color=false
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+|[Second]paragraph here. It has two      |
+| sentences.                             |
+|                                        |
+| # Beta                                 |
 |                                        |
 |60 wpm · 44% · 0:26 left|
 pivot at "soon." color=false
@@ -101,7 +131,7 @@ pivot at "soon." color=false
 ticker at "soon." color=false
 ||
 ||
-||
+|                    |                   |
 |  words. Beta ends[soon.]               |
 ||
 ||
@@ -112,7 +142,17 @@ scroll at "soon." color=false
 |                   words.               |
 |                   Beta                 |
 |                   ends                 |
-|                  [soon.]               |
+|                 — soon. —              |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|60 wpm · 96% · 0:03 left|
+page at "soon." color=false
+|                                        |
+| # Beta                                 |
+|                                        |
+| Beta opens with words. Beta ends[soon.]|
 |                                        |
 |                                        |
 |                                        |
@@ -131,7 +171,7 @@ pivot at "Alpha" color=true
 ticker at "Alpha" color=true
 ||
 ||
-||
+|                    ESC[2m|ESC[0m                   |
 |                 ESC[2m# ESC[0mAESC[1;31mlESC[0mphaESC[2m The quick brownESC[0m|
 ||
 ||
@@ -142,10 +182,20 @@ scroll at "Alpha" color=true
 |                                        |
 |                                        |
 |                    ESC[2m#ESC[0m                   |
-|                   AESC[1;31mlESC[0mpha                |
+|                 ESC[2m— ESC[0mAESC[1;31mlESC[0mphaESC[2m —ESC[0m              |
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
 |                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
 |                   ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m                |
+|                                        |
+|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+page at "Alpha" color=true
+|                                        |
+|                                        |
+|                                        |
+| # ESC[1;31mAlphaESC[0m                                |
+|                                        |
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
 |                                        |
 |ESC[2m60 wpm · 3% · 0:44 leftESC[m|
 pivot at "brown" color=true
@@ -161,7 +211,7 @@ pivot at "brown" color=true
 ticker at "brown" color=true
 ||
 ||
-||
+|                    ESC[2m|ESC[0m                   |
 |   ESC[2mAlpha The quick ESC[0mbESC[1;31mrESC[0mownESC[2m fox. Jumped ov…ESC[0m|
 ||
 ||
@@ -172,11 +222,21 @@ scroll at "brown" color=true
 |                   ESC[2mAESC[0mESC[2mlESC[0mESC[2mphaESC[0m                |
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
 |                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
-|                   bESC[1;31mrESC[0mown                |
+|                 ESC[2m— ESC[0mbESC[1;31mrESC[0mownESC[2m —ESC[0m              |
 |                   ESC[2mfESC[0mESC[2moESC[0mESC[2mx.ESC[0m                 |
 |                  ESC[2mJuESC[0mESC[2mmESC[0mESC[2mpedESC[0m                |
 |                   ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m                 |
 |                                        |
+|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+page at "brown" color=true
+|                                        |
+| # Alpha                                |
+|                                        |
+| The quick ESC[1;31mbrownESC[0m fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| Second paragraph here. It has two      |
+| sentences.                             |
 |ESC[2m60 wpm · 13% · 0:39 leftESC[m|
 pivot at "Second" color=true
 ||
@@ -191,7 +251,7 @@ pivot at "Second" color=true
 ticker at "Second" color=true
 ||
 ||
-||
+|                    ESC[2m|ESC[0m                   |
 |   ESC[2mThen it slept. ESC[0mSeESC[1;31mcESC[0mondESC[2m paragraph here…ESC[0m|
 ||
 ||
@@ -202,10 +262,20 @@ scroll at "Second" color=true
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2menESC[0m                 |
 |                   ESC[2miESC[0mESC[2mtESC[0m                   |
 |                   ESC[2msESC[0mESC[2mlESC[0mESC[2mept.ESC[0m               |
-|                  SeESC[1;31mcESC[0mond                |
+|                ESC[2m— ESC[0mSeESC[1;31mcESC[0mondESC[2m —ESC[0m              |
 |                  ESC[2mpaESC[0mESC[2mrESC[0mESC[2magraphESC[0m             |
 |                   ESC[2mhESC[0mESC[2meESC[0mESC[2mre.ESC[0m                |
 |                   ESC[2mIESC[0mESC[2mtESC[0m                   |
+|                                        |
+|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+page at "Second" color=true
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| ESC[1;31mSecondESC[0m paragraph here. It has two      |
+| sentences.                             |
+|                                        |
+| # Beta                                 |
 |                                        |
 |ESC[2m60 wpm · 44% · 0:26 leftESC[m|
 pivot at "soon." color=true
@@ -221,7 +291,7 @@ pivot at "soon." color=true
 ticker at "soon." color=true
 ||
 ||
-||
+|                    ESC[2m|ESC[0m                   |
 |  ESC[2mwords. Beta ends ESC[0msESC[1;31moESC[0mon.                |
 ||
 ||
@@ -232,7 +302,17 @@ scroll at "soon." color=true
 |                   ESC[2mwESC[0mESC[2moESC[0mESC[2mrds.ESC[0m               |
 |                   ESC[2mBESC[0mESC[2meESC[0mESC[2mtaESC[0m                 |
 |                   ESC[2meESC[0mESC[2mnESC[0mESC[2mdsESC[0m                 |
-|                   sESC[1;31moESC[0mon.                |
+|                 ESC[2m— ESC[0msESC[1;31moESC[0mon.ESC[2m —ESC[0m              |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+page at "soon." color=true
+|                                        |
+| # Beta                                 |
+|                                        |
+| Beta opens with words. Beta ends ESC[1;31msoon.ESC[0m |
 |                                        |
 |                                        |
 |                                        |

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -20,6 +22,10 @@ func TestParseArgs(t *testing.T) {
 		{name: "follow without path", args: []string{"--follow"}, want: options{follow: true}},
 		{name: "single dash follow", args: []string{"-follow"}, want: options{follow: true}},
 		{name: "version", args: []string{"--version"}, want: options{version: true}},
+		{name: "long ticker", args: []string{"--long", "ticker"}, want: options{long: tui.LongTicker}},
+		{name: "long split", args: []string{"--long", "split", "file.txt"}, want: options{long: tui.LongSplit, path: "file.txt"}},
+		{name: "long whole", args: []string{"-long=whole"}, want: options{long: tui.LongWhole}},
+		{name: "long unknown", args: []string{"--long", "cut"}, wantErr: "ticker, split, whole"},
 		{name: "unknown flag", args: []string{"--bogus"}, wantErr: "bogus"},
 		{name: "path then -c", args: []string{"file.txt", "-c"}, wantErr: "before the path"},
 		{name: "-c then path", args: []string{"-c", "file.txt"}, wantErr: "cannot be combined with a path"},

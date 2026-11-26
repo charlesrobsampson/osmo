@@ -66,6 +66,11 @@ type Options struct {
 	// Copy puts text on the clipboard. nil turns copying off.
 	Copy func(text string) error
 
+	// Long is how a long token is shown (ticker by default), and LongLen the
+	// width in cells over which a token is long; zero is DefaultLongLen.
+	Long    Long
+	LongLen int
+
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
 }

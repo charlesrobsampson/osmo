@@ -11,6 +11,7 @@ osmo [flags] [path]
 
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
   --version    print the version and exit
   --help       show this help
 ```
@@ -106,13 +107,37 @@ Markdown document with headings. Copying does not pause or move the reader.
 
 | Key | Does |
 |---|---|
-| r | next read mode: pivot, ticker, scroll, and back to pivot |
+| r | next read mode: pivot, ticker, scroll, page, and back to pivot |
 
 - **pivot** is the default: one word with its pivot letter on a fixed column.
-- **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode.
-- **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
+- **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode. The guide mark pivot draws above the word stays above it (given three rows or more).
+- **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The current word is flanked by em dashes (`— word —`), in color and in plain text, and the others are not marked. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
+- **page** is the text wrapped into lines: the current paragraph's neighbourhood with the current line on the word row and the current word marked. The text moves up a line at a time as you read.
 
-Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]`, the same marker peek uses. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
+Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
+
+## Long tokens
+
+A token is long when it is wider than 14 cells, or has two or more separators
+(`/` `_` `-` `.`) between letters: a path, a URL, `snake_case_name`, a long
+identifier. A token with one separator that fits, such as `and/or`, `well-known`
+or `e.g.`, is an ordinary word and is never split; neither are `3.14` and `1,000`,
+where a digit sits beside the separator. A long token is cut after each separator,
+and a piece that is still too wide is cut into even parts, never inside a wide
+character or a character with its combining marks. The setting `long` says how the
+pivot reader shows one: `--long ticker|split|whole` at the start, and `L` while reading.
+
+| Key | Does |
+|---|---|
+| L | next way to show long tokens: ticker, split, whole, and back to ticker |
+| < | moves the window back on a long token shown whole |
+| > | moves the window on on a long token shown whole |
+
+- **ticker** (the default) shows the whole token on one line with the part being read marked, and the pivot of that part on the pivot column, so the line slides under your eye as the parts step. Without color the part is wrapped in `[ ]`.
+- **split** shows each part as a word of its own.
+- **whole** is one flash of the whole token, as before. When it is wider than the reader, `<` and `>` move the window by half the width, so its end is always reachable; the window goes back to the pivot on the next word, and the line shows `…` where text is out of view.
+
+Each part is shown for a word's time scaled by its width (6 cells is one word) and never less than half a word; the pause for a comma, a sentence or a paragraph comes after the last part. `whole` times a token as a single word. The time left counts every part. Parts apply to the pivot read mode only, and the reading position is still the word: marks, search, copy and resume work on whole tokens, and a resume starts at the first part. Hold-to-read steps by words.
 
 ## Peek
 
