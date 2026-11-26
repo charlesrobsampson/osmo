@@ -9,9 +9,12 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -59,6 +62,7 @@ type blockState struct {
 	passed int
 	open   bool // the block's source is showing
 	scroll int  // first source line shown
+	col    int  // first column (table) or cell (code) shown
 	at     int  // the position last synced to, to tell a move back
 	modes  BlockSettings
 	image  imageState // the image block being shown, see image.go
@@ -164,8 +168,60 @@ func blockLines(b doc.Block) []string {
 	return strings.Split(strings.ReplaceAll(strings.TrimRight(b.Raw, "\r\n"), "\t", "    "), "\n")
 }
 
+// blockStyle colors a class of a rendered block; false leaves it as it is.
+func blockStyle(c block.Class) (lipgloss.Style, bool) {
+	switch c {
+	case block.Keyword:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("5")), true
+	case block.String:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("2")), true
+	case block.Number:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("6")), true
+	case block.Comment, block.Dim:
+		return lipgloss.NewStyle().Faint(true), true
+	case block.Header:
+		return lipgloss.NewStyle().Bold(true), true
+	}
+	return lipgloss.Style{}, false
+}
+
+// blockBody draws the open block's source in rows lines, width cells wide, and
+// says how far it can scroll. A table and code get a grid and a gutter; other
+// blocks show their source lines.
+func (m Model) blockBody(b doc.Block, rows, width int) ([]string, block.Max) {
+	st := ext[blockState](m, blockExt)
+	view := block.View{Width: width, Height: rows, Row: st.scroll, Col: st.col, Unicode: m.opts.Color}
+	var drawn []block.Line
+	var limit block.Max
+	switch b.Kind {
+	case doc.BlockTable:
+		drawn, limit = block.ParseTable(b.Raw).Lines(view)
+	case doc.BlockCode:
+		drawn, limit = block.Code(block.Highlight(b.Raw, b.Lang), view)
+	default:
+		lines := blockLines(b)
+		limit.Row = max(len(lines)-rows, 0)
+		for _, line := range lines[min(st.scroll, limit.Row):] {
+			drawn = append(drawn, block.Line{{Text: cond.Truncate(line, width, ellipsis)}})
+		}
+	}
+	out := make([]string, 0, len(drawn))
+	for _, line := range drawn[:min(len(drawn), max(rows, 0))] {
+		var sb strings.Builder
+		for _, span := range line {
+			if style, ok := blockStyle(span.Class); ok && m.opts.Color {
+				sb.WriteString(style.Render(span.Text))
+			} else {
+				sb.WriteString(span.Text)
+			}
+		}
+		out = append(out, sb.String())
+	}
+	return out, limit
+}
+
 // blockRows is the reader's area while stopped on a block: the marker on the
-// word row, or when the block is open its label and as much source as fits.
+// word row, or when the block is open its label and as much of it as fits.
 func (m Model) blockRows(b doc.Block, rows, width int) []string {
 	out := make([]string, max(rows, 0))
 	label := m.blockLabel(b)
@@ -180,20 +236,21 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 		}
 		return out
 	}
-	out[0] = cond.Truncate(label+sep+"space resumes"+sep+"esc closes", width, ellipsis)
+	hint := sep + "space resumes" + sep + "esc closes"
 	if b.Kind == doc.BlockImage {
+		out[0] = cond.Truncate(label+hint, width, ellipsis)
 		return m.imageRows(out, width)
 	}
 	top := blockTop(b)
 	if top == 2 {
 		out[1] = cond.Truncate("not drawn, it needs "+diagramTools[b.Lang]+"; this is the source", width, ellipsis)
 	}
-	for i, line := range blockLines(b)[min(st.scroll, m.blockScrollMax(b, rows)):] {
-		if i+top >= rows {
-			break
-		}
-		out[i+top] = cond.Truncate(line, width, ellipsis)
+	body, limit := m.blockBody(b, rows-top, width)
+	if (limit.Row > 0 || limit.Col > 0) && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) {
+		hint = sep + "hjkl scroll" + hint // first: the narrowest screens cut the end
 	}
+	out[0] = cond.Truncate(label+hint, width, ellipsis)
+	copy(out[top:], body)
 	return out
 }
 
@@ -214,9 +271,15 @@ func centered(s string, width int) string {
 	return strings.Repeat(" ", (width-cellWidth(s))/2) + s
 }
 
-// blockScrollMax is the last first line that still fills the area.
-func (m Model) blockScrollMax(b doc.Block, rows int) int {
-	return max(len(blockLines(b))-(rows-blockTop(b)), 0)
+// readerSize is the rows and width the layout gives the reader, which is less
+// than the screen while a side pane is open.
+func (m Model) readerSize() (rows, width int) {
+	for _, p := range m.place(m.paused()) {
+		if p.Slot == layout.SlotReader {
+			return p.Rect.H, p.Rect.W
+		}
+	}
+	return m.paneRows(), m.width
 }
 
 // blockKey reads the keys that open, close and leave a block. The keymap would
@@ -229,9 +292,15 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	st := ext[blockState](m, blockExt)
 	name := keyName(msg)
 	resume := name == "space" || name == "enter"
+	act := m.keymap[name]
+	// A table moves a column at a time so none is left half hidden at the edge.
+	sideways, colStep := b.Kind == doc.BlockTable || b.Kind == doc.BlockCode, 8
+	if b.Kind == doc.BlockTable {
+		colStep = 1
+	}
 	switch {
 	case !st.open && resume:
-		st.open, st.scroll = true, 0
+		st.open, st.scroll, st.col = true, 0, 0
 		if b.Kind == doc.BlockImage {
 			st.image = imageState{stage: imageLoading, at: st.passed}
 			setExt(&m, blockExt, st)
@@ -246,10 +315,20 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		return next, cmd, true
 	case st.open && name == "esc":
 		st.open = false
-	case st.open && m.keymap[name] == keys.HoldForward:
-		st.scroll = min(st.scroll+1, m.blockScrollMax(b, m.paneRows()))
-	case st.open && m.keymap[name] == keys.HoldBack:
-		st.scroll = max(st.scroll-1, 0)
+	case st.open && (act == keys.HoldForward || act == keys.HoldBack || sideways && (act == keys.SentenceNext || act == keys.SentencePrev)):
+		rows, cols := m.readerSize()
+		_, limit := m.blockBody(b, rows-blockTop(b), cols)
+		switch act {
+		case keys.HoldForward:
+			st.scroll++
+		case keys.HoldBack:
+			st.scroll--
+		case keys.SentenceNext:
+			st.col += colStep
+		case keys.SentencePrev:
+			st.col -= colStep
+		}
+		st.scroll, st.col = min(max(st.scroll, 0), limit.Row), min(max(st.col, 0), limit.Col)
 	default:
 		return m, nil, false
 	}
