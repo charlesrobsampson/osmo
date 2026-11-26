@@ -40,7 +40,7 @@ func (m Model) keyGroups() []keyGroup {
 		seqsOf[act] = append(seqsOf[act], seq)
 	}
 	for act, seqs := range seqsOf {
-		slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+		sortSeqs(seqs)
 		entry := keyEntry{seqs[0], strings.Join(seqs, " or ") + " " + strings.ReplaceAll(string(act), "_", " ")}
 		name, ok := groupOf[act]
 		if !ok {
@@ -55,6 +55,35 @@ func (m Model) keyGroups() []keyGroup {
 		slices.SortFunc(g.entries, byKey)
 	}
 	return groups
+}
+
+// sortSeqs puts the shortest key first, the order an entry lists them in.
+func sortSeqs(seqs []string) {
+	slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+}
+
+// keysOf is the keys the keymap has for a, shortest first.
+func (m Model) keysOf(a keys.Action) []string {
+	var seqs []string
+	for seq, act := range m.keymap {
+		if act == a {
+			seqs = append(seqs, seq)
+		}
+	}
+	sortSeqs(seqs)
+	return seqs
+}
+
+// keysHint is the keys row of the presets that have one: where the whole list is.
+func (m Model) keysHint(width, rows int) []string {
+	out := make([]string, rows)
+	for i := range out {
+		out[i] = padCells("", width)
+	}
+	if seqs := m.keysOf(keys.Help); rows > 0 && len(seqs) > 0 {
+		out[0] = padCells(cond.Truncate(strings.Join(seqs, " or ")+" for all keys", width, ellipsis), width)
+	}
+	return out
 }
 
 // keysLines fills each row from the left with the entries of keyGroups and

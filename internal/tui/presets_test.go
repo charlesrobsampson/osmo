@@ -147,7 +147,7 @@ func TestTogglesShowAndHidePanes(t *testing.T) {
 		want string // what appears on screen
 	}{
 		{"i shows the stats", 'i', "speed 60 wpm"},
-		{"? shows the keys", '?', "copy:"},
+		{"K shows the keys", 'K', "for all keys"},
 		{"t shows the tree", 't', ">*One"},
 	}
 	for _, tc := range tests {
@@ -170,23 +170,23 @@ func TestTogglesShowAndHidePanes(t *testing.T) {
 
 func TestTabClearsToggles(t *testing.T) {
 	m := newPresetModel(t, 80, 24)
-	m, _ = typeKeys(t, m, "i?")
+	m, _ = typeKeys(t, m, "iK")
 	if !strings.Contains(m.Render(), "speed 60 wpm") {
 		t.Fatal("stats not shown")
 	}
 	m, _ = send(t, m, tabKey) // guided: keys only
 	got := m.Render()
-	if strings.Contains(got, "speed 60 wpm") || !strings.Contains(got, "copy:") {
+	if strings.Contains(got, "speed 60 wpm") || !strings.Contains(got, "for all keys") {
 		t.Errorf("guided did not start from its own panes:\n%s", got)
 	}
-	m, _ = send(t, m, press('?'))
+	m, _ = send(t, m, press('K'))
 	m, _ = send(t, m, tabKey)
 	m, _ = send(t, m, tabKey)
 	m, _ = send(t, m, tabKey) // pop
-	m, _ = send(t, m, press('?'))
+	m, _ = send(t, m, press('K'))
 	m, _ = send(t, m, tabKey) // bare
 	m, _ = send(t, m, tabKey) // quiet
-	if got := m.Render(); strings.Contains(got, "copy:") {
+	if got := m.Render(); strings.Contains(got, "for all keys") {
 		t.Errorf("a toggle outlived its preset:\n%s", got)
 	}
 }
@@ -199,11 +199,11 @@ func TestPanesDropOnSmallScreens(t *testing.T) {
 			t.Errorf("%q on a 40 column screen:\n%s", gone, got)
 		}
 	}
-	if !strings.Contains(got, "copy:") {
+	if !strings.Contains(got, "for all keys") {
 		t.Errorf("keys row missing on a 9 row screen:\n%s", got)
 	}
 	short := toPreset(t, newPresetModel(t, 80, 6), "cockpit")
-	if strings.Contains(short.Render(), "copy:") {
+	if strings.Contains(short.Render(), "for all keys") {
 		t.Errorf("keys row on a 6 row screen:\n%s", short.Render())
 	}
 }
@@ -218,12 +218,12 @@ func TestTabbedSlotCyclesPanes(t *testing.T) {
 		{nil, true, false},
 		{press('T'), false, true},
 		{press('T'), true, false},
-		{press('?'), false, true},
+		{press('K'), false, true},
 		{press('i'), true, false},
 		{press('i'), false, false},
 		{press('T'), false, false}, // a hidden slot has no tab to cycle
-		{press('?'), false, true},
-		{press('?'), false, false},
+		{press('K'), false, true},
+		{press('K'), false, false},
 	}
 	for i, s := range steps {
 		if s.press != nil {

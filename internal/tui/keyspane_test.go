@@ -13,7 +13,7 @@ import (
 func keysScreen(t *testing.T) Model {
 	t.Helper()
 	m := toPreset(t, newPresetModel(t, 120, 120), "dash")
-	m, _ = send(t, m, press('?'))
+	m, _ = send(t, m, press('K'))
 	return m
 }
 
@@ -161,13 +161,16 @@ func TestKeysPaneFollowsTheKeymap(t *testing.T) {
 	}
 }
 
-func TestKeysRowShowsRebinding(t *testing.T) {
+func TestKeysRowPointsToTheHelpKey(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 24), "guided")
+	if got := m.Render(); !strings.Contains(got, "? for all keys") {
+		t.Errorf("hint missing from the keys row:\n%s", got)
+	}
 	km := keys.Home()
-	delete(km, "f")
-	km["!"] = keys.Faster
+	delete(km, "?")
+	km["F1"] = keys.Help
 	m = m.WithKeymap(km)
-	if got := m.Render(); !strings.Contains(got, "! faster") || strings.Contains(got, "f faster") {
+	if got := m.Render(); !strings.Contains(got, "F1 for all keys") || strings.Contains(got, "? for all keys") {
 		t.Errorf("rebinding not shown in the keys row:\n%s", got)
 	}
 }
@@ -197,7 +200,7 @@ func TestKeysPaneFitsItsWidth(t *testing.T) {
 
 func TestTallKeysTabShowsToggleKeys(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 60), "dash")
-	m, _ = send(t, m, press('?'))
+	m, _ = send(t, m, press('K'))
 	if got := m.Render(); !strings.Contains(got, "toggle keys") {
 		t.Errorf("toggle keys missing from the Keys tab of a 60 row screen:\n%s", got)
 	}
