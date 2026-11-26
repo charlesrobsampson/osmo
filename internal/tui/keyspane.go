@@ -22,12 +22,9 @@ type keyEntry struct {
 	sortKey, text string
 }
 
-// keysLines lists the active keymap by feature, filling each row from the left
-// and wrapping to the next when full, so a column shows one entry a row and a
-// wide row several. An action on several keys is one entry. A group starts a
-// new row with its name, on the same row as its first entries; when the rows
-// run out the last groups are cut.
-func (m Model) keysLines(width, rows int) []string {
+// keyGroups lists the active keymap by feature, one entry per action even on
+// several keys, entries sorted by their shortest key.
+func (m Model) keyGroups() []keyGroup {
 	groupOf := map[keys.Action]string{}
 	var groups []keyGroup
 	for _, f := range keys.Registered() {
@@ -57,8 +54,15 @@ func (m Model) keysLines(width, rows int) []string {
 	for _, g := range groups {
 		slices.SortFunc(g.entries, byKey)
 	}
+	return groups
+}
 
-	lines := flow(groups, width)
+// keysLines fills each row from the left with the entries of keyGroups and
+// wraps to the next when full, so a column shows one entry a row and a wide row
+// several. A group starts a new row with its name, on the same row as its first
+// entries; when the rows run out the last groups are cut.
+func (m Model) keysLines(width, rows int) []string {
+	lines := flow(m.keyGroups(), width)
 	out := make([]string, rows)
 	for i := range out {
 		if i < len(lines) {
