@@ -206,20 +206,24 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 
 | Preset | Shows |
 |---|---|
-| bare | the reader alone; the status row stays blank unless a message or the search prompt needs it |
+| bare | the reader alone; the title row and the status row stay blank unless a message or the search prompt needs the status row |
 | quiet | the reader and the status row |
 | guided | quiet and the keys row under the reader |
 | dash | quiet and a right column with the Stats and Keys tabs |
 | cockpit | the tree on the left, the stats on the right and the keys row under them |
 | pop | cockpit's panes, blank while the text flows and filled when you pause |
 
+Every other preset shows what is being read on the first row: the file name, or `stdin` for piped text (not on screens shorter than 6 rows). A name wider than the screen is cut at the start, so its end stays.
+
 In `pop` the space of the panes is kept while the text flows, so the word never
 moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
 what they changed. The side columns need 60 columns and the keys row 9 rows,
 or they are left out. The stats pane shows the word number, the percent
 (marked `~` while blocks are still ahead), the speed, the time left of the words
-with the number of blocks after it (`3:00 + 2 blocks`), and the section number
-and title. The keys pane lists the bindings of the active keymap, grouped by
+with the number of blocks after it (`3:00 + 2 blocks`), and a thin bar of how much
+of the text is read. In Markdown with headings, after the first heading, it adds
+the section number and title, the words read of the section, the time left in
+the section and a bar for the section. The bars are plain `=` and `-`. The keys pane lists the bindings of the active keymap, grouped by
 feature (`core:`, `jump:` and so on), with an action on two keys as one entry
 (`q or ctrl+c quit`). It is built from the keymap each time it is drawn, so a
 rebinding shows at once. A pane too short for every group, such as the keys

@@ -3,8 +3,12 @@ markdown with code blocks @28 keys ""
 |read  ~0%                  
 |speed 60 wpm               
 |left  0:25 + 2 blocks      
+|---------------------------
 |part  1 / 2                
 |One                        
+|words 1 / 5                
+|time  0:09                 
+|---------------------------
 |                           
 |                           
 markdown with code blocks @28 keys "lll"
@@ -12,8 +16,12 @@ markdown with code blocks @28 keys "lll"
 |read  ~73%                 
 |speed 60 wpm               
 |left  0:08 + 1 block       
+|===================--------
 |part  2 / 2                
 |Two is a rather long title 
+|words 7 / 10               
+|time  0:08 + 1 block       
+|================-----------
 |                           
 |                           
 markdown with code blocks @28 keys "lllll"
@@ -21,8 +29,12 @@ markdown with code blocks @28 keys "lllll"
 |read  93%                  
 |speed 60 wpm               
 |left  0:03                 
+|=========================--
 |part  2 / 2                
 |Two is a rather long title 
+|words 10 / 10              
+|time  0:03                 
+|========================---
 |                           
 |                           
 markdown with code blocks @20 keys ""
@@ -30,8 +42,12 @@ markdown with code blocks @20 keys ""
 |read  ~0%          
 |speed 60 wpm       
 |left  0:25 + 2 blo…
+|-------------------
 |part  1 / 2        
 |One                
+|words 1 / 5        
+|time  0:09         
+|-------------------
 |                   
 |                   
 markdown with code blocks @20 keys "lll"
@@ -39,8 +55,12 @@ markdown with code blocks @20 keys "lll"
 |read  ~73%         
 |speed 60 wpm       
 |left  0:08 + 1 blo…
+|=============------
 |part  2 / 2        
 |Two is a rather lo…
+|words 7 / 10       
+|time  0:08 + 1 blo…
+|===========--------
 |                   
 |                   
 markdown with code blocks @20 keys "lllll"
@@ -48,8 +68,12 @@ markdown with code blocks @20 keys "lllll"
 |read  93%          
 |speed 60 wpm       
 |left  0:03         
+|=================--
 |part  2 / 2        
 |Two is a rather lo…
+|words 10 / 10      
+|time  0:03         
+|=================--
 |                   
 |                   
 markdown with code blocks @12 keys ""
@@ -57,8 +81,12 @@ markdown with code blocks @12 keys ""
 |read  ~0%  
 |speed 60 w…
 |left  0:25…
+|-----------
 |part  1 / 2
 |One        
+|words 1 / 5
+|time  0:09 
+|-----------
 |           
 |           
 markdown with code blocks @12 keys "lll"
@@ -66,8 +94,12 @@ markdown with code blocks @12 keys "lll"
 |read  ~73% 
 |speed 60 w…
 |left  0:08…
+|========---
 |part  2 / 2
 |Two is a r…
+|words 7 / …
+|time  0:08…
+|======-----
 |           
 |           
 markdown with code blocks @12 keys "lllll"
@@ -75,8 +107,12 @@ markdown with code blocks @12 keys "lllll"
 |read  93%  
 |speed 60 w…
 |left  0:03 
+|==========-
 |part  2 / 2
 |Two is a r…
+|words 10 /…
+|time  0:03 
+|=========--
 |           
 |           
 markdown with a table @28 keys ""
@@ -84,8 +120,12 @@ markdown with a table @28 keys ""
 |read  ~0%                  
 |speed 60 wpm               
 |left  0:12 + 1 block       
+|---------------------------
 |part  1 / 1                
 |Data                       
+|words 1 / 6                
+|time  0:12 + 1 block       
+|---------------------------
 |                           
 |                           
 markdown with a table @28 keys "ll"
@@ -93,8 +133,12 @@ markdown with a table @28 keys "ll"
 |read  ~66%                 
 |speed 60 wpm               
 |left  0:04 + 1 block       
+|==================---------
 |part  1 / 1                
 |Data                       
+|words 5 / 6                
+|time  0:04 + 1 block       
+|==================---------
 |                           
 |                           
 markdown with a table @28 keys "lll"
@@ -102,8 +146,12 @@ markdown with a table @28 keys "lll"
 |read  83%                  
 |speed 60 wpm               
 |left  0:03                 
+|======================-----
 |part  1 / 1                
 |Data                       
+|words 6 / 6                
+|time  0:03                 
+|======================-----
 |                           
 |                           
 markdown with a table @20 keys ""
@@ -111,8 +159,12 @@ markdown with a table @20 keys ""
 |read  ~0%          
 |speed 60 wpm       
 |left  0:12 + 1 blo…
+|-------------------
 |part  1 / 1        
 |Data               
+|words 1 / 6        
+|time  0:12 + 1 blo…
+|-------------------
 |                   
 |                   
 markdown with a table @20 keys "ll"
@@ -120,8 +172,12 @@ markdown with a table @20 keys "ll"
 |read  ~66%         
 |speed 60 wpm       
 |left  0:04 + 1 blo…
+|============-------
 |part  1 / 1        
 |Data               
+|words 5 / 6        
+|time  0:04 + 1 blo…
+|============-------
 |                   
 |                   
 markdown with a table @20 keys "lll"
@@ -129,8 +185,12 @@ markdown with a table @20 keys "lll"
 |read  83%          
 |speed 60 wpm       
 |left  0:03         
+|===============----
 |part  1 / 1        
 |Data               
+|words 6 / 6        
+|time  0:03         
+|===============----
 |                   
 |                   
 markdown with a table @12 keys ""
@@ -138,8 +198,12 @@ markdown with a table @12 keys ""
 |read  ~0%  
 |speed 60 w…
 |left  0:12…
+|-----------
 |part  1 / 1
 |Data       
+|words 1 / 6
+|time  0:12…
+|-----------
 |           
 |           
 markdown with a table @12 keys "ll"
@@ -147,8 +211,12 @@ markdown with a table @12 keys "ll"
 |read  ~66% 
 |speed 60 w…
 |left  0:04…
+|=======----
 |part  1 / 1
 |Data       
+|words 5 / 6
+|time  0:04…
+|=======----
 |           
 |           
 markdown with a table @12 keys "lll"
@@ -156,8 +224,12 @@ markdown with a table @12 keys "lll"
 |read  83%  
 |speed 60 w…
 |left  0:03 
+|=========--
 |part  1 / 1
 |Data       
+|words 6 / 6
+|time  0:03 
+|=========--
 |           
 |           
 plain text @28 keys ""
@@ -165,6 +237,10 @@ plain text @28 keys ""
 |read  0%                   
 |speed 60 wpm               
 |left  0:08                 
+|---------------------------
+|                           
+|                           
+|                           
 |                           
 |                           
 |                           
@@ -174,6 +250,10 @@ plain text @28 keys "l"
 |read  83%                  
 |speed 60 wpm               
 |left  0:03                 
+|======================-----
+|                           
+|                           
+|                           
 |                           
 |                           
 |                           
@@ -183,6 +263,10 @@ plain text @28 keys "ll"
 |read  83%                  
 |speed 60 wpm               
 |left  0:03                 
+|======================-----
+|                           
+|                           
+|                           
 |                           
 |                           
 |                           
@@ -192,6 +276,10 @@ plain text @20 keys ""
 |read  0%           
 |speed 60 wpm       
 |left  0:08         
+|-------------------
+|                   
+|                   
+|                   
 |                   
 |                   
 |                   
@@ -201,6 +289,10 @@ plain text @20 keys "l"
 |read  83%          
 |speed 60 wpm       
 |left  0:03         
+|===============----
+|                   
+|                   
+|                   
 |                   
 |                   
 |                   
@@ -210,6 +302,10 @@ plain text @20 keys "ll"
 |read  83%          
 |speed 60 wpm       
 |left  0:03         
+|===============----
+|                   
+|                   
+|                   
 |                   
 |                   
 |                   
@@ -219,6 +315,10 @@ plain text @12 keys ""
 |read  0%   
 |speed 60 w…
 |left  0:08 
+|-----------
+|           
+|           
+|           
 |           
 |           
 |           
@@ -228,6 +328,10 @@ plain text @12 keys "l"
 |read  83%  
 |speed 60 w…
 |left  0:03 
+|=========--
+|           
+|           
+|           
 |           
 |           
 |           
@@ -237,6 +341,10 @@ plain text @12 keys "ll"
 |read  83%  
 |speed 60 w…
 |left  0:03 
+|=========--
+|           
+|           
+|           
 |           
 |           
 |           
@@ -246,6 +354,10 @@ empty @28 keys ""
 |read  0%                   
 |speed 60 wpm               
 |left  0:00                 
+|---------------------------
+|                           
+|                           
+|                           
 |                           
 |                           
 |                           
@@ -255,6 +367,10 @@ empty @20 keys ""
 |read  0%           
 |speed 60 wpm       
 |left  0:00         
+|-------------------
+|                   
+|                   
+|                   
 |                   
 |                   
 |                   
@@ -264,6 +380,10 @@ empty @12 keys ""
 |read  0%   
 |speed 60 w…
 |left  0:00 
+|-----------
+|           
+|           
+|           
 |           
 |           
 |           
