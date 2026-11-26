@@ -36,8 +36,9 @@ func Choose(c caps.Caps, src string, haveViewer bool) Mode {
 // Opener makes the command that opens a file in the viewer.
 type Opener func(path string) *exec.Cmd
 
-// SystemOpener is the opener for the platform, or nil when there is none.
-func SystemOpener(goos string, getenv func(string) string) Opener {
+// SystemOpener is the opener for the platform, or nil when there is none or
+// its program is not installed (lookPath is exec.LookPath).
+func SystemOpener(goos string, getenv func(string) string, lookPath func(string) (string, error)) Opener {
 	name := ""
 	switch {
 	case getenv("TERMUX_VERSION") != "":
@@ -48,6 +49,9 @@ func SystemOpener(goos string, getenv func(string) string) Opener {
 		name = "xdg-open"
 	}
 	if name == "" {
+		return nil
+	}
+	if _, err := lookPath(name); err != nil {
 		return nil
 	}
 	return func(path string) *exec.Cmd { return exec.Command(name, path) }

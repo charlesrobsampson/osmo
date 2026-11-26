@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,7 +39,7 @@ func systemEnv() environment {
 		stdinData:  stdinHasData,
 		keyboard:   systemKeyboard,
 		caps:       caps.Detect,
-		opener:     block.SystemOpener(runtime.GOOS, os.Getenv),
+		opener:     block.SystemOpener(runtime.GOOS, os.Getenv, exec.LookPath),
 		copy: func(text string) error {
 			_, err := clip.Copy(text)
 			return err

@@ -309,10 +309,16 @@ func TestSystemOpener(t *testing.T) {
 		{"linux", "linux", env(), "xdg-open"},
 		{"termux", "linux", env("TERMUX_VERSION", "0.118"), "termux-open"},
 		{"windows has none", "windows", env(), ""},
+		{"not installed", "linux", env("MISSING", "1"), ""},
 	}
+	found := func(name string) (string, error) { return "/bin/" + name, nil }
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			op := SystemOpener(tc.goos, tc.getenv)
+			look := found
+			if tc.getenv("MISSING") != "" {
+				look = func(string) (string, error) { return "", errors.New("not found") }
+			}
+			op := SystemOpener(tc.goos, tc.getenv, look)
 			if tc.want == "" {
 				if op != nil {
 					t.Fatal("want no opener")
