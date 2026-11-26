@@ -194,8 +194,11 @@ what they changed. The side columns need 60 columns and the keys row 9 rows,
 or they are left out. The stats pane shows the word number, the percent
 (marked `~` while blocks are still ahead), the speed, the time left of the words
 with the number of blocks after it (`3:00 + 2 blocks`), and the section number
-and title. The keys pane
-lists the bindings of the keymap. Both are plain text.
+and title. The keys pane lists the bindings of the active keymap, grouped by
+feature (`core:`, `jump:` and so on), with an action on two keys as one entry
+(`q or ctrl+c quit`). It is built from the keymap each time it is drawn, so a
+rebinding shows at once. A pane too short for every group, such as the keys
+row, shows the first groups and cuts the rest. Both panes are plain text.
 
 A tree that a preset shows leaves j and k to the reader; press `t` to give it
 the keys, and `t` again to close it.
