@@ -7,16 +7,15 @@ import (
 	"testing"
 )
 
-func TestHomeIsTheRegisteredBindings(t *testing.T) {
-	want := Keymap{
-		"space": PlayPause, "j": HoldForward, "k": HoldBack, "h": SentencePrev,
-		"l": SentenceNext, "s": Slower, "f": Faster, "q": Quit, "ctrl+c": Quit,
-		"g g": Top, "G": Bottom, "t": Tree, "d": Peek, "D": PeekClose,
-		"w": HeadingPrev, "e": HeadingNext, "%": Percent,
-		"/": Search, "n": SearchNext, "N": SearchPrev,
+func TestHomeIsExactlyTheRegisteredBindings(t *testing.T) {
+	want := Keymap{}
+	for _, f := range Registered() {
+		for _, b := range f.Bindings {
+			want[b.Seq] = b.Action
+		}
 	}
 	if got := Home(); !reflect.DeepEqual(got, want) {
-		t.Errorf("Home() = %v, want %v", got, want)
+		t.Errorf("Home() = %v, want the registered bindings %v", got, want)
 	}
 }
 
@@ -43,6 +42,8 @@ func TestClashKeepsFirstFeature(t *testing.T) {
 	}
 }
 
+// TestREADMEListsEveryBinding only checks presence: a key in any README key
+// table counts, whichever section it is under.
 func TestREADMEListsEveryBinding(t *testing.T) {
 	data, err := os.ReadFile("../../README.md")
 	if err != nil {

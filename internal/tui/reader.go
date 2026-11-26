@@ -39,6 +39,8 @@ func (m Model) Render() string {
 			break
 		}
 	}
+	// A hook that returns the screen's whole width has taken the screen: there
+	// is no reader beside it.
 	switch {
 	case !found:
 		lines = append(lines, m.reader(rows, m.width)...)
