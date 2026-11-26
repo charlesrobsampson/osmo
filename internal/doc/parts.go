@@ -85,7 +85,8 @@ func separatorCuts(token string) []int {
 }
 
 // chunks cuts token[start:end] into pieces of at most limit cells, as even as
-// the characters allow. A single character wider than limit gets a piece of its own.
+// the characters allow: a piece is cut once it reaches the target, so a wide
+// character may take it over by less than its own width. A single character wider than limit gets a piece of its own.
 func chunks(token string, start, end, limit int) []Part {
 	text := token[start:end]
 	total := cond.StringWidth(text)
@@ -102,7 +103,7 @@ func chunks(token string, start, end, limit int) []Part {
 			continue // belongs to the character before it
 		}
 		w := cond.RuneWidth(r)
-		if used > 0 && used+w > target {
+		if used > 0 && (used >= target || used+w > limit) {
 			parts = append(parts, Part{Text: text[from:i], Start: start + from, End: start + i})
 			from, used = i, 0
 		}

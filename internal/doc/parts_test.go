@@ -34,6 +34,8 @@ func TestParts(t *testing.T) {
 		{"unbroken word, even thirds", strings.Repeat("a", 30), 14, []string{strings.Repeat("a", 10), strings.Repeat("a", 10), strings.Repeat("a", 10)}},
 		{"one separator over the limit", "abcdefghij/klmnopqrstuvwxyz", 14, []string{"abcdefghij/", "klmnopqr", "stuvwxyz"}},
 		{"wide characters are never cut", "你好世界你好世界你好", 14, []string{"你好世界你", "好世界你好"}},
+		{"nine wide characters need two parts, not three", "你好世界你好世界你", 14, []string{"你好世界你", "好世界你"}},
+		{"just over the limit in wide characters", "你好世界你好世", 12, []string{"你好世界", "你好世"}},
 		{"combining mark stays with its letter", strings.Repeat("é", 15), 14, []string{strings.Repeat("é", 8), strings.Repeat("é", 7)}},
 		{"and/or", "and/or", 14, []string{"and/or"}},
 		{"well-known", "well-known", 14, []string{"well-known"}},
@@ -129,6 +131,17 @@ func TestPropShortTokenWithoutSeparatorsIsOnePart(t *testing.T) {
 		token := rapid.StringMatching(`[a-zé你]{0,7}`).Draw(t, "token")
 		if got := Parts(token, 14); len(got) != 1 {
 			t.Fatalf("Parts(%q) = %q", token, partTexts(got))
+		}
+	})
+}
+
+func TestPropWidePartsAreAsFewAsTheLimitAllows(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		token := rapid.StringMatching(`[你好世界]{1,40}`).Draw(t, "token")
+		limit := 2 * rapid.IntRange(1, 15).Draw(t, "half")
+		total := Width(token)
+		if got, want := len(Parts(token, limit)), (total+limit-1)/limit; got != want {
+			t.Fatalf("%q at limit %d: %d parts, want %d", token, limit, got, want)
 		}
 	})
 }
