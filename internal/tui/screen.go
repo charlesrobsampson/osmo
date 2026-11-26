@@ -19,17 +19,33 @@ const (
 	// keysMinRows is the fewest rows above the status row that leave room for
 	// the keys row.
 	keysMinRows = 8
+
+	// titleMinRows is the fewest rows above the status row that leave room for
+	// the title row. Below it no preset has one, so presets never differ in it.
+	titleMinRows = 5
 )
+
+// paneRows is the rows the panes get: the screen less the status row and,
+// when the document has a title to show and the screen is tall enough, the
+// title row. The row is kept in every preset, blank in the ones that hide the
+// title, so switching presets cannot move the reader. A host that sets no
+// title, or turns it off, gets the row back.
+func (m Model) paneRows() int {
+	if m.opts.Title != "" && m.opts.TitleMode != TitleNone && m.height-1 >= titleMinRows {
+		return m.height - 2
+	}
+	return m.height - 1
+}
 
 // place lays the panes out on the rows above the status row. A pane that
 // does not fit the screen is left out, so a narrow screen gets the reader alone.
 func (m Model) place(paused bool) layout.Layout {
-	rows := m.height - 1
+	rows := m.paneRows()
 	cols := m.sideCols()
 	shown := layout.Shown{
 		Tree:  cols > 0 && cols < m.width,
 		Stats: m.stats && m.width >= treeMinWidth,
-		Keys:  m.keysOpen && rows >= keysMinRows,
+		Keys:  m.keysOpen && m.height-1 >= keysMinRows,
 	}
 	dims := layout.Dims{Tree: cols + barWidth, Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
 	placed, err := layout.Compute(m.preset().Tree(shown, paused, dims), m.width, rows)
@@ -75,7 +91,7 @@ func (m Model) sideRows(spare int) int {
 			return p.Rect.H - spare
 		}
 	}
-	return m.height - 1 - spare
+	return m.paneRows() - spare
 }
 
 // compose joins the panes into rows by their rectangles. A pane that is

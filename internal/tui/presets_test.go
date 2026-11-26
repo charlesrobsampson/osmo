@@ -42,7 +42,7 @@ func readerCells(t *testing.T, m Model) (layout.Rect, []string) {
 			r = p.Rect
 		}
 	}
-	lines := strings.Split(m.Render(), "\n")
+	lines := strings.Split(m.Render(), "\n")[m.height-1-m.paneRows():]
 	cells := make([]string, r.H)
 	for i := range cells {
 		row := []rune(lines[r.Y+i])

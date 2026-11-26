@@ -26,6 +26,11 @@ type Options struct {
 	// scrollback as it found it. Off for terminals that do not have one.
 	AltScreen bool
 
+	// Title is what is being read: a file name, or stdin for piped text. It is
+	// shown on the first row unless TitleMode or the preset hides it.
+	Title     string
+	TitleMode TitleMode
+
 	// Clock times the hold keys; nil is the real clock.
 	Clock timing.Clock
 

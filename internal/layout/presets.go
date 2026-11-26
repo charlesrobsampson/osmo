@@ -29,6 +29,9 @@ type Preset struct {
 	// QuietStatus leaves the status row blank unless a message or a prompt
 	// has something to say. The row is kept, so the reader does not move.
 	QuietStatus bool
+
+	// QuietTitle does the same for the title row at the top.
+	QuietTitle bool
 }
 
 // DefaultPreset is the one a reader starts with.
@@ -37,7 +40,7 @@ const DefaultPreset = "quiet"
 // Presets lists the presets in the order Tab cycles them.
 func Presets() []Preset {
 	return []Preset{
-		{Name: "bare", QuietStatus: true},
+		{Name: "bare", QuietStatus: true, QuietTitle: true},
 		{Name: DefaultPreset},
 		{Name: "guided", Shown: Shown{Keys: true}},
 		{Name: "dash", Shown: Shown{Stats: true}, Tabbed: true},
