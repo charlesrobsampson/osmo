@@ -1,0 +1,108 @@
+@28 pos 0
+|word  1 / 15               
+|read  ~0%                  
+|speed 60 wpm               
+|left  0:25 + 2 blocks      
+|part  1 / 2                
+|One                        
+|                           
+|                           
+@28 pos 12
+|word  13 / 15              
+|read  ~80%                 
+|speed 60 wpm               
+|left  0:07 + 1 block       
+|part  2 / 2                
+|Two is a rather long title 
+|                           
+|                           
+@28 pos 14
+|word  15 / 15              
+|read  93%                  
+|speed 60 wpm               
+|left  0:03                 
+|part  2 / 2                
+|Two is a rather long title 
+|                           
+|                           
+@28 pos 15
+|word  15 / 15              
+|read  100%                 
+|speed 60 wpm               
+|left  0:00                 
+|part  2 / 2                
+|Two is a rather long title 
+|                           
+|                           
+@20 pos 0
+|word  1 / 15       
+|read  ~0%          
+|speed 60 wpm       
+|left  0:25 + 2 blo…
+|part  1 / 2        
+|One                
+|                   
+|                   
+@20 pos 12
+|word  13 / 15      
+|read  ~80%         
+|speed 60 wpm       
+|left  0:07 + 1 blo…
+|part  2 / 2        
+|Two is a rather lo…
+|                   
+|                   
+@20 pos 14
+|word  15 / 15      
+|read  93%          
+|speed 60 wpm       
+|left  0:03         
+|part  2 / 2        
+|Two is a rather lo…
+|                   
+|                   
+@20 pos 15
+|word  15 / 15      
+|read  100%         
+|speed 60 wpm       
+|left  0:00         
+|part  2 / 2        
+|Two is a rather lo…
+|                   
+|                   
+@12 pos 0
+|word  1 / …
+|read  ~0%  
+|speed 60 w…
+|left  0:25…
+|part  1 / 2
+|One        
+|           
+|           
+@12 pos 12
+|word  13 /…
+|read  ~80% 
+|speed 60 w…
+|left  0:07…
+|part  2 / 2
+|Two is a r…
+|           
+|           
+@12 pos 14
+|word  15 /…
+|read  93%  
+|speed 60 w…
+|left  0:03 
+|part  2 / 2
+|Two is a r…
+|           
+|           
+@12 pos 15
+|word  15 /…
+|read  100% 
+|speed 60 w…
+|left  0:00 
+|part  2 / 2
+|Two is a r…
+|           
+|           
