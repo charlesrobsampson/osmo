@@ -10,7 +10,7 @@ import (
 )
 
 // Colors as SGR parameters, the form render.Style takes.
-var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2"}
+var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2", Context: "2"}
 
 // View is the screen for Bubble Tea: Render, plus the alternate screen setting.
 func (m Model) View() tea.View {
@@ -70,19 +70,23 @@ func (m Model) reader(rows, width int) []string {
 	if rows <= 0 {
 		return out
 	}
-	style := render.Style{}
-	if m.opts.Color {
-		style = colorStyle
-	}
 	word := m.word()
 	if rows < 3 {
-		out[wordRow(rows)] = render.Pivot(word, width, style)
+		out[wordRow(rows)] = render.Pivot(word, width, m.style())
 		return out
 	}
-	top, mid, bottom := render.PivotLines(word, width, style)
+	top, mid, bottom := render.PivotLines(word, width, m.style())
 	at := wordRow(rows) - 1
 	out[at], out[at+1], out[at+2] = top, mid, bottom
 	return out
+}
+
+// style is the reader's colors, or none for the plain-text path.
+func (m Model) style() render.Style {
+	if m.opts.Color {
+		return colorStyle
+	}
+	return render.Style{}
 }
 
 // word is the word to show: the one at the position, or the last at the end.
