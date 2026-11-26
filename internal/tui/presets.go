@@ -8,12 +8,12 @@ import (
 )
 
 // slotTabs are the panes of a tabbed slot, in the order the tab key cycles them.
-var slotTabs = [...]string{"Stats", "Keys"}
-
 const (
 	tabStats = iota
 	tabKeys
 )
+
+var slotTabs = [...]string{tabStats: "Stats", tabKeys: "Keys"}
 
 func (m Model) preset() layout.Preset { return layout.Presets()[m.presetAt] }
 

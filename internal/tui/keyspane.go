@@ -38,6 +38,3 @@ func (m Model) keysLines(width, rows int) []string {
 	}
 	return out
 }
-
-// keysPane is the keys row under the reader.
-func (m Model) keysPane(width, rows int) []string { return m.keysLines(width, rows) }

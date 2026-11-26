@@ -53,7 +53,7 @@ func (m Model) Render() string {
 			case layout.SlotStats:
 				panes[p.Slot] = m.statsSlot(r.W, r.H)
 			case layout.SlotKeys:
-				panes[p.Slot] = m.keysPane(r.W, r.H)
+				panes[p.Slot] = m.keysLines(r.W, r.H)
 			}
 		}
 		lines = append(lines, compose(placed, panes, rows)...)

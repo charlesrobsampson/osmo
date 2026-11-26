@@ -279,3 +279,35 @@ func TestBareKeepsMessagesAndPrompts(t *testing.T) {
 		t.Errorf("search prompt hidden in bare: %q", lines[len(lines)-1])
 	}
 }
+
+func TestPopResizeAcrossTheSideLimit(t *testing.T) {
+	m := toPreset(t, newPresetModel(t, 80, 24), "pop")
+	for _, c := range []struct {
+		w         int
+		sidePanes bool
+	}{{80, true}, {50, false}, {80, true}} {
+		m = resize(t, m, c.w, 24)
+		rect, paused := readerCells(t, m)
+		if got := strings.Contains(m.Render(), "speed 60 wpm"); got != c.sidePanes {
+			t.Errorf("width %d: stats shown %v, want %v", c.w, got, c.sidePanes)
+		}
+		if (rect.W == c.w) == c.sidePanes {
+			t.Errorf("width %d: reader is %d cells wide", c.w, rect.W)
+		}
+		m, _ = send(t, m, space)
+		rectFlowing, flowing := readerCells(t, m)
+		m, _ = send(t, m, space)
+		if rect != rectFlowing || strings.Join(paused, "\n") != strings.Join(flowing, "\n") {
+			t.Errorf("width %d: reader changed between paused and flowing", c.w)
+		}
+	}
+}
+
+func TestTabKeyDoesNothingWithoutTabs(t *testing.T) {
+	m := toPreset(t, newPresetModel(t, 80, 24), "cockpit")
+	before := m.Render()
+	m, _ = send(t, m, press('T'))
+	if m.Render() != before {
+		t.Error("T changed a screen with no tabbed slot")
+	}
+}
