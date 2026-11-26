@@ -112,6 +112,7 @@ type Model struct {
 	keysOpen bool // the keys row is shown
 	slotTab  int  // tab of the stats slot that is open
 
+	mode   readMode
 	peek   peek // the context view, when open
 	search searchState
 	marks  *markState

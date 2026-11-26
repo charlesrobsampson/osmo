@@ -1,0 +1,240 @@
+pivot at "Alpha" color=false
+||
+||
+|                    |                   |
+|                   Alpha                |
+|                    |                   |
+||
+||
+||
+|60 wpm · 3% · 0:44 left|
+ticker at "Alpha" color=false
+||
+||
+||
+|                 #[Alpha]The quick brown|
+||
+||
+||
+||
+|60 wpm · 3% · 0:44 left|
+scroll at "Alpha" color=false
+|                                        |
+|                                        |
+|                                        |
+| #[Alpha]                               |
+|                                        |
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+|60 wpm · 3% · 0:44 left|
+pivot at "brown" color=false
+||
+||
+|                    |                   |
+|                   brown                |
+|                    |                   |
+||
+||
+||
+|60 wpm · 13% · 0:39 left|
+ticker at "brown" color=false
+||
+||
+||
+|   Alpha The quick[brown]fox. Jumped ov…|
+||
+||
+||
+||
+|60 wpm · 13% · 0:39 left|
+scroll at "brown" color=false
+|                                        |
+| # Alpha                                |
+|                                        |
+| The quick[brown]fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| Second paragraph here. It has two      |
+| sentences.                             |
+|60 wpm · 13% · 0:39 left|
+pivot at "Second" color=false
+||
+||
+|                    |                   |
+|                  Second                |
+|                    |                   |
+||
+||
+||
+|60 wpm · 44% · 0:26 left|
+ticker at "Second" color=false
+||
+||
+||
+|   Then it slept.[Second]paragraph here…|
+||
+||
+||
+||
+|60 wpm · 44% · 0:26 left|
+scroll at "Second" color=false
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+|[Second]paragraph here. It has two      |
+| sentences.                             |
+|                                        |
+| # Beta                                 |
+|                                        |
+|60 wpm · 44% · 0:26 left|
+pivot at "soon." color=false
+||
+||
+|                    |                   |
+|                   soon.                |
+|                    |                   |
+||
+||
+||
+|60 wpm · 96% · 0:03 left|
+ticker at "soon." color=false
+||
+||
+||
+|  words. Beta ends[soon.]               |
+||
+||
+||
+||
+|60 wpm · 96% · 0:03 left|
+scroll at "soon." color=false
+|                                        |
+| # Beta                                 |
+|                                        |
+| Beta opens with words. Beta ends[soon.]|
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|60 wpm · 96% · 0:03 left|
+pivot at "Alpha" color=true
+||
+||
+|                    ESC[2m|ESC[0m                   |
+|                   AESC[1;31mlESC[0mpha                |
+|                    ESC[2m|ESC[0m                   |
+||
+||
+||
+|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+ticker at "Alpha" color=true
+||
+||
+||
+|                 ESC[2m# ESC[0mAESC[1;31mlESC[0mphaESC[2m The quick brownESC[0m|
+||
+||
+||
+||
+|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+scroll at "Alpha" color=true
+|                                        |
+|                                        |
+|                                        |
+| # ESC[1;31mAlphaESC[0m                                |
+|                                        |
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+pivot at "brown" color=true
+||
+||
+|                    ESC[2m|ESC[0m                   |
+|                   bESC[1;31mrESC[0mown                |
+|                    ESC[2m|ESC[0m                   |
+||
+||
+||
+|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+ticker at "brown" color=true
+||
+||
+||
+|   ESC[2mAlpha The quick ESC[0mbESC[1;31mrESC[0mownESC[2m fox. Jumped ov…ESC[0m|
+||
+||
+||
+||
+|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+scroll at "brown" color=true
+|                                        |
+| # Alpha                                |
+|                                        |
+| The quick ESC[1;31mbrownESC[0m fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| Second paragraph here. It has two      |
+| sentences.                             |
+|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+pivot at "Second" color=true
+||
+||
+|                    ESC[2m|ESC[0m                   |
+|                  SeESC[1;31mcESC[0mond                |
+|                    ESC[2m|ESC[0m                   |
+||
+||
+||
+|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+ticker at "Second" color=true
+||
+||
+||
+|   ESC[2mThen it slept. ESC[0mSeESC[1;31mcESC[0mondESC[2m paragraph here…ESC[0m|
+||
+||
+||
+||
+|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+scroll at "Second" color=true
+| The quick brown fox. Jumped over zebra |
+| today. Then it slept.                  |
+|                                        |
+| ESC[1;31mSecondESC[0m paragraph here. It has two      |
+| sentences.                             |
+|                                        |
+| # Beta                                 |
+|                                        |
+|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+pivot at "soon." color=true
+||
+||
+|                    ESC[2m|ESC[0m                   |
+|                   sESC[1;31moESC[0mon.                |
+|                    ESC[2m|ESC[0m                   |
+||
+||
+||
+|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+ticker at "soon." color=true
+||
+||
+||
+|  ESC[2mwords. Beta ends ESC[0msESC[1;31moESC[0mon.                |
+||
+||
+||
+||
+|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+scroll at "soon." color=true
+|                                        |
+| # Beta                                 |
+|                                        |
+| Beta opens with words. Beta ends ESC[1;31msoon.ESC[0m |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|ESC[2m60 wpm · 96% · 0:03 leftESC[m|

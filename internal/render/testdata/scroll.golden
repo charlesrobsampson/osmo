@@ -1,0 +1,36 @@
+middle plain=true
+| First paragraph e… |
+|                    |
+| Second[starts]here |
+| and runs on.       |
+|                    |
+middle plain=false
+| First paragraph e… |
+|                    |
+| Second ESC[7mstartsESC[0m here |
+| and runs on.       |
+|                    |
+first line on top plain=true
+| Second[starts]here |
+| and runs on.       |
+|                    |
+first line on top plain=false
+| Second ESC[7mstartsESC[0m here |
+| and runs on.       |
+|                    |
+document start plain=true
+|                    |
+|                    |
+| Second[starts]here |
+| and runs on.       |
+|                    |
+document start plain=false
+|                    |
+|                    |
+| Second ESC[7mstartsESC[0m here |
+| and runs on.       |
+|                    |
+too few rows plain=true
+| Second[starts]here |
+too few rows plain=false
+| Second ESC[7mstartsESC[0m here |
