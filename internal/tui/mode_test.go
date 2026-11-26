@@ -26,8 +26,8 @@ func TestModeKeyCyclesPivotTickerScroll(t *testing.T) {
 		t.Errorf("ticker row = %q", got)
 	}
 	m, _ = send(t, m, press('r'))
-	if got := m.Render(); !strings.Contains(got, "quick[brown]fox.") {
-		t.Errorf("scroll mode does not mark the word:\n%s", got)
+	if got := m.Render(); !strings.Contains(screenLines(m)[wordRow(8)], "[brown]") || strings.Contains(got, "quick brown") {
+		t.Errorf("scroll mode is not the word with its neighbours a row each:\n%s", got)
 	}
 	m, _ = send(t, m, press('r'))
 	if got := m.Render(); got != pivot {
@@ -44,7 +44,7 @@ func TestModesKeepThePlaceAndThePivotColumn(t *testing.T) {
 			t.Fatalf("after %d presses the position is %d, want %d", i, got, pos)
 		}
 		row, col := wordCell(t, m.Render(), "brown")
-		if row != wordRow(8) || (m.mode != modeScroll && col != render.PivotColumn(40)) {
+		if row != wordRow(8) || col != render.PivotColumn(40) {
 			t.Errorf("mode %d: word at row %d col %d", m.mode, row, col)
 		}
 		m, _ = send(t, m, press('r'))
@@ -85,36 +85,50 @@ func TestScrollAtTheEdgesOfTheDocument(t *testing.T) {
 	lines := screenLines(m)
 	for _, l := range lines[:at] {
 		if strings.TrimSpace(l) != "" {
-			t.Errorf("text above the first line: %q", l)
+			t.Errorf("text above the first word: %q", l)
 		}
 	}
-	if !strings.Contains(lines[at], "[#]Alpha") || !strings.Contains(lines[at+2], "The quick brown fox.") {
-		t.Errorf("start of document:\n%s", m.Render())
+	for i, want := range []string{"[#]", "Alpha", "The", "quick"} {
+		if !strings.Contains(lines[at+i], want) {
+			t.Errorf("row %d of the start of the document is %q, want %q", i, lines[at+i], want)
+		}
 	}
 	e.Seek(m.doc.WordCount() - 1)
 	lines = screenLines(m)
-	if !strings.Contains(lines[at], "ends[soon.]") {
+	if !strings.Contains(lines[at], "[soon.]") || !strings.Contains(lines[at-1], "ends") {
 		t.Errorf("end of document:\n%s", m.Render())
 	}
 	for _, l := range lines[at+1 : len(lines)-1] {
 		if strings.TrimSpace(l) != "" {
-			t.Errorf("text below the last line: %q", l)
+			t.Errorf("text below the last word: %q", l)
 		}
 	}
 }
 
-func TestScrollShowsLinesOfNeighbouringParagraphs(t *testing.T) {
+func TestScrollRunsOnAcrossParagraphs(t *testing.T) {
 	m, _, _ := newTest(t, peekText)
 	m = seek(t, m, "Second")
 	m, _ = send(t, m, press('r'))
 	m, _ = send(t, m, press('r'))
 	lines := screenLines(m)
 	at := wordRow(8)
-	if !strings.Contains(lines[at], "[Second]paragraph here.") {
-		t.Fatalf("current line:\n%s", m.Render())
+	if !strings.Contains(lines[at], "[Second]") {
+		t.Fatalf("current word:\n%s", m.Render())
 	}
-	if !strings.Contains(lines[at-2], "Then it slept.") || strings.TrimSpace(lines[at-1]) != "" {
-		t.Errorf("paragraph before:\n%s", m.Render())
+	if !strings.Contains(lines[at-1], "slept.") || !strings.Contains(lines[at+1], "paragraph") {
+		t.Errorf("neighbours are not the words around it, paragraph break or not:\n%s", m.Render())
+	}
+}
+
+func TestScrollFollowsThePosition(t *testing.T) {
+	m, e, _ := newTest(t, peekText)
+	m = seek(t, m, "quick")
+	m, _ = send(t, m, press('r'))
+	m, _ = send(t, m, press('r'))
+	before := m.Render()
+	e.Seek(e.Pos() + 1)
+	if after := m.Render(); after == before || !strings.Contains(after, "[brown]") {
+		t.Errorf("the words did not scroll by one:\n%s\n--- was\n%s", after, before)
 	}
 }
 
@@ -147,12 +161,16 @@ func TestPeekStaysOnTopOfTheMode(t *testing.T) {
 }
 
 func TestModesFitAnySize(t *testing.T) {
+	sizes := [][2]int{{1, 1}, {2, 2}, {5, 3}, {12, 4}, {40, 9}, {80, 30}}
+	for h := 1; h <= 30; h++ {
+		sizes = append(sizes, [2]int{21, h})
+	}
 	for _, text := range []string{peekText, "one", ""} {
 		m2, _, _ := newTest(t, text)
 		for _, color := range []bool{false, true} {
 			m2.opts.Color = color
 			for i := 0; i < 3; i++ {
-				for _, size := range [][2]int{{1, 1}, {2, 2}, {5, 3}, {12, 4}, {40, 9}, {80, 30}} {
+				for _, size := range sizes {
 					next, _ := send(t, m2, tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 					lines := screenLines(next)
 					if len(lines) != size[1] {
