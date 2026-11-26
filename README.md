@@ -11,6 +11,7 @@ osmo [flags] [path]
 
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
   --version    print the version and exit
   --help       show this help
 ```
