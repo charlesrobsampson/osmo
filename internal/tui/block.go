@@ -230,7 +230,7 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 	body, limit := m.blockBody(b, rows-1, width)
 	hint := sep + "space resumes" + sep + "esc closes"
 	if (limit.Row > 0 || limit.Col > 0) && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) {
-		hint += sep + "hjkl scroll"
+		hint = sep + "hjkl scroll" + hint // first: the narrowest screens cut the end
 	}
 	out[0] = cond.Truncate(label+hint, width, ellipsis)
 	copy(out[1:], body)
