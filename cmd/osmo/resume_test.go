@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -68,5 +69,41 @@ func TestNoStoreOrNoDirKeepsNothing(t *testing.T) {
 	}
 	if f.started.Init() != nil {
 		t.Error("save timer started with no state directory")
+	}
+}
+
+func TestCapitalMarkOpensTheOtherDocumentAtItsPlace(t *testing.T) {
+	f, s := resumeEnv(t)
+	a := write(t, "a.txt", "alpha beta gamma delta epsilon\n")
+	b := write(t, "b.txt", "one two three\n")
+	keys := func(m tea.Model, text string) tea.Model {
+		for _, r := range text {
+			m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		return m
+	}
+	var shown []string
+	script := []string{"GmAq", ",A"}
+	f.env.start = func(m tea.Model, _ io.Reader) error {
+		f.runs++
+		if f.runs > len(script) {
+			shown = append(shown, viewOf(t, m))
+			return nil
+		}
+		keys(m, script[f.runs-1])
+		return nil
+	}
+	var out, errb bytes.Buffer
+	if code := runWith([]string{a}, &out, &errb, f.env); code != 0 {
+		t.Fatalf("code %d: %s", code, errb.String())
+	}
+	if code := runWith([]string{b}, &out, &errb, f.env); code != 0 {
+		t.Fatalf("code %d: %s", code, errb.String())
+	}
+	if f.runs != 3 || len(shown) != 1 || !strings.Contains(shown[0], "epsilon") {
+		t.Fatalf("runs %d, shown %q: want the third run on a.txt at its last word", f.runs, shown)
+	}
+	if g := s.Globals()['A']; g.Pos != 4 {
+		t.Errorf("global mark %+v", g)
 	}
 }

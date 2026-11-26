@@ -60,9 +60,9 @@ func currentItem(items []listItem, pos int) int {
 }
 
 // slotCols is the width of the side column, or 0 when the screen is too narrow
-// or neither the tree nor the search results are open.
+// or none of the tree, the search results and the marks list are open.
 func (m Model) slotCols() int {
-	if !(m.treeOpen || m.search.open) || m.width < treeMinWidth {
+	if !(m.treeOpen || m.search.open || m.marks.open) || m.width < treeMinWidth {
 		return 0
 	}
 	return min(m.width/3, treeMaxCols)

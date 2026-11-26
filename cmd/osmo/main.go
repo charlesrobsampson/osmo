@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -87,22 +90,38 @@ func openReader(src source, env environment) error {
 	if !env.isTerminal() {
 		return errors.New("the reader needs a terminal on standard output")
 	}
+	at := -1
+	for {
+		next, err := readOnce(src, at, env)
+		if err != nil || next == nil {
+			return err
+		}
+		src, at = source{kind: fromFile, path: next.Path}, next.Pos
+	}
+}
+
+// readOnce runs the reader on one document until it quits. at, when not
+// negative, is where to start instead of the saved place. It returns the
+// document to continue with when a capital mark asked for another one.
+func readOnce(src source, at int, env environment) (*state.Global, error) {
 	var d *doc.Document
 	var err error
 	path := src.path
 	if src.kind == fromStdin {
 		if env.stdin == nil {
-			return errors.New("no standard input")
+			return nil, errors.New("no standard input")
 		}
 		d, err = parseInput(env.stdin, stdinName, false)
 	} else {
 		d, err = loadDocument(path)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
 	var save func(pos, wpm int) error
+	topts := tui.Options{}
+	var switchTo *state.Global
 	// Piped text has no name to remember it by, so only files resume and
 	// become the document -c continues.
 	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
@@ -115,11 +134,25 @@ func openReader(src source, env environment) error {
 		engine.Seek(r.Pos)
 		// A failed save must never stop the reader: the model only retries it.
 		save = func(pos, wpm int) error { return env.store.Save(path, state.Resume{Pos: pos, WPM: wpm}) }
+		if at >= 0 {
+			engine.Seek(at)
+		}
+		if p, err := filepath.Abs(path); err == nil {
+			topts.Path = p
+		}
+		topts.Marks = env.store.LoadMarks(path, d.WordCount())
+		topts.SaveMarks = func(m state.Marks) error { return env.store.SaveMarks(path, m) }
+		topts.Globals = env.store.Globals
+		topts.SetGlobal = func(r rune, pos int) error { return env.store.SetGlobal(r, path, pos) }
+		topts.OpenDoc = func(p string, pos int) tea.Cmd {
+			switchTo = &state.Global{Path: p, Pos: pos}
+			return tea.Quit
+		}
 	}
 	var input io.Reader
 	if env.keyboard != nil {
 		if input, err = env.keyboard(); err != nil {
-			return err
+			return nil, err
 		}
 		if c, ok := input.(io.Closer); ok {
 			defer c.Close()
@@ -131,7 +164,9 @@ func openReader(src source, env environment) error {
 		_ = env.store.SaveLast(path)
 	}
 	color, altScreen := termCaps(env.getenv)
-	return env.start(tui.New(d, engine, tui.Options{Color: color, AltScreen: altScreen, Save: save}), input)
+	topts.Color, topts.AltScreen, topts.Save = color, altScreen, save
+	err = env.start(tui.New(d, engine, topts), input)
+	return switchTo, err
 }
 
 // errFlag marks errors the flag package has already reported on stderr.

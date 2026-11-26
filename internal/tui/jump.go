@@ -9,10 +9,15 @@ import (
 )
 
 // jump moves to pos as a large jump, which Options.Jump hears about.
-func (m Model) jump(pos int) {
+func (m *Model) jump(pos int) {
 	from := m.engine.Pos()
 	m.engine.Seek(pos)
-	if m.opts.Jump != nil && m.engine.Pos() != from {
+	if m.engine.Pos() == from {
+		return
+	}
+	m.marks.data.Trail.Push(from)
+	m.marks.saved = false
+	if m.opts.Jump != nil {
 		m.opts.Jump(from, m.engine.Pos())
 	}
 }
