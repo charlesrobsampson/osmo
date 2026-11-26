@@ -111,3 +111,41 @@ func TestListEmptyAndTiny(t *testing.T) {
 		t.Errorf("zero rows = %q", v)
 	}
 }
+
+func TestListViewDashes(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		item  listItem
+		width int
+		want  string
+	}{
+		{"flat", listItem{Text: "plain"}, 12, "> plain     "},
+		{"depth 1", listItem{Text: "Intro", Level: 1}, 12, "> - Intro   "},
+		{"depth 2", listItem{Text: "Setup", Level: 2}, 12, "> -- Setup  "},
+		{"depth 3", listItem{Text: "Details", Level: 3}, 12, "> --- Detail"},
+		{"depth 4", listItem{Text: "Deep", Level: 4}, 12, "> ---- Deep "},
+		{"depth 5", listItem{Text: "Deeper", Level: 5}, 14, "> ----- Deeper"},
+		{"long title cut after dashes", listItem{Text: "a very long heading", Level: 2}, 12, "> -- a very "},
+		{"wide title", listItem{Text: "日本語の見出し", Level: 1}, 12, "> - 日本語の"},
+		{"dashes cut at narrow width", listItem{Text: "x", Level: 5}, 5, "> ---"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := newList([]listItem{c.item}).Resize(1).View(c.width, 1, false)[0]
+			if got != c.want {
+				t.Errorf("row = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestListViewNeverOverflows(t *testing.T) {
+	for level := 0; level <= 6; level++ {
+		for width := 1; width <= 16; width++ {
+			it := listItem{Text: "日本語 title", Level: level}
+			got := newList([]listItem{it}).Resize(1).View(width, 1, false)[0]
+			if cellWidth(got) != width {
+				t.Errorf("level %d width %d: %q is %d cells", level, width, got, cellWidth(got))
+			}
+		}
+	}
+}
