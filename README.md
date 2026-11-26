@@ -110,10 +110,11 @@ Markdown document with headings. Copying does not pause or move the reader.
 | r | next read mode: pivot, ticker, scroll, page, and back to pivot |
 
 - **pivot** is the default: one word with its pivot letter on a fixed column.
-- **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode.
-- **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
+- **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode. The guide mark pivot draws above the word stays above it (given three rows or more).
+- **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The current word is flanked by em dashes (`— word —`), in color and in plain text, and the others are not marked. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
+- **page** is the text wrapped into lines: the current paragraph's neighbourhood with the current line on the word row and the current word marked. The text moves up a line at a time as you read.
 
-Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]`, the same marker peek uses. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
+Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
 
 ## Long tokens
 
