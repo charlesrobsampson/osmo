@@ -85,18 +85,22 @@ func (m Model) reader(rows, width int) []string {
 			return lines
 		}
 	}
-	out := make([]string, rows)
-	if rows <= 0 {
-		return out
+	return aroundWord(rows, width, render.Pivot(m.word(), width, m.style()), m.style())
+}
+
+// aroundWord puts line on the word row, between the guide marks when there are
+// rows for them.
+func aroundWord(rows, width int, line string, s render.Style) []string {
+	out := make([]string, max(rows, 0))
+	switch {
+	case rows <= 0:
+	case rows < 3:
+		out[wordRow(rows)] = line
+	default:
+		top, _, bottom := render.PivotLines("", width, s)
+		at := wordRow(rows) - 1
+		out[at], out[at+1], out[at+2] = top, line, bottom
 	}
-	word := m.word()
-	if rows < 3 {
-		out[wordRow(rows)] = render.Pivot(word, width, m.style())
-		return out
-	}
-	top, mid, bottom := render.PivotLines(word, width, m.style())
-	at := wordRow(rows) - 1
-	out[at], out[at+1], out[at+2] = top, mid, bottom
 	return out
 }
 
