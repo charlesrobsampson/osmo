@@ -69,7 +69,7 @@ func (m *Model) setQuery(q string) {
 
 // searchKey handles a key while the prompt has the keys. Every key is text for
 // the query except the few that edit or leave it.
-func (m Model) searchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+func (m Model) searchKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		return m.act(keys.Quit)
@@ -183,4 +183,58 @@ func (m Model) searchLabel() string {
 		return fmt.Sprintf("/%s %d/%d", m.search.query, cur+1, n)
 	}
 	return fmt.Sprintf("/%s %d", m.search.query, n)
+}
+
+func init() {
+	register(feature{name: "search",
+		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if m.search.prompting {
+				next, cmd := m.searchKey(msg)
+				return next, cmd, true
+			}
+			if m.search.query != "" {
+				next, ok := m.resultsKey(keyName(msg))
+				return next, nil, ok
+			}
+			return m, nil, false
+		},
+		modal: func(m Model) bool { return m.search.prompting },
+		side: func(m Model, rows int) ([]string, int, bool) {
+			cols := m.slotCols()
+			switch {
+			case m.search.prompting && cols == 0:
+				return m.search.results.View(m.width, rows, m.opts.Color), m.width, true
+			case m.search.open && cols > 0:
+				return m.search.results.View(cols, rows, m.opts.Color), cols, true
+			}
+			return nil, 0, false
+		},
+		status: func(m Model) (string, string) {
+			switch {
+			case m.search.prompting:
+				return "", m.searchLine()
+			case m.search.query != "":
+				return m.searchLabel(), ""
+			}
+			return "", ""
+		},
+		sync: func(m Model) Model {
+			m.search.results = m.search.results.Resize(m.height - 1)
+			m.syncSearch()
+			return m
+		},
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Search: func(m *Model) tea.Cmd {
+				m.openSearch()
+				return nil
+			},
+			keys.SearchNext: func(m *Model) tea.Cmd {
+				m.stepMatch(true)
+				return nil
+			},
+			keys.SearchPrev: func(m *Model) tea.Cmd {
+				m.stepMatch(false)
+				return nil
+			},
+		}})
 }

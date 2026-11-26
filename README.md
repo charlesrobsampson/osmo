@@ -34,22 +34,32 @@ other file as plain text. The reader needs a terminal.
 | Key | Does |
 |---|---|
 | space | play or pause |
-| j, k | hold to read forward or back; a tap steps one word |
 | h, l | start of this sentence (or the previous one), start of the next |
 | s, f | 25 words per minute slower, faster |
+| q, ctrl+c | quit |
+
+Each feature below lists its own keys. The default keys of every feature are
+registered by the feature itself (`internal/keys`), and the keymap is built from
+them.
+
+## Hold
+
+| Key | Does |
+|---|---|
+| j, k | hold to read forward or back; a tap steps one word |
+
+Holding j or k pauses play and reads while the key is down. A terminal that
+reports key release (kitty keyboard protocol) is used as such; on any other,
+including Termux, the reader reads while key repeat keeps arriving and stops
+when it ends. The keys come from the home keymap, a table in `internal/keys`.
+
+## Jump
+
+| Key | Does |
+|---|---|
 | gg, G | first word, last word |
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
-| t | show or hide the tree pane |
-| d | peek: pause and show context; pressing it again shows the next level |
-| / | search: type a query (see below) |
-| n, N | next, previous match of the last search |
-| q, ctrl+c | quit |
-
-The tree pane (60 columns or wider) lists the headings, or the first words of
-each paragraph when there are none. A `*` marks the section being read and `>`
-the selection, so it works without color. While it is open, j, k and the arrow
-keys move the selection, enter jumps the reader there, and t or esc closes it.
 
 ## Peek
 
@@ -76,6 +86,13 @@ inside the reader's area, so an open tree or kept search results stay beside it.
 text. With search results kept (after enter), `d` opens peek beside them, and
 esc closes peek first, then the search.
 
+## Search
+
+| Key | Does |
+|---|---|
+| / | search: type a query |
+| n, N | next, previous match of the last search |
+
 Search (`/`) pauses the reader and opens a prompt on the status row. The query
 is plain text, not a regular expression, and ignores case unless it has an
 uppercase letter. It matches over the whole document, across sentence and
@@ -87,10 +104,16 @@ and ctrl+c to quit. Enter jumps to the chosen result and stays paused; n and N
 then step through the matches, wrapping. Esc returns to where you pressed `/`;
 t closes the results and keeps the place.
 
-Holding j or k pauses play and reads while the key is down. A terminal that
-reports key release (kitty keyboard protocol) is used as such; on any other,
-including Termux, the reader reads while key repeat keeps arriving and stops
-when it ends. The keys come from the home keymap, a table in `internal/keys`.
+## Tree
+
+| Key | Does |
+|---|---|
+| t | show or hide the tree pane |
+
+The tree pane (60 columns or wider) lists the headings, or the first words of
+each paragraph when there are none. A `*` marks the section being read and `>`
+the selection, so it works without color. While it is open, j, k and the arrow
+keys move the selection, enter jumps the reader there, and t or esc closes it.
 
 On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
 screen is plain text with the same layout, and the alternate screen is not

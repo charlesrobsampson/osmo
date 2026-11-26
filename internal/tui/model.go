@@ -74,6 +74,8 @@ type Model struct {
 	holdGen  int       // which hold loop a tick belongs to
 	nextStep time.Time // when the hold loop reads its next word
 
+	ext map[string]any // state of features that add no field here, see setExt
+
 	treeOpen  bool
 	tree      list       // the tree pane's list
 	treeItems []listItem // its items, from the document's headings or paragraphs
@@ -141,13 +143,11 @@ func (m Model) save() {
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	next, cmd := m.update(msg)
 	if nm, ok := next.(Model); ok {
-		nm.tree = nm.tree.Resize(nm.height - 1)
-		nm.search.results = nm.search.results.Resize(nm.height - 1)
-		nm.syncTree()
-		if nm.peek.open {
-			nm.syncPeek()
+		for _, f := range features {
+			if f.sync != nil {
+				nm = f.sync(nm)
+			}
 		}
-		nm.syncSearch()
 		return nm, cmd
 	}
 	return next, cmd

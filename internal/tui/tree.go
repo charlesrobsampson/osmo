@@ -4,7 +4,10 @@ import (
 	"sort"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
 const (
@@ -112,4 +115,34 @@ func (m Model) treeKey(name string) (Model, bool) {
 		return m, false
 	}
 	return m, true
+}
+
+func init() {
+	register(feature{name: "tree",
+		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if !m.treeShown() {
+				return m, nil, false
+			}
+			next, ok := m.treeKey(keyName(msg))
+			return next, nil, ok
+		},
+		modal: func(m Model) bool { return m.treeShown() },
+		side: func(m Model, rows int) ([]string, int, bool) {
+			cols := m.slotCols()
+			if cols == 0 || m.search.open {
+				return nil, 0, false
+			}
+			return m.tree.View(cols, rows, m.opts.Color), cols, true
+		},
+		sync: func(m Model) Model {
+			m.tree = m.tree.Resize(m.height - 1)
+			m.syncTree()
+			return m
+		},
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Tree: func(m *Model) tea.Cmd {
+				m.toggleTree()
+				return nil
+			},
+		}})
 }

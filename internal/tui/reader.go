@@ -28,20 +28,29 @@ func (m Model) Render() string {
 	}
 	rows := m.height - 1 // the last row is the status line
 	lines := make([]string, 0, m.height)
-	if m.search.prompting && m.slotCols() == 0 {
-		lines = append(lines, m.search.results.View(m.width, rows, m.opts.Color)...)
-	} else if cols := m.slotCols(); cols > 0 {
-		pane := m.tree
-		if m.search.open {
-			pane = m.search.results
+	var side []string
+	var cols int
+	var found bool
+	for _, f := range features {
+		if f.side == nil {
+			continue
 		}
-		paneLines := pane.View(cols, rows, m.opts.Color)
+		if side, cols, found = f.side(m, rows); found {
+			break
+		}
+	}
+	// A hook that returns the screen's whole width has taken the screen: there
+	// is no reader beside it.
+	switch {
+	case !found:
+		lines = append(lines, m.reader(rows, m.width)...)
+	case cols >= m.width:
+		lines = append(lines, side...)
+	default:
 		body := m.reader(rows, m.paneWidth())
 		for i := range body {
-			lines = append(lines, paneLines[i]+"|"+body[i])
+			lines = append(lines, side[i]+"|"+body[i])
 		}
-	} else {
-		lines = append(lines, m.reader(rows, m.width)...)
 	}
 	lines = append(lines, m.status())
 	return strings.Join(lines, "\n")
@@ -49,8 +58,13 @@ func (m Model) Render() string {
 
 // reader returns rows lines, width cells wide, with the word in the vertical middle.
 func (m Model) reader(rows, width int) []string {
-	if m.peek.open {
-		return m.peekRows(rows, width)
+	for _, f := range features {
+		if f.body == nil {
+			continue
+		}
+		if lines, ok := f.body(m, rows, width); ok {
+			return lines
+		}
 	}
 	out := make([]string, rows)
 	if rows <= 0 {
@@ -82,13 +96,19 @@ func (m Model) word() string {
 }
 
 func (m Model) status() string {
-	if m.search.prompting {
-		return m.searchLine()
-	}
 	pos := m.engine.Pos()
 	heading := m.headingAt(pos)
-	if m.search.query != "" {
-		heading = m.searchLabel()
+	for _, f := range features {
+		if f.status == nil {
+			continue
+		}
+		h, line := f.status(m)
+		if line != "" {
+			return line
+		}
+		if h != "" {
+			heading = h
+		}
 	}
 	line := statusLine(heading, m.engine.Config().WPM,
 		percent(pos, m.doc.WordCount()), m.engine.Remaining(pos).Time, m.width)
