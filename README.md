@@ -191,8 +191,10 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 In `pop` the space of the panes is kept while the text flows, so the word never
 moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
 what they changed. The side columns need 60 columns and the keys row 9 rows,
-or they are left out. The stats pane carries counts only: the word number,
-the percent, the speed, the time left and the section number. The keys pane
+or they are left out. The stats pane shows the word number, the percent
+(marked `~` while blocks are still ahead), the speed, the time left of the words
+with the number of blocks after it (`3:00 + 2 blocks`), and the section number
+and title. The keys pane
 lists the bindings of the keymap. Both are plain text.
 
 A tree that a preset shows leaves j and k to the reader; press `t` to give it
