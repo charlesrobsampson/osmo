@@ -121,7 +121,10 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 	}
 	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
 	var save func(pos, wpm int) error
-	topts := tui.Options{Long: long}
+	topts := tui.Options{Long: long, Title: filepath.Base(path)}
+	if src.kind == fromStdin {
+		topts.Title = "stdin"
+	}
 	var switchTo *state.Global
 	// Piped text has no name to remember it by, so only files resume and
 	// become the document -c continues.
