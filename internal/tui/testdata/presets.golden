@@ -99,9 +99,9 @@
 |                                                            |                   |
 |One · 60 wpm · 0% · 0:25 left|
 == cockpit 80x24 paused
-|>*One                     |                                 |word  1 / 13       |
-|    Two                   |                                 |read  0%           |
-|  Three                   |                                 |speed 60 wpm       |
+|>*- One                   |                                 |word  1 / 13       |
+|  -- Two                  |                                 |read  0%           |
+|  - Three                 |                                 |speed 60 wpm       |
 |                          |                                 |left  0:25         |
 |                          |                                 |-------------------|
 |                          |                                 |part  1 / 3        |
@@ -124,9 +124,9 @@
 |                                                                                |
 |One · 60 wpm · 0% · 0:25 left|
 == pop 80x24 paused
-|>*One                     |                                 |word  1 / 13       |
-|    Two                   |                                 |read  0%           |
-|  Three                   |                                 |speed 60 wpm       |
+|>*- One                   |                                 |word  1 / 13       |
+|  -- Two                  |                                 |read  0%           |
+|  - Three                 |                                 |speed 60 wpm       |
 |                          |                                 |left  0:25         |
 |                          |                                 |-------------------|
 |                          |                                 |part  1 / 3        |

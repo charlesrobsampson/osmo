@@ -23,14 +23,14 @@ const (
 	treeMaxCols = 30
 )
 
-// treeItems is the list for the tree pane: the headings, indented by level, or
+// treeItems is the list for the tree pane: the headings, marked by level, or
 // when there are none the first words of each paragraph. Value is the position
 // of the first word of the section.
 func treeItems(d *doc.Document) []listItem {
 	if len(d.Headings) > 0 {
 		items := make([]listItem, len(d.Headings))
 		for i, h := range d.Headings {
-			items[i] = listItem{Text: h.Title, Level: max(h.Level-1, 0), Value: h.Pos}
+			items[i] = listItem{Text: h.Title, Level: h.Level, Value: h.Pos}
 		}
 		return items
 	}
