@@ -17,36 +17,69 @@ func statsRows(m Model, width int) []string {
 	return rows
 }
 
+// Each step of "l" moves to the next sentence; the rows are literals so a
+// change in how the pane counts shows up here.
 func TestStatsRows(t *testing.T) {
 	tests := []struct {
-		name        string
-		pos         int
-		word, read  string
-		blocks      string // what follows the words time
-		part, title string
+		name  string
+		keys  string
+		wantR []string
 	}{
-		{"start, blocks ahead", 0, "1 / 15", "~0%", " + 2 blocks", "1 / 2", "One"},
-		{"one block ahead", 12, "13 / 15", "~80%", " + 1 block", "2 / 2", "Two is a rather long title"},
-		{"no blocks left", 14, "15 / 15", "93%", "", "2 / 2", "Two is a rather long title"},
-		{"end", 15, "15 / 15", "100%", "", "2 / 2", "Two is a rather long title"},
+		{"start, two blocks ahead", "", []string{"word  1 / 15", "read  ~0%", "speed 60 wpm", "left  0:25 + 2 blocks", "part  1 / 2", "One"}},
+		{"second section, two blocks ahead", "ll", []string{"word  6 / 15", "read  ~33%", "speed 60 wpm", "left  0:16 + 2 blocks", "part  2 / 2", "Two is a rather long title"}},
+		{"one block ahead", "lll", []string{"word  12 / 15", "read  ~73%", "speed 60 wpm", "left  0:08 + 1 block", "part  2 / 2", "Two is a rather long title"}},
+		{"no blocks left", "lllll", []string{"word  15 / 15", "read  93%", "speed 60 wpm", "left  0:03", "part  2 / 2", "Two is a rather long title"}},
 	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			m, e, _ := newTestMD(t, statsText)
-			e.Seek(tc.pos)
-			left := e.Remaining(tc.pos)
-			words := left.Time - time.Duration(left.Blocks)*e.Config().BlockEstimate
-			want := []string{
-				"word  " + tc.word, "read  " + tc.read, "speed 60 wpm",
-				"left  " + formatLeft(words) + tc.blocks, "part  " + tc.part, tc.title,
-			}
-			got := statsRows(m, 40)
-			for i, w := range want {
-				if got[i] != w {
-					t.Errorf("row %d = %q, want %q\n%s", i, got[i], w, strings.Join(got, "\n"))
+	for _, estimate := range []time.Duration{10 * time.Second, 100 * time.Second} {
+		for _, tc := range tests {
+			t.Run(fmt.Sprintf("%s, block estimate %s", tc.name, estimate), func(t *testing.T) {
+				m, e, _ := newTestMD(t, statsText)
+				cfg := e.Config()
+				cfg.BlockEstimate = estimate
+				e.SetConfig(cfg)
+				m, _ = typeKeys(t, m, tc.keys)
+				got := statsRows(m, 40)
+				for i, want := range tc.wantR {
+					if got[i] != want {
+						t.Errorf("row %d = %q, want %q\n%s", i, got[i], want, strings.Join(got, "\n"))
+					}
 				}
-			}
-		})
+			})
+		}
+	}
+}
+
+func TestStatsSpeedKeys(t *testing.T) {
+	m, _, _ := newTestMD(t, statsText)
+	for _, tc := range []struct{ keys, want string }{{"f", "speed 85 wpm"}, {"ss", "speed 35 wpm"}} {
+		m, _ = typeKeys(t, m, tc.keys)
+		if got := statsRows(m, 40)[2]; got != tc.want {
+			t.Errorf("after %q the speed row is %q, want %q", tc.keys, got, tc.want)
+		}
+	}
+}
+
+func TestStatsLongTitleEndsInEllipsis(t *testing.T) {
+	m, _, _ := newTestMD(t, statsText)
+	m, _ = typeKeys(t, m, "ll")
+	if got := statsRows(m, 20)[5]; got != "Two is a rather lo…" {
+		t.Errorf("title row = %q", got)
+	}
+}
+
+func TestStatsTabbedSlot(t *testing.T) {
+	m, _, _ := newTestMD(t, statsText)
+	m = toPreset(t, resize(t, m, 100, 24), "dash")
+	if got := m.Render(); !strings.Contains(got, "[Stats]") || !strings.Contains(got, "left  0:25 + 2 blocks") {
+		t.Fatalf("dash does not open on the stats tab:\n%s", got)
+	}
+	m, _ = send(t, m, press('?'))
+	if got := m.Render(); strings.Contains(got, "left  0:25") || !strings.Contains(got, "[Keys]") {
+		t.Fatalf("keys tab still shows the stats:\n%s", got)
+	}
+	m, _ = send(t, m, press('i'))
+	if got := m.Render(); !strings.Contains(got, "[Stats]") || !strings.Contains(got, "read  ~0%") {
+		t.Fatalf("i did not bring the stats tab back:\n%s", got)
 	}
 }
 
@@ -68,14 +101,6 @@ func TestStatsEmptyDocument(t *testing.T) {
 	}
 }
 
-func TestStatsFollowSpeed(t *testing.T) {
-	m, e, _ := newTestMD(t, statsText)
-	e.SetWPM(120)
-	if got := statsRows(m, 40)[2]; got != "speed 120 wpm" {
-		t.Errorf("speed row = %q", got)
-	}
-}
-
 func TestStatsBeforeFirstHeading(t *testing.T) {
 	m, _, _ := newTestMD(t, "intro words here\n\n# Later\n\nbody\n")
 	got := statsRows(m, 40)
@@ -85,13 +110,13 @@ func TestStatsBeforeFirstHeading(t *testing.T) {
 }
 
 func TestStatsNeverWiderThanPane(t *testing.T) {
-	for _, pos := range []int{0, 12, 15} {
+	for _, keys := range []string{"", "lll", "lllll"} {
 		for w := 1; w <= 40; w++ {
-			m, e, _ := newTestMD(t, statsText)
-			e.Seek(pos)
+			m, _, _ := newTestMD(t, statsText)
+			m, _ = typeKeys(t, m, keys)
 			for i, row := range m.statsSlot(w, 8) {
 				if cellWidth(row) != w {
-					t.Fatalf("pos %d width %d row %d is %d cells: %q", pos, w, i, cellWidth(row), row)
+					t.Fatalf("keys %q width %d row %d is %d cells: %q", keys, w, i, cellWidth(row), row)
 				}
 			}
 		}
@@ -99,12 +124,27 @@ func TestStatsNeverWiderThanPane(t *testing.T) {
 }
 
 func TestStatsGolden(t *testing.T) {
+	docs := []struct {
+		name, text string
+		md         bool
+		keys       []string
+	}{
+		{"markdown with code blocks", statsText, true, []string{"", "lll", "lllll"}},
+		{"markdown with a table", "# Data\n\nbefore the table.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nafter it.\n", true, []string{"", "ll", "lll"}},
+		{"plain text", "one two three. four five six.", false, []string{"", "l", "ll"}},
+		{"empty", "", false, []string{""}},
+	}
 	var b strings.Builder
-	for _, w := range []int{28, 20, 12} {
-		for _, pos := range []int{0, 12, 14, 15} {
-			m, e, _ := newTestMD(t, statsText)
-			e.Seek(pos)
-			fmt.Fprintf(&b, "@%d pos %d\n%s\n", w, pos, strings.Join(m.statsSlot(w, 8), "\n"))
+	for _, d := range docs {
+		for _, w := range []int{28, 20, 12} {
+			for _, keys := range d.keys {
+				m, _, _ := newTest(t, d.text)
+				if d.md {
+					m, _, _ = newTestMD(t, d.text)
+				}
+				m, _ = typeKeys(t, m, keys)
+				fmt.Fprintf(&b, "%s @%d keys %q\n%s\n", d.name, w, keys, strings.Join(m.statsSlot(w, 8), "\n"))
+			}
 		}
 	}
 	golden(t, "testdata/stats.golden", b.String())
