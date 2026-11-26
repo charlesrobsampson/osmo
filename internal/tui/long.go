@@ -25,6 +25,14 @@ const DefaultLongLen = 14
 
 var longNames = [longModes]string{"ticker", "split", "whole"}
 
+var longMeanings = [longModes]string{
+	"the whole token on a line, the part being read marked",
+	"each part as its own word",
+	"one flash; < > slide the view along a word wider than the screen",
+}
+
+const longExample = "cmd/jybe/queue_test.go"
+
 func (l Long) String() string { return longNames[l] }
 
 // ParseLong reads the name of a Long as String gives it.
@@ -37,7 +45,10 @@ func ParseLong(s string) (Long, error) {
 	return 0, fmt.Errorf("long %q is not one of ticker, split, whole", s)
 }
 
-const longExt = "long"
+const (
+	longExt     = "long"
+	longNoteExt = "long-note"
+)
 
 // longState is what the user changed after the model was made: the setting, and
 // how far the window on a whole token is moved, for the word at.
@@ -85,10 +96,28 @@ func init() {
 				s := m.long()
 				s.mode, s.set, s.shift = (s.mode+1)%longModes, true, 0
 				setExt(m, longExt, s)
+				setExt(m, longNoteExt, fmt.Sprintf("long words: %s (%s), e.g. %s", s.mode, longMeanings[s.mode], longExample))
 				return nil
 			},
 			keys.WindowLeft:  moveWindow(-1),
 			keys.WindowRight: moveWindow(1),
+		},
+		key: func(m Model, _ tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if ext[string](m, longNoteExt) != "" {
+				setExt(&m, longNoteExt, "")
+			}
+			return m, nil, false
+		},
+		status: func(m Model) (string, string) {
+			if note := ext[string](m, longNoteExt); note != "" {
+				return "", cond.Truncate(note, m.width, ellipsis)
+			}
+			if m.long().mode == LongWhole && m.mode == modePivot && !m.peek.open {
+				if lo, hi := render.ShiftRange(m.word(), m.paneWidth()); lo != hi {
+					return "", "< > slide"
+				}
+			}
+			return "", ""
 		},
 		body: func(m Model, rows, width int) ([]string, bool) {
 			if m.peek.open || m.mode != modePivot || m.doc.WordCount() == 0 {

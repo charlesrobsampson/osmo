@@ -284,3 +284,79 @@ func TestLongGolden(t *testing.T) {
 		golden(t, "testdata/long_"+mode.String()+".golden", b.String())
 	}
 }
+
+func TestLongKeyNamesTheNewSettingOnTheStatusRow(t *testing.T) {
+	tests := []struct {
+		start Long
+		want  string
+	}{
+		{LongTicker, "long words: split (each part as its own word), " + "e.g. " + longExample},
+		{LongSplit, "long words: whole (one flash; < > slide the view along a word wider than the screen), " + "e.g. " + longExample},
+		{LongWhole, "long words: ticker (the whole token on a line, the part being read marked), " + "e.g. " + longExample},
+	}
+	for _, tt := range tests {
+		for _, color := range []bool{false, true} {
+			m, _, _ := newLong(t, longText, Options{Long: tt.start, Color: color})
+			m = resize(t, m, 120, 9)
+			m, _ = send(t, m, press('L'))
+			if got := sgr.ReplaceAllString(statusRow(m), ""); got != tt.want {
+				t.Errorf("from %v, color %v: status %q, want %q", tt.start, color, got, tt.want)
+			}
+		}
+	}
+}
+
+func TestLongNoteClearsOnTheNextKey(t *testing.T) {
+	m, _, _ := newLong(t, longText, Options{})
+	m = resize(t, m, 120, 9)
+	m, _ = send(t, m, press('L'))
+	m, _ = send(t, m, press('x'))
+	if got := statusRow(m); strings.Contains(got, "long words") {
+		t.Errorf("status still %q", got)
+	}
+}
+
+func TestLongNoteIsCutToTheWidth(t *testing.T) {
+	for _, width := range []int{10, 20, 40, 60} {
+		m, _, _ := newLong(t, longText, Options{})
+		m = resize(t, m, width, 9)
+		m, _ = send(t, m, press('L'))
+		got := statusRow(m)
+		if w := cond.StringWidth(got); w > width || !strings.HasSuffix(got, "…") {
+			t.Errorf("width %d: %q is %d cells and does not end in the ellipsis", width, got, w)
+		}
+	}
+}
+
+func TestLongWholeHintsToSlideOnlyForACutWord(t *testing.T) {
+	tests := []struct {
+		name  string
+		long  Long
+		word  string
+		color bool
+		hint  bool
+	}{
+		{"cut word", LongWhole, longPath, false, true},
+		{"cut word in color", LongWhole, longPath, true, true},
+		{"word that fits", LongWhole, "see", false, false},
+		{"ticker", LongTicker, longPath, false, false},
+		{"split", LongSplit, longPath, false, false},
+	}
+	for _, tt := range tests {
+		m, _, _ := newLong(t, longText, Options{Long: tt.long, Color: tt.color})
+		m = seek(t, m, tt.word)
+		got := strings.Contains(sgr.ReplaceAllString(statusRow(m), ""), "< > slide")
+		if got != tt.hint {
+			t.Errorf("%s: hint %v, want %v; status %q", tt.name, got, tt.hint, statusRow(m))
+		}
+	}
+}
+
+func TestLongWholeHintStillShowsAfterSlidingAndGoesWithTheNote(t *testing.T) {
+	m, _, _ := newLong(t, longText, Options{Long: LongWhole})
+	m = seek(t, m, longPath)
+	m, _ = send(t, m, press('>'))
+	if got := statusRow(m); got != "< > slide" {
+		t.Errorf("after sliding: %q", got)
+	}
+}
