@@ -16,9 +16,10 @@ type keyGroup struct {
 	entries []keyEntry
 }
 
-// keyEntry is one action: its keys, shortest first, and its text on screen.
+// keyEntry is one action: the text on screen and the key it sorts by, the
+// shortest of its keys.
 type keyEntry struct {
-	keys, text string
+	sortKey, text string
 }
 
 // keysLines lists the active keymap by feature, filling each row from the left
@@ -54,8 +55,10 @@ func (m Model) keysLines(width, rows int) []string {
 		flat.entries = append(flat.entries, entry)
 	}
 	groups = slices.DeleteFunc(groups, func(g keyGroup) bool { return len(g.entries) == 0 })
-	for _, g := range append(groups, flat) {
-		slices.SortFunc(g.entries, func(a, b keyEntry) int { return cmp.Compare(a.keys, b.keys) })
+	byKey := func(a, b keyEntry) int { return cmp.Compare(a.sortKey, b.sortKey) }
+	slices.SortFunc(flat.entries, byKey)
+	for _, g := range groups {
+		slices.SortFunc(g.entries, byKey)
 	}
 
 	lines := flow(groups, width)
@@ -65,10 +68,9 @@ func (m Model) keysLines(width, rows int) []string {
 	out := make([]string, rows)
 	for i := range out {
 		if i < len(lines) {
-			out[i] = padCells(lines[i], width)
-		} else {
-			out[i] = padCells("", width)
+			out[i] = lines[i]
 		}
+		out[i] = padCells(out[i], width)
 	}
 	return out
 }

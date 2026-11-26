@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"testing"
@@ -30,44 +31,87 @@ func paneRows(t *testing.T, m Model) []string {
 
 func label(a keys.Action) string { return strings.ReplaceAll(string(a), "_", " ") }
 
+// entryTokens is each entry of the pane as one cell of text, without the group
+// name that starts a row.
+func entryTokens(rows []string) []string {
+	var out []string
+	for _, r := range rows {
+		if strings.HasPrefix(strings.TrimSpace(r), "Stats ") {
+			continue // the tab header
+		}
+		if i := strings.Index(r, ":  "); i >= 0 && !strings.Contains(r[:i], " ") {
+			r = r[i+1:]
+		} else if i := strings.Index(r, ":"); i == len(r)-1 {
+			continue
+		}
+		for _, cell := range strings.Split(r, "  ") {
+			if cell = strings.TrimSpace(cell); cell != "" {
+				out = append(out, cell)
+			}
+		}
+	}
+	return out
+}
+
+// wantEntries is what km should list: one token per action, keys shortest first.
+func wantEntries(km keys.Keymap) []string {
+	byAction := map[keys.Action][]string{}
+	for seq, act := range km {
+		byAction[act] = append(byAction[act], seq)
+	}
+	var out []string
+	for act, seqs := range byAction {
+		slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
+		out = append(out, strings.Join(seqs, " or ")+" "+label(act))
+	}
+	return out
+}
+
 func TestKeysPaneShowsEveryBoundAction(t *testing.T) {
 	m := keysScreen(t)
-	screen := strings.Join(paneRows(t, m), "\n")
-	for seq, act := range keys.Home() {
-		if !strings.Contains(screen, label(act)) {
-			t.Errorf("action %q (bound to %q) missing:\n%s", act, seq, screen)
+	rows := paneRows(t, m)
+	tokens := entryTokens(rows)
+	for _, want := range wantEntries(keys.Home()) {
+		if !slices.Contains(tokens, want) {
+			t.Errorf("entry %q missing:\n%s", want, strings.Join(rows, "\n"))
 		}
-		if !strings.Contains(screen, seq) {
-			t.Errorf("key %q of %q missing:\n%s", seq, act, screen)
-		}
+	}
+	if len(tokens) != len(wantEntries(keys.Home())) {
+		t.Errorf("%d entries shown, keymap has %d:\n%s", len(tokens), len(wantEntries(keys.Home())), strings.Join(rows, "\n"))
 	}
 }
 
 func TestKeysPaneGroupsByFeature(t *testing.T) {
 	m := keysScreen(t)
-	rows := paneRows(t, m)
-	var starts []int
-	headingOf := map[string]int{}
+	km := keys.Home()
+	km["x"] = "frobnicate"
+	rows := paneRows(t, m.WithKeymap(km))
+	var names []string
 	for _, f := range keys.Registered() {
-		at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(r, f.Name+":") })
-		if at < 0 {
-			t.Fatalf("no group %q:\n%s", f.Name, strings.Join(rows, "\n"))
-		}
-		headingOf[f.Name] = at
-		starts = append(starts, at)
+		names = append(names, f.Name)
 	}
-	slices.Sort(starts)
-	for _, f := range keys.Registered() {
-		end := len(rows)
-		if i := slices.Index(starts, headingOf[f.Name]); i+1 < len(starts) {
-			end = starts[i+1]
+	names = append(names, otherGroup)
+
+	prev := -1
+	for i, name := range names {
+		at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(r, name+":") })
+		if at <= prev {
+			t.Fatalf("group %q at row %d, after row %d (want %v in order):\n%s", name, at, prev, names, strings.Join(rows, "\n"))
 		}
-		group := strings.Join(rows[headingOf[f.Name]:end], "\n")
-		for _, b := range f.Bindings {
-			if !strings.Contains(group, label(b.Action)) {
-				t.Errorf("%q not under %q:\n%s", b.Action, f.Name, strings.Join(rows, "\n"))
+		end := len(rows)
+		if i+1 < len(names) {
+			end = slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(r, names[i+1]+":") })
+		}
+		group := entryTokens(rows[at:end])
+		for _, b := range keys.Registered()[min(i, len(names)-2)].Bindings {
+			if name != otherGroup && !slices.ContainsFunc(group, func(e string) bool { return strings.HasSuffix(e, " "+label(b.Action)) }) {
+				t.Errorf("%q not under %q: %v", b.Action, name, group)
 			}
 		}
+		prev = at
+	}
+	if last := entryTokens(rows[prev:]); !slices.Contains(last, "x frobnicate") {
+		t.Errorf("custom action not in the last group: %v", last)
 	}
 }
 
@@ -136,8 +180,11 @@ func TestKeysPaneFitsItsWidth(t *testing.T) {
 					t.Errorf("width %d: line %q is %d cells", w, l, cellWidth(l))
 				}
 			}
-			if rows == 50 && !strings.Contains(lines[0], ":") {
-				t.Errorf("width %d: first row %q does not start a group", w, lines[0])
+			if rows == 50 && !strings.HasPrefix(lines[0], "copy:") {
+				t.Errorf("width %d: first row %q does not start the first group", w, lines[0])
+			}
+			if rows == 1 && !strings.HasPrefix(lines[0], "%") {
+				t.Errorf("width %d: a one row pane starts with %q, want the first binding in key order", w, lines[0])
 			}
 		}
 	}
