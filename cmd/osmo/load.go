@@ -4,9 +4,12 @@ import (
 	"errors"
 	"io"
 	"os"
+	"runtime"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/block"
+	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/clip"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/tty"
@@ -22,6 +25,8 @@ type environment struct {
 	start      func(m tea.Model, input io.Reader) error // input nil means stdin
 	store      *state.Store                             // where resume positions live; nil keeps none
 	copy       func(text string) error                  // the clipboard; nil turns copying off
+	caps       func() caps.Caps                         // what the terminal draws; nil means plain text
+	opener     block.Opener                             // opens an image in the system viewer; nil means none
 }
 
 func systemEnv() environment {
@@ -32,6 +37,8 @@ func systemEnv() environment {
 		stdin:      os.Stdin,
 		stdinData:  stdinHasData,
 		keyboard:   systemKeyboard,
+		caps:       caps.Detect,
+		opener:     block.SystemOpener(runtime.GOOS, os.Getenv),
 		copy: func(text string) error {
 			_, err := clip.Copy(text)
 			return err
