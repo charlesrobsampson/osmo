@@ -218,8 +218,10 @@ moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
 what they changed. The side columns need 60 columns and the keys row 9 rows,
 or they are left out. The stats pane shows the word number, the percent
 (marked `~` while blocks are still ahead), the speed, the time left of the words
-with the number of blocks after it (`3:00 + 2 blocks`), and the section number
-and title. The keys pane lists the bindings of the active keymap, grouped by
+with the number of blocks after it (`3:00 + 2 blocks`), and a thin bar of how much
+of the text is read. In Markdown with headings, after the first heading, it adds
+the section number and title, the words read of the section, the time left in
+the section and a bar for the section. The bars are plain `=` and `-`. The keys pane lists the bindings of the active keymap, grouped by
 feature (`core:`, `jump:` and so on), with an action on two keys as one entry
 (`q or ctrl+c quit`). It is built from the keymap each time it is drawn, so a
 rebinding shows at once. A pane too short for every group, such as the keys

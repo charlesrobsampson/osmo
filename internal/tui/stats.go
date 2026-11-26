@@ -5,41 +5,70 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 // statsLines are the rows of the stats pane. The percent counts words, so it
 // is marked ~ while blocks are still ahead; the time of those blocks is not
-// added to the words time but counted after it.
-func (m Model) statsLines() []string {
+// added to the words time but counted after it. The bars take the pane width,
+// and the section rows only exist in a document with headings, after its first.
+func (m Model) statsLines(width int) []string {
 	pos, n := m.engine.Pos(), m.doc.WordCount()
 	left := m.engine.Remaining(pos)
 	approx := ""
 	if left.Blocks > 0 {
 		approx = "~"
 	}
-	words := left.Time - time.Duration(left.Blocks)*m.engine.Config().BlockEstimate
-	timeLeft := formatLeft(words)
-	switch left.Blocks {
-	case 0:
-	case 1:
-		timeLeft += " + 1 block"
-	default:
-		timeLeft += fmt.Sprintf(" + %d blocks", left.Blocks)
-	}
 	lines := []string{
 		fmt.Sprintf("word  %d / %d", min(pos+1, n), n),
 		fmt.Sprintf("read  %s%d%%", approx, percent(pos, n)),
 		fmt.Sprintf("speed %d wpm", m.engine.Config().WPM),
-		"left  " + timeLeft,
+		"left  " + m.formatTimeLeft(left),
+		progressBar(width, pos, n),
 	}
-	if h := m.doc.Headings; len(h) > 0 {
-		at := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
-		lines = append(lines, fmt.Sprintf("part  %d / %d", at, len(h)))
-		if title := m.headingAt(pos); title != "" {
-			lines = append(lines, title)
-		}
+	h := m.doc.Headings
+	at := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
+	if at == 0 {
+		return lines
 	}
-	return lines
+	start, end := h[at-1].Pos, n
+	if at < len(h) {
+		end = h[at].Pos
+	}
+	inSection := m.engine.Remaining(pos)
+	afterSection := m.engine.Remaining(end)
+	inSection.Time -= afterSection.Time
+	inSection.Blocks -= afterSection.Blocks
+	return append(lines,
+		fmt.Sprintf("part  %d / %d", at, len(h)),
+		h[at-1].Title,
+		fmt.Sprintf("words %d / %d", min(pos+1, end)-start, end-start),
+		"time  "+m.formatTimeLeft(inSection),
+		progressBar(width, pos-start, end-start),
+	)
+}
+
+// formatTimeLeft shows the time of the words, then the blocks counted apart.
+func (m Model) formatTimeLeft(l timing.Left) string {
+	s := formatLeft(l.Time - time.Duration(l.Blocks)*m.engine.Config().BlockEstimate)
+	switch l.Blocks {
+	case 0:
+	case 1:
+		s += " + 1 block"
+	default:
+		s += fmt.Sprintf(" + %d blocks", l.Blocks)
+	}
+	return s
+}
+
+// progressBar is plain ASCII so it needs no color and no wide glyphs.
+func progressBar(width, done, total int) string {
+	filled := 0
+	if total > 0 {
+		filled = min(max(done, 0), total) * width / total
+	}
+	return strings.Repeat("=", filled) + strings.Repeat("-", max(width-filled, 0))
 }
 
 // statsSlot draws the right-hand slot: a bar down its left edge, and the stats
@@ -59,10 +88,10 @@ func (m Model) statsSlot(width, rows int) []string {
 		if m.slotTab == tabKeys {
 			body = append(body, m.keysLines(inner, rows-1)...)
 		} else {
-			body = append(body, m.statsLines()...)
+			body = append(body, m.statsLines(inner)...)
 		}
 	} else {
-		body = m.statsLines()
+		body = m.statsLines(inner)
 	}
 	out := make([]string, rows)
 	for i := range out {
