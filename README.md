@@ -193,7 +193,11 @@ moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
 what they changed. The side columns need 60 columns and the keys row 9 rows,
 or they are left out. The stats pane carries counts only: the word number,
 the percent, the speed, the time left and the section number. The keys pane
-lists the bindings of the keymap. Both are plain text.
+lists the bindings of the active keymap, grouped by feature (`core:`, `jump:`
+and so on), with an action on two keys as one entry (`q or ctrl+c quit`). It
+is built from the keymap each time it is drawn, so a rebinding shows at once.
+A pane too short for the group names, such as the keys row, drops them and
+lists the bindings in key order. Both panes are plain text.
 
 A tree that a preset shows leaves j and k to the reader; press `t` to give it
 the keys, and `t` again to close it.
