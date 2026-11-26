@@ -73,3 +73,18 @@ func TestModeKey(t *testing.T) {
 		t.Errorf("r does %q, want %q", got, Mode)
 	}
 }
+
+func TestHelpAndToggleKeysClashWithNothing(t *testing.T) {
+	km := Home()
+	for _, seq := range Clashes() {
+		t.Errorf("%q is bound twice", seq)
+	}
+	if km["?"] != Help || km["K"] != ToggleKeys {
+		t.Errorf("? is %q and K is %q, want help and toggle_keys", km["?"], km["K"])
+	}
+	remove := Register(Feature{Name: "zz", Bindings: []Binding{{"K", Quit}}})
+	defer remove()
+	if got := Clashes(); len(got) != 1 || got[0] != "K" {
+		t.Errorf("clashes = %v, want [K]", got)
+	}
+}

@@ -73,6 +73,10 @@ func init() {
 				h.top++
 			case name == "up" || act == keys.HoldBack:
 				h.top--
+			case name == "home":
+				h.top = 0
+			case name == "end":
+				h.top = m.helpRange()
 			case name == "pgdown":
 				h.top += m.paneRows()
 			case name == "pgup":

@@ -160,3 +160,41 @@ func TestKeysRowToggleIsK(t *testing.T) {
 		t.Errorf("? did not open the help:\n%s", m.Render())
 	}
 }
+
+func TestHelpListsTheCopyKeyOfPeek(t *testing.T) {
+	m := helpScreen(t, 100, 100)
+	if got := m.Render(); !strings.Contains(got, "y copy what is shown") {
+		t.Errorf("peek's y missing from the help:\n%s", got)
+	}
+}
+
+func TestHelpScrollKeys(t *testing.T) {
+	m := helpScreen(t, 60, 10)
+	steps := []struct {
+		key  tea.KeyPressMsg
+		want func(top, max int) bool
+	}{
+		{pgDown, func(top, max int) bool { return top > 0 }},
+		{tea.KeyPressMsg{Code: tea.KeyPgUp}, func(top, max int) bool { return top == 0 }},
+		{tea.KeyPressMsg{Code: tea.KeyEnd}, func(top, max int) bool { return top == max }},
+		{tea.KeyPressMsg{Code: tea.KeyHome}, func(top, max int) bool { return top == 0 }},
+	}
+	for i, s := range steps {
+		m, _ = send(t, m, s.key)
+		if top := ext[helpState](m, helpExt).top; !s.want(top, m.helpRange()) {
+			t.Errorf("step %d: top = %d of %d", i, top, m.helpRange())
+		}
+	}
+}
+
+func TestHelpStaysInRangeWhenTheWindowGrows(t *testing.T) {
+	m := helpScreen(t, 60, 10)
+	m, _ = send(t, m, tea.KeyPressMsg{Code: tea.KeyEnd})
+	m = resize(t, m, 60, 40)
+	if top := ext[helpState](m, helpExt).top; top > m.helpRange() {
+		t.Errorf("top %d past the range %d after growing", top, m.helpRange())
+	}
+	if !strings.Contains(m.Render(), "in help") {
+		t.Errorf("last section not on screen:\n%s", m.Render())
+	}
+}

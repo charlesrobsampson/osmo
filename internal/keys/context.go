@@ -19,6 +19,7 @@ func Contexts() []ContextKey {
 		{"peek", HoldBack, nil, "scroll up"},
 		{"peek", SentenceNext, nil, "next sentence"},
 		{"peek", SentencePrev, nil, "previous sentence"},
+		{"peek", "", []string{"y"}, "copy what is shown"},
 		{"peek", PeekClose, []string{"esc"}, "close"},
 		{"peek", PlayPause, nil, "close"},
 		{"tree", "", []string{"j", "down"}, "next item"},
@@ -31,6 +32,8 @@ func Contexts() []ContextKey {
 		{"help", HoldBack, []string{"up"}, "scroll up"},
 		{"help", "", []string{"pgdown"}, "page down"},
 		{"help", "", []string{"pgup"}, "page up"},
+		{"help", "", []string{"home"}, "top"},
+		{"help", "", []string{"end"}, "bottom"},
 		{"help", Help, []string{"esc"}, "close"},
 	}
 }
