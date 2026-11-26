@@ -118,10 +118,19 @@ func (m Model) treeKey(name string) (Model, bool) {
 }
 
 func init() {
-	register(feature{name: "tree", actions: map[keys.Action]func(*Model) tea.Cmd{
-		keys.Tree: func(m *Model) tea.Cmd {
-			m.toggleTree()
-			return nil
+	register(feature{name: "tree",
+		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if !m.treeShown() {
+				return m, nil, false
+			}
+			next, ok := m.treeKey(keyName(msg))
+			return next, nil, ok
 		},
-	}})
+		modal: func(m Model) bool { return m.treeShown() },
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Tree: func(m *Model) tea.Cmd {
+				m.toggleTree()
+				return nil
+			},
+		}})
 }

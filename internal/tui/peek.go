@@ -322,11 +322,20 @@ func (m Model) peekWrappedRow(l peekLine, cur, width int) string {
 }
 
 func init() {
-	register(feature{name: "peek", actions: map[keys.Action]func(*Model) tea.Cmd{
-		keys.Peek: func(m *Model) tea.Cmd {
-			m.openPeek()
-			return nil
+	register(feature{name: "peek",
+		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if !m.peek.open {
+				return m, nil, false
+			}
+			next, ok := m.peekKey(keyName(msg))
+			return next, nil, ok
 		},
-		keys.PeekClose: func(*Model) tea.Cmd { return nil }, // peekKey closes it while open
-	}})
+		modal: func(m Model) bool { return m.peek.open },
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Peek: func(m *Model) tea.Cmd {
+				m.openPeek()
+				return nil
+			},
+			keys.PeekClose: func(*Model) tea.Cmd { return nil }, // peekKey closes it while open
+		}})
 }

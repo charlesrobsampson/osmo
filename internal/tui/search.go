@@ -69,7 +69,7 @@ func (m *Model) setQuery(q string) {
 
 // searchKey handles a key while the prompt has the keys. Every key is text for
 // the query except the few that edit or leave it.
-func (m Model) searchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+func (m Model) searchKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		return m.act(keys.Quit)
@@ -186,18 +186,31 @@ func (m Model) searchLabel() string {
 }
 
 func init() {
-	register(feature{name: "search", actions: map[keys.Action]func(*Model) tea.Cmd{
-		keys.Search: func(m *Model) tea.Cmd {
-			m.openSearch()
-			return nil
+	register(feature{name: "search",
+		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if m.search.prompting {
+				next, cmd := m.searchKey(msg)
+				return next, cmd, true
+			}
+			if m.search.query != "" {
+				next, ok := m.resultsKey(keyName(msg))
+				return next, nil, ok
+			}
+			return m, nil, false
 		},
-		keys.SearchNext: func(m *Model) tea.Cmd {
-			m.stepMatch(true)
-			return nil
-		},
-		keys.SearchPrev: func(m *Model) tea.Cmd {
-			m.stepMatch(false)
-			return nil
-		},
-	}})
+		modal: func(m Model) bool { return m.search.prompting },
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Search: func(m *Model) tea.Cmd {
+				m.openSearch()
+				return nil
+			},
+			keys.SearchNext: func(m *Model) tea.Cmd {
+				m.stepMatch(true)
+				return nil
+			},
+			keys.SearchPrev: func(m *Model) tea.Cmd {
+				m.stepMatch(false)
+				return nil
+			},
+		}})
 }
