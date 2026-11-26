@@ -37,6 +37,12 @@ func Parts(token string, limit int) []Part {
 	if limit <= 0 {
 		return whole
 	}
+	// A cell is at most a rune and a rune at least a byte: a token of at most limit
+	// bytes fits, and with fewer than two separator bytes it has fewer than two runs.
+	// Most words end here without allocating.
+	if len(token) <= limit && strings.Count(token, "/")+strings.Count(token, "_")+strings.Count(token, "-")+strings.Count(token, ".") < 2 {
+		return whole
+	}
 	cuts := separatorCuts(token)
 	if len(cuts) < 2 && cond.StringWidth(token) <= limit {
 		return whole
