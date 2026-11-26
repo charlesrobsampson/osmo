@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"os/exec"
 	"strings"
 
@@ -68,6 +69,11 @@ func (m Model) loadImage(b doc.Block, at int) tea.Cmd {
 		path, err := block.Resolve(dir, img.Src)
 		if err == nil && msg.mode == block.Inline {
 			msg.img, err = block.Load(path)
+			// The extension said a picture and the content says otherwise:
+			// the viewer may know the format.
+			if errors.Is(err, block.ErrFormat) && opener != nil {
+				msg.mode, err = block.Viewer, nil
+			}
 		}
 		if err != nil {
 			msg.err = err
@@ -178,7 +184,10 @@ func (m Model) imageRows(out []string, width int) []string {
 			out[top+i] = strings.Repeat(" ", (width-im.cols)/2) + line
 		}
 	case imageViewed:
-		out[middle] = centered("opened in the viewer"+sepIf(im.text), width)
+		out[middle] = centered("opened in the viewer", width)
+		if im.text != "" {
+			out[middle] = centered("opened in the viewer"+sep+im.text, width)
+		}
 	case imageText:
 		out[middle] = centered(im.text, width)
 		if middle+2 < rows {
@@ -210,11 +219,4 @@ func wordWrap(s string, width int) []string {
 		line += w
 	}
 	return append(lines, line)
-}
-
-func sepIf(alt string) string {
-	if alt == "" {
-		return ""
-	}
-	return sep + alt
 }

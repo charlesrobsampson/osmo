@@ -186,7 +186,7 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 	}
 	top := blockTop(b)
 	if top == 2 {
-		out[1] = cond.Truncate(diagramNote(b.Lang), width, ellipsis)
+		out[1] = cond.Truncate("not drawn, it needs "+diagramTools[b.Lang]+"; this is the source", width, ellipsis)
 	}
 	for i, line := range blockLines(b)[min(st.scroll, m.blockScrollMax(b, rows)):] {
 		if i+top >= rows {
@@ -208,10 +208,6 @@ func blockTop(b doc.Block) int {
 
 // diagramTools are what would draw a diagram; osmo draws none of them itself.
 var diagramTools = map[string]string{"mermaid": "mmdc", "plantuml": "plantuml", "dot": "graphviz"}
-
-func diagramNote(lang string) string {
-	return "not drawn, it needs " + diagramTools[lang] + "; this is the source"
-}
 
 func centered(s string, width int) string {
 	s = cond.Truncate(s, width, ellipsis)

@@ -34,6 +34,7 @@ func TestParseImage(t *testing.T) {
 		{"angle brackets and title", `![x](<my pic.png> "t")`, Image{"x", "my pic.png", "t"}, false},
 		{"empty alt", "![](a.png)", Image{Src: "a.png"}, false},
 		{"brackets in alt", "![a [b]](a.png)", Image{Alt: "a [b]", Src: "a.png"}, false},
+		{"title with ](", `![a](x.png "see ](here")`, Image{"a", "x.png", "see ](here"}, false},
 		{"not an image", "hello", Image{}, true},
 		{"no source", "![x]()", Image{}, true},
 		{"unclosed angle", "![x](<a.png)", Image{}, true},
@@ -330,5 +331,17 @@ func TestSystemOpener(t *testing.T) {
 				t.Fatalf("got %v", cmd.Args)
 			}
 		})
+	}
+}
+
+func TestLoadRefusesAHugeDeclaredSize(t *testing.T) {
+	// A GIF header declaring 60000x60000 pixels, with no data behind it.
+	hdr := []byte("GIF89a\x60\xea\x60\xea\x00\x00\x00;")
+	p := filepath.Join(t.TempDir(), "big.gif")
+	if err := os.WriteFile(p, hdr, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(p); err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("got %v, want a too large error", err)
 	}
 }

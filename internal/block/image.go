@@ -17,6 +17,10 @@ import (
 // maxImageBytes keeps a stray huge file from being read whole into memory.
 const maxImageBytes = 32 << 20
 
+// maxImagePixels keeps a small file that declares a huge picture from being
+// decoded into gigabytes.
+const maxImagePixels = 64 << 20
+
 // Image is the parts of an image block's source, ![alt](src "title").
 type Image struct {
 	Alt, Src, Title string
@@ -28,7 +32,7 @@ func ParseImage(raw string) (Image, error) {
 	if !strings.HasPrefix(raw, "![") || !strings.HasSuffix(raw, ")") {
 		return Image{}, fmt.Errorf("parse image %q: not ![alt](src)", raw)
 	}
-	altEnd := strings.LastIndex(raw, "](")
+	altEnd := strings.Index(raw, "](")
 	if altEnd < 0 {
 		return Image{}, fmt.Errorf("parse image %q: no ](", raw)
 	}
@@ -102,6 +106,9 @@ func Load(path string) (Loaded, error) {
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return Loaded{}, fmt.Errorf("load image %s: %w: %w", path, ErrFormat, err)
+	}
+	if cfg.Width*cfg.Height > maxImagePixels || cfg.Width <= 0 || cfg.Height <= 0 {
+		return Loaded{}, fmt.Errorf("load image %s: %dx%d pixels is too large to show", path, cfg.Width, cfg.Height)
 	}
 	if format == "png" {
 		return Loaded{data, cfg.Width, cfg.Height}, nil

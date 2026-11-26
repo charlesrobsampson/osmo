@@ -185,6 +185,17 @@ func TestImageViewer(t *testing.T) {
 	}
 }
 
+func TestImageThatIsNotWhatItsNameSaysGoesToTheViewer(t *testing.T) {
+	dir := imageDir(t)
+	os.WriteFile(filepath.Join(dir, "photo.png"), []byte("<svg/>"), 0o600)
+	v := &fakeViewer{}
+	m := newImageTest(t, "![x](photo.png)\n\nalpha.\n", Options{Caps: kittyCaps, ImageDir: dir, ImageOpener: v.open})
+	m, raw := pressKey(t, m, space)
+	if raw != "" || len(v.opened) != 1 || !strings.Contains(m.Render(), "opened in the viewer") {
+		t.Fatalf("want the viewer, wrote %q, opened %v:\n%s", raw, v.opened, m.Render())
+	}
+}
+
 func TestImageViewerFailureIsShown(t *testing.T) {
 	v := &fakeViewer{}
 	m := newImageTest(t, imageText_, Options{ImageDir: imageDir(t), ImageOpener: v.open})
