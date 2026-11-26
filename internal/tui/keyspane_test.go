@@ -115,11 +115,16 @@ func TestKeysPaneGroupsByFeature(t *testing.T) {
 	}
 }
 
-func TestShortKeysPaneDropsGroupNames(t *testing.T) {
+func TestShortKeysPaneKeepsGroupsAndCutsTheLast(t *testing.T) {
 	m := keysScreen(t)
-	got := strings.Join(m.keysLines(60, 3), "\n")
-	if strings.Contains(got, ":") || !strings.Contains(got, "toggle keys") {
-		t.Errorf("a three row pane should hold bindings, not group names:\n%s", got)
+	got := strings.Join(m.keysLines(80, 2), "\n")
+	for _, want := range []string{"copy:", "core:", "q or ctrl+c quit"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q missing from a two row pane:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "presets:") {
+		t.Errorf("the last groups should be cut:\n%s", got)
 	}
 }
 
@@ -159,10 +164,10 @@ func TestKeysPaneFollowsTheKeymap(t *testing.T) {
 func TestKeysRowShowsRebinding(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 24), "guided")
 	km := keys.Home()
-	delete(km, "?")
-	km["!"] = keys.ToggleKeys
+	delete(km, "f")
+	km["!"] = keys.Faster
 	m = m.WithKeymap(km)
-	if got := m.Render(); !strings.Contains(got, "! toggle keys") || strings.Contains(got, "? toggle keys") {
+	if got := m.Render(); !strings.Contains(got, "! faster") || strings.Contains(got, "f faster") {
 		t.Errorf("rebinding not shown in the keys row:\n%s", got)
 	}
 }
@@ -183,9 +188,17 @@ func TestKeysPaneFitsItsWidth(t *testing.T) {
 			if rows == 50 && !strings.HasPrefix(lines[0], "copy:") {
 				t.Errorf("width %d: first row %q does not start the first group", w, lines[0])
 			}
-			if rows == 1 && !strings.HasPrefix(lines[0], "%") {
-				t.Errorf("width %d: a one row pane starts with %q, want the first binding in key order", w, lines[0])
+			if rows == 1 && !strings.HasPrefix(lines[0], "copy:") {
+				t.Errorf("width %d: a one row pane starts with %q, want the first group", w, lines[0])
 			}
 		}
+	}
+}
+
+func TestTallKeysTabShowsToggleKeys(t *testing.T) {
+	m := toPreset(t, newPresetModel(t, 80, 60), "dash")
+	m, _ = send(t, m, press('?'))
+	if got := m.Render(); !strings.Contains(got, "toggle keys") {
+		t.Errorf("toggle keys missing from the Keys tab of a 60 row screen:\n%s", got)
 	}
 }

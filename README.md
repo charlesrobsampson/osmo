@@ -196,8 +196,8 @@ the percent, the speed, the time left and the section number. The keys pane
 lists the bindings of the active keymap, grouped by feature (`core:`, `jump:`
 and so on), with an action on two keys as one entry (`q or ctrl+c quit`). It
 is built from the keymap each time it is drawn, so a rebinding shows at once.
-A pane too short for the group names, such as the keys row, drops them and
-lists the bindings in key order. Both panes are plain text.
+A pane too short for every group, such as the keys row, shows the first
+groups and cuts the rest. Both panes are plain text.
 
 A tree that a preset shows leaves j and k to the reader; press `t` to give it
 the keys, and `t` again to close it.

@@ -25,8 +25,8 @@ type keyEntry struct {
 // keysLines lists the active keymap by feature, filling each row from the left
 // and wrapping to the next when full, so a column shows one entry a row and a
 // wide row several. An action on several keys is one entry. A group starts a
-// new row with its name; when the pane is too short for every group the names
-// are dropped, so the rows hold bindings and the last ones are cut.
+// new row with its name, on the same row as its first entries; when the rows
+// run out the last groups are cut.
 func (m Model) keysLines(width, rows int) []string {
 	groupOf := map[keys.Action]string{}
 	var groups []keyGroup
@@ -42,7 +42,6 @@ func (m Model) keysLines(width, rows int) []string {
 	for seq, act := range m.keymap {
 		seqsOf[act] = append(seqsOf[act], seq)
 	}
-	var flat keyGroup
 	for act, seqs := range seqsOf {
 		slices.SortFunc(seqs, func(a, b string) int { return cmp.Or(cmp.Compare(len(a), len(b)), cmp.Compare(a, b)) })
 		entry := keyEntry{seqs[0], strings.Join(seqs, " or ") + " " + strings.ReplaceAll(string(act), "_", " ")}
@@ -52,19 +51,14 @@ func (m Model) keysLines(width, rows int) []string {
 		}
 		at := slices.IndexFunc(groups, func(g keyGroup) bool { return g.name == name })
 		groups[at].entries = append(groups[at].entries, entry)
-		flat.entries = append(flat.entries, entry)
 	}
 	groups = slices.DeleteFunc(groups, func(g keyGroup) bool { return len(g.entries) == 0 })
 	byKey := func(a, b keyEntry) int { return cmp.Compare(a.sortKey, b.sortKey) }
-	slices.SortFunc(flat.entries, byKey)
 	for _, g := range groups {
 		slices.SortFunc(g.entries, byKey)
 	}
 
 	lines := flow(groups, width)
-	if len(lines) > rows {
-		lines = flow([]keyGroup{flat}, width)
-	}
 	out := make([]string, rows)
 	for i := range out {
 		if i < len(lines) {
