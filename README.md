@@ -181,12 +181,14 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 
 | Preset | Shows |
 |---|---|
-| bare | the reader alone; the status row stays blank unless a message or the search prompt needs it |
+| bare | the reader alone; the title row and the status row stay blank unless a message or the search prompt needs the status row |
 | quiet | the reader and the status row |
 | guided | quiet and the keys row under the reader |
 | dash | quiet and a right column with the Stats and Keys tabs |
 | cockpit | the tree on the left, the stats on the right and the keys row under them |
 | pop | cockpit's panes, blank while the text flows and filled when you pause |
+
+Every other preset shows what is being read on the first row: the file name, or `stdin` for piped text. A name wider than the screen is cut at the start, so its end stays.
 
 In `pop` the space of the panes is kept while the text flows, so the word never
 moves when they appear. The tree, `i` and `?` work in any preset; `Tab` drops
