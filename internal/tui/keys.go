@@ -39,7 +39,7 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 	}
-	if m.isHoldKey(k) {
+	if !m.matcher.Pending() && m.isHoldKey(k) {
 		m.matcher.Reset()
 		kind := hold.Press
 		if k.IsRepeat {

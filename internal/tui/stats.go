@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -86,12 +87,18 @@ func (m Model) statsSlot(width, rows int) []string {
 		body = m.statsLines(inner)
 	}
 	out := m.divider(rows, false)
+	barRight := m.barRight(layout.SlotStats)
 	for i := range out {
 		line := ""
 		if i < len(body) {
 			line = body[i]
 		}
-		out[i] += padCells(cond.Truncate(line, inner, ellipsis), inner)
+		text := padCells(cond.Truncate(line, inner, ellipsis), inner)
+		if barRight {
+			out[i] = text + out[i]
+		} else {
+			out[i] += text
+		}
 	}
 	return out
 }

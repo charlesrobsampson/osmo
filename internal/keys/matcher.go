@@ -31,6 +31,10 @@ func NewMatcher(km Keymap) *Matcher { return &Matcher{km: km} }
 // Reset drops a pending prefix.
 func (m *Matcher) Reset() { m.pending, m.typed, m.count = "", 0, 0 }
 
+// Pending reports whether a prefix of a longer sequence has been typed, so the
+// next key belongs to it.
+func (m *Matcher) Pending() bool { return m.pending != "" }
+
 // Count is the number typed before the key that last matched, or 0 when none
 // was. It is only valid until the next Feed.
 func (m *Matcher) Count() int { return m.count }

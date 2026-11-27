@@ -138,10 +138,14 @@ func (m *Model) runCommand(line string) (tea.Cmd, string) {
 		return nil, m.set(args)
 	case name == "map":
 		return nil, m.mapKeys(args)
+	case name == "move":
+		return nil, m.movePanes(args)
+	case name == "resize":
+		return nil, m.resizePanes(args)
 	case name == "help":
 		return nil, m.commandHelp(args)
 	}
-	return nil, fmt.Sprintf("unknown command %q; try set, map, q, q! or help", name)
+	return nil, fmt.Sprintf("unknown command %q; try set, map, move, resize, q, q! or help", name)
 }
 
 // setting is the value of a setting now. Speed, mode and layout are the

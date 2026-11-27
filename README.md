@@ -373,6 +373,8 @@ A line that is wrong changes nothing and says why in the status row.
 | `:map action keys` | move an action to `keys` (`:map quit x "Z Z"`); `none` unbinds it; a clash is refused |
 | `:map action` | show the keys of an action |
 | `:map` | open the full list of keys |
+| `:move pane edge` | move a pane to an edge, see Moving panes |
+| `:resize pane +n` | make a pane bigger or smaller, see Moving panes |
 | `:q` | quit, saving the place as the quit key does |
 | `:q!` | quit without saving the place |
 | `:help` | open the full help |
@@ -386,6 +388,30 @@ A line that is wrong changes nothing and says why in the status row.
 mistyped name gets a suggestion. Colors, mode, layout and pacing change on the
 next frame. `alt_screen` is read at start, so changing it says so and waits for
 the next start.
+
+## Moving panes
+
+| Key | Does |
+|---|---|
+| ctrl+wh, ctrl+wj, ctrl+wk, ctrl+wl | focus the pane left, below, above, right of the focused one (press ctrl+w, then the letter) |
+| ctrl+wH, ctrl+wL | move the focused pane to the left or right edge of the row: it swaps with the pane there |
+| ctrl+wJ, ctrl+wK | move the keys row below or above the panes |
+| ctrl+w+, ctrl+w- | make the focused pane one cell bigger or smaller; a count typed before ctrl+w (`5` ctrl+w +) sets the step |
+
+The tree, the stats and the reader share a row, and the keys row sits above or
+below it. A pane that is hidden has its place too: when it is shown it appears
+where it was put. The reader always stays in the row and takes what the other
+panes leave, so it cannot be resized, and the tree and stats cannot go above
+or below it. Focusing the tree gives it the keys, as `t` does; the other panes
+only take the focus, which the status row names. The commands do the same by name:
+
+| Command | Does |
+|---|---|
+| `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` or `down` |
+| `:resize tree +5` | make a pane 5 cells bigger; `-3` makes it smaller, never under 1 cell |
+
+Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
+layout has them. Moves last until osmo quits.
 
 ## Changing keys
 

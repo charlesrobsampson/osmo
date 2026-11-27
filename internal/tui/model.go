@@ -61,6 +61,9 @@ type Model struct {
 	keysOpen bool // the keys row is shown
 	slotTab  int  // tab of the stats slot that is open
 
+	arrange   layout.Arrangement // panes moved and resized since the preset was chosen
+	paneFocus layout.Slot        // the pane focused while the tree does not have the keys; 0 is the reader
+
 	mode   readMode
 	peek   peek // the context view, when open
 	search searchState

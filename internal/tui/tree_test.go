@@ -336,7 +336,7 @@ func TestTreeTitleShowsTheOwner(t *testing.T) {
 }
 
 func TestHelpAndKeysPaneListTheTreeKeys(t *testing.T) {
-	m := helpScreen(t, 100, 100)
+	m := helpScreen(t, 100, 130)
 	got := m.Render()
 	for _, want := range []string{"o or esc close (esc only while the tree has the keys)", "t move the keys between the tree and the reader", "o tree close"} {
 		if !strings.Contains(got, want) {

@@ -6,16 +6,16 @@ import "github.com/charlesrobsampson/osmo/internal/layout"
 // that meets the keys row. They are drawn as a set so a line never has a gap.
 // faintBody dims the body so the marked ends and a focused line stand out.
 type glyphs struct {
-	body, top, bottom, join string
-	faintBody               bool
+	body, top, bottom, join, joinTop string
+	faintBody                        bool
 }
 
 var (
-	boxLight  = glyphs{"│", "╷", "╵", "┴", true}
-	boxHeavy  = glyphs{"┃", "╻", "╹", "┻", false}
-	boxCaps   = glyphs{"│", "╻", "╹", "┻", true}
-	plainLine = glyphs{"|", "|", "|", "+", false}
-	plainBold = glyphs{"|", "#", "#", "#", false}
+	boxLight  = glyphs{"│", "╷", "╵", "┴", "┬", true}
+	boxHeavy  = glyphs{"┃", "╻", "╹", "┻", "┳", false}
+	boxCaps   = glyphs{"│", "╻", "╹", "┻", "┳", true}
+	plainLine = glyphs{"|", "|", "|", "+", "+", false}
+	plainBold = glyphs{"|", "#", "#", "#", "#", false}
 )
 
 // divider draws the bar cell of each of rows rows of a side column. The tree's
@@ -38,15 +38,20 @@ func (m Model) divider(rows int, treeEdge bool) []string {
 	default:
 		g = plainLine
 	}
-	keysBelow := false
+	keysBelow, keysAbove := false, false
 	for _, p := range m.place(m.paused()) {
-		keysBelow = keysBelow || p.Slot == layout.SlotKeys && p.Rect.W > 0 && p.Rect.H > 0
+		if p.Slot == layout.SlotKeys && p.Rect.W > 0 && p.Rect.H > 0 {
+			keysAbove = p.Rect.Y == 0
+			keysBelow = !keysAbove
+		}
 	}
 	out := make([]string, rows)
 	for i := range out {
 		out[i] = g.body
 		faint := g.faintBody
 		switch {
+		case i == 0 && keysAbove:
+			out[i], faint = g.joinTop, false
 		case i == rows-1 && keysBelow:
 			out[i], faint = g.join, false
 		case i == rows-1 && rows > 1:
