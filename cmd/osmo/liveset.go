@@ -20,10 +20,17 @@ func (s *liveSettings) Set(changes []tui.Change) (tui.Applied, error) {
 			return tui.Applied{}, err
 		}
 	}
-	opts := readerOptions(next)
-	color, _ := screenCaps(next, s.getenv)
+	s.cfg = next
+	return s.applied(changes), nil
+}
+
+// applied is the reader's settings from the current config; changes are what
+// was just changed, for the note.
+func (s *liveSettings) applied(changes []tui.Change) tui.Applied {
+	opts := readerOptions(s.cfg)
+	color, _ := screenCaps(s.cfg, s.getenv)
 	applied := tui.Applied{
-		Pacing: timingConfig(next), Mode: next.Mode, Preset: next.Preset, Theme: opts.Theme,
+		Pacing: timingConfig(s.cfg), Mode: s.cfg.Mode, Preset: s.cfg.Preset, Theme: opts.Theme,
 		Color: color, TitleMode: opts.TitleMode, Long: opts.Long, LongLen: opts.LongLen,
 		Blocks: opts.Blocks, SaveEvery: opts.SaveEvery,
 	}
@@ -32,8 +39,7 @@ func (s *liveSettings) Set(changes []tui.Change) (tui.Applied, error) {
 			applied.Note = "alt_screen is read when osmo starts"
 		}
 	}
-	s.cfg = next
-	return applied, nil
+	return applied
 }
 
 func (s *liveSettings) Get(key string) (string, error) { return config.Get(s.cfg, key) }
