@@ -52,6 +52,19 @@ type edit struct {
 	remove bool
 }
 
+// Take returns c with the parts of from in place of its own.
+func (c Config) Take(from Config, parts Part) Config {
+	for _, o := range options {
+		if partOf(o)&parts != 0 {
+			reflect.ValueOf(o.ptr(&c)).Elem().Set(reflect.ValueOf(o.ptr(&from)).Elem())
+		}
+	}
+	if parts&PartKeys != 0 {
+		c.Keys = from.Keys
+	}
+	return c
+}
+
 // Save writes the parts of snap to the config file at path and reports whether
 // the file changed. Only keys whose value differs from the file's are touched,
 // and the rest of the file, comments included, is kept as it is. With a name,
@@ -122,7 +135,7 @@ func parseAt(path string, src []byte) (Config, error) {
 	cfg, err := Parse(src)
 	var e *Error
 	if errors.As(err, &e) {
-		e.File = path
+		e.File = filepath.Base(path) // the reader's status row is short
 	}
 	return cfg, err
 }

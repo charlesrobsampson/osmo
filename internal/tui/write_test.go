@@ -19,12 +19,16 @@ type fileSettings struct {
 	saved map[string]string
 	saves []SaveRequest
 	fail  error
+
+	noTarget error // why there is no file to save to
 }
 
 func newFileSettings() *fileSettings {
 	fs := newFakeSettings()
 	return &fileSettings{fakeSettings: fs, saved: maps.Clone(fs.vals)}
 }
+
+func (f *fileSettings) Target() (string, error) { return "config.json", f.noTarget }
 
 func (f *fileSettings) Save(req SaveRequest) (SaveResult, error) {
 	if f.fail != nil {
@@ -445,5 +449,14 @@ func TestNamedSaveLeavesTheUnsavedLayoutUnsaved(t *testing.T) {
 	m, _ = command(t, m, "w -l -n mine")
 	if _, cmd := command(t, m, "q"); quits(t, cmd) {
 		t.Error("saving a name saved the layout itself")
+	}
+}
+
+func TestNoWarningWhereThereIsNoFileToSaveTo(t *testing.T) {
+	m, fs := writeModel(t)
+	fs.noTarget = errors.New("the config file is off for this run")
+	m, _ = command(t, m, "set wpm=400")
+	if _, cmd := command(t, m, "q"); !quits(t, cmd) {
+		t.Error("warned about changes that cannot be saved")
 	}
 }

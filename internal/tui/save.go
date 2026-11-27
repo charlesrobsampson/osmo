@@ -56,6 +56,10 @@ type SaveResult struct {
 // Settings that is also a Saver is asked to save; one that is not gets a
 // message saying there is nowhere to save.
 type Saver interface {
+	// Target is where Save writes, or why there is no such place. A reader
+	// with none does not warn about unsaved changes.
+	Target() (string, error)
+
 	// Save writes the parts, and holds the written values as what :e! returns
 	// to. It checks them all and writes all or none.
 	Save(SaveRequest) (SaveResult, error)
@@ -159,7 +163,11 @@ func (m *Model) markChanged(parts SaveParts) {
 // written, or "" when there are none or :w has nowhere to write them.
 func (m Model) unsavedWarning() string {
 	unsaved := ext[saveState](m, saveExt).unsaved
-	if _, err := m.saver(); err != nil || !unsaved.any() {
+	saver, err := m.saver()
+	if err != nil || !unsaved.any() {
+		return ""
+	}
+	if _, err := saver.Target(); err != nil {
 		return ""
 	}
 	return fmt.Sprintf("unsaved %s: :w to save, :q! to quit", strings.Join(unsaved.names(), ", "))

@@ -467,3 +467,30 @@ func TestSaveFollowsASymlink(t *testing.T) {
 		t.Errorf("mode became %v, want 0600", info.Mode().Perm())
 	}
 }
+
+func TestTakeCopiesOnlyTheParts(t *testing.T) {
+	a := Default()
+	b := Default()
+	b.WPM, b.Preset, b.Colors.Pivot = 999, "pop", 77
+	b.Keys = &Keys{Preset: "vim"}
+	tests := []struct {
+		name  string
+		parts Part
+		want  func(*Config)
+	}{
+		{"settings", PartSettings, func(c *Config) { c.WPM = 999 }},
+		{"layout", PartLayout, func(c *Config) { c.Preset = "pop" }},
+		{"colors", PartColors, func(c *Config) { c.Colors.Pivot = 77 }},
+		{"keys", PartKeys, func(c *Config) { c.Keys = b.Keys }},
+		{"none", 0, func(*Config) {}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want := a
+			tt.want(&want)
+			if got := a.Take(b, tt.parts); got != want {
+				t.Errorf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+}
