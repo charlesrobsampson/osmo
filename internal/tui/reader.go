@@ -50,7 +50,7 @@ func (m Model) Render() string {
 			case layout.SlotTree:
 				side, _ := m.sideLines(r.H)
 				barRight := m.barRight(layout.SlotTree)
-				for i, bar := range m.divider(len(side), true) {
+				for i, bar := range m.divider(layout.SlotTree, len(side)) {
 					if barRight {
 						side[i] += bar
 					} else {
@@ -64,7 +64,13 @@ func (m Model) Render() string {
 				panes[p.Slot] = m.keysHint(r.W, r.H)
 			}
 		}
-		lines = append(lines, compose(placed, panes, rows)...)
+		body := compose(placed, panes, rows)
+		for _, p := range placed {
+			if p.Slot == layout.SlotRule && p.Rect.H > 0 {
+				body[p.Rect.Y] = m.rule(placed, p.Rect)
+			}
+		}
+		lines = append(lines, body...)
 	}
 	lines = append(lines, m.status()...)
 	return strings.Join(lines, "\n")

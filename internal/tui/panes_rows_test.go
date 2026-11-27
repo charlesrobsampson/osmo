@@ -82,11 +82,11 @@ func TestEveryPaneMovesEveryWayFromEveryPreset(t *testing.T) {
 
 func TestPaneAloneTakesTheWidthAndShareOfTheHeight(t *testing.T) {
 	m, _ := command(t, cockpit(t), "move tree up")
-	tree, reader, keys := rectOf(m, layout.SlotTree), rectOf(m, layout.SlotReader), rectOf(m, layout.SlotKeys)
-	if tree.W != m.width || tree.Y != 0 || reader.Y != tree.H {
+	tree, reader, keys, rule := rectOf(m, layout.SlotTree), rectOf(m, layout.SlotReader), rectOf(m, layout.SlotKeys), rectOf(m, layout.SlotRule)
+	if tree.W != m.width || tree.Y != 0 || rule.Y != tree.H || reader.Y != rule.Y+rule.H {
 		t.Errorf("tree %v, reader %v: want the tree across the top, the reader under it", tree, reader)
 	}
-	if tree.H+reader.H+keys.H != m.paneRows() || abs(tree.H-reader.H) > 1 {
+	if tree.H+reader.H+keys.H+2*rule.H != m.paneRows() || abs(tree.H-reader.H) > 1 {
 		t.Errorf("heights %d, %d and %d of %d rows: the tree and reader should share what the keys leave", tree.H, reader.H, keys.H, m.paneRows())
 	}
 	if !strings.Contains(m.Render(), "Tree") {

@@ -111,7 +111,7 @@ func (m Model) placeTree(tree bool, treeWidth int, paused bool) layout.Layout {
 
 // dims are the sizes the preset gives the optional panes, before any resizing.
 func (m Model) dims() layout.Dims {
-	return layout.Dims{Tree: m.treeBase(), Stats: min(m.width/4, statsMaxCols), Keys: keysRows, Rows: m.paneRows() / 2}
+	return layout.Dims{Tree: m.treeBase(), Stats: min(m.width/4, statsMaxCols), Keys: keysRows, Rows: m.paneRows() / 2, Rule: 1}
 }
 
 // sideCols is the width of the column a feature draws beside the reader, or

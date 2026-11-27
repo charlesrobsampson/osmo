@@ -129,7 +129,7 @@ func (m Model) statsSlot(width, rows int) []string {
 	} else {
 		body = m.statsBody(inner, rows)
 	}
-	out := m.divider(rows, false)
+	out := m.divider(layout.SlotStats, rows)
 	barRight := m.barRight(layout.SlotStats)
 	for i := range out {
 		line := ""

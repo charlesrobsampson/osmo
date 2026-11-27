@@ -87,6 +87,8 @@ func (m *Model) resizePane(s layout.Slot, delta int) string {
 			current = p.Rect
 		case alone && p.Slot == layout.SlotReader:
 			limit -= readerMinRows
+		case alone && p.Slot == layout.SlotRule:
+			limit -= p.Rect.H
 		case alone && !sameRow(m.arrange, layout.SlotReader, p.Slot) && firstOfRow(m.arrange, placed, p.Slot):
 			limit -= p.Rect.H
 		case !alone && sameRow(m.arrange, s, p.Slot) && p.Slot == layout.SlotReader:

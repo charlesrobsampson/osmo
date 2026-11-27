@@ -58,7 +58,7 @@ func TestPaneMovesSwapWithTheOccupant(t *testing.T) {
 			}
 			var row []layout.Slot
 			for _, p := range m.place(m.paused()) {
-				if p.Slot != layout.SlotKeys {
+				if p.Slot != layout.SlotKeys && p.Slot != layout.SlotRule {
 					row = append(row, p.Slot)
 				}
 			}

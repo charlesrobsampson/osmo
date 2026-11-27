@@ -20,12 +20,12 @@ shared row 20x9 color=true
 
 shared row 20x12 color=false
 
-
           |         
          first      
           |         
 
 
+====================
 ? for all keys      
                     
 Introduction
@@ -33,12 +33,12 @@ Introduction
 
 shared row 20x12 color=true
 
-
           [38;5;244m|[0m         
          f[1;31mi[0mrst      
           [38;5;244m|[0m         
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -53,7 +53,6 @@ shared row 20x26 color=false
 
 
 
-
           |         
          first      
           |         
@@ -66,13 +65,13 @@ shared row 20x26 color=false
 
 
 
+====================
 ? for all keys      
                     
 Introduction
 60 wpm · 0%
 
 shared row 20x26 color=true
-
 
 
 
@@ -93,6 +92,7 @@ shared row 20x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -120,12 +120,12 @@ shared row 40x9 color=true
 
 shared row 40x12 color=false
 
-
                     |                   
                    first                
                     |                   
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
@@ -133,12 +133,12 @@ Introduction
 
 shared row 40x12 color=true
 
-
                     [38;5;244m|[0m                   
                    f[1;31mi[0mrst                
                     [38;5;244m|[0m                   
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
@@ -153,7 +153,6 @@ shared row 40x26 color=false
 
 
 
-
                     |                   
                    first                
                     |                   
@@ -166,13 +165,13 @@ shared row 40x26 color=false
 
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
 60 wpm · 0% · 2:57 left
 
 shared row 40x26 color=true
-
 
 
 
@@ -193,6 +192,7 @@ shared row 40x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
@@ -220,12 +220,12 @@ shared row 80x9 color=true
 
 shared row 80x12 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
->*- Introduction          |                                 |read  0%           
-  - Why a reader shows one|                |                |speed 60 wpm       
-  - Setting up the reader |               first             |left  2:57         
-  - Speed and pauses      |                |                |-------------------
+>*- Introduction          |                |                |read  0%           
+  - Why a reader shows one|               first             |speed 60 wpm       
+  - Setting up the reader |                |                |left  2:57         
+  - Speed and pauses      |                                 |-------------------
   - Code blocks and tables|                                 |part  1 / 8        
-  - Marks and jumps       +                                 +Introduction       
+--------------------------+=================================+-------------------
 ? for all keys                                                                  
                                                                                 
 Introduction
@@ -233,12 +233,12 @@ Introduction
 
 shared row 80x12 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
-[7m>*- Introduction          [m[2;38;5;244m│[m                                 [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mleft  2:57         
-  - Speed and pauses      [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[m-------------------
+[7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
+  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
   - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
-  - Marks and jumps       [38;5;244m┻[m                                 [38;5;244m┻[mIntroduction       
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
 [38;5;244mIntroduction[m
@@ -253,9 +253,8 @@ shared row 80x26 color=false
   - Code blocks and tables|                                 |part  1 / 8        
   - Marks and jumps       |                                 |Introduction       
   - Saving your place     |                                 |words 2 / 15       
-  - Appendix              |                                 |time  0:16         
-                          |                |                |=------------------
-                          |               first             |                   
+  - Appendix              |                |                |time  0:16         
+                          |               first             |=------------------
                           |                |                |                   
                           |                                 |                   
                           |                                 |                   
@@ -265,7 +264,8 @@ shared row 80x26 color=false
                           |                                 |                   
                           |                                 |                   
                           |                                 |                   
-                          +                                 +                   
+                          |                                 |                   
+--------------------------+=================================+-------------------
 ? for all keys                                                                  
                                                                                 
 Introduction
@@ -280,9 +280,8 @@ shared row 80x26 color=true
   - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
   - Marks and jumps       [2;38;5;244m│[m                                 [2;38;5;244m│[mIntroduction       
   - Saving your place     [2;38;5;244m│[m                                 [2;38;5;244m│[mwords 2 / 15       
-  - Appendix              [2;38;5;244m│[m                                 [2;38;5;244m│[mtime  0:16         
-                          [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[m=------------------
-                          [2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[m                   
+  - Appendix              [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mtime  0:16         
+                          [2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[m=------------------
                           [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[m                   
                           [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
                           [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
@@ -292,7 +291,8 @@ shared row 80x26 color=true
                           [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
                           [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
                           [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
-                          [38;5;244m┻[m                                 [38;5;244m┻[m                   
+                          [2;38;5;244m│[m                                 [2;38;5;244m│[m                   
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
 [38;5;244mIntroduction[m
@@ -320,12 +320,12 @@ shared row 160x9 color=true
 
 shared row 160x12 color=false
   Tree  [Reader]                                    |                                                                               |word  2 / 148              
->*- Introduction                                    |                                                                               |read  0%                   
-  - Why a reader shows one word at a time           |                                       |                                       |speed 60 wpm               
-  - Setting up the reader on a small terminal       |                                      first                                    |left  2:57                 
-  - Speed and pauses                                |                                       |                                       |---------------------------
+>*- Introduction                                    |                                       |                                       |read  0%                   
+  - Why a reader shows one word at a time           |                                      first                                    |speed 60 wpm               
+  - Setting up the reader on a small terminal       |                                       |                                       |left  2:57                 
+  - Speed and pauses                                |                                                                               |---------------------------
   - Code blocks and tables without losing the thread|                                                                               |part  1 / 8                
-  - Marks and jumps                                 +                                                                               +Introduction               
+----------------------------------------------------+===============================================================================+---------------------------
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 Introduction
@@ -333,12 +333,12 @@ Introduction
 
 shared row 160x12 color=true
   Tree  [Reader]                                    [38;5;244m╻[m                                                                               [38;5;244m╻[mword  2 / 148              
-[7m>*- Introduction                                    [m[2;38;5;244m│[m                                                                               [2;38;5;244m│[mread  0%                   
-  - Why a reader shows one word at a time           [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mspeed 60 wpm               
-  - Setting up the reader on a small terminal       [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[mleft  2:57                 
-  - Speed and pauses                                [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[m---------------------------
+[7m>*- Introduction                                    [m[2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mread  0%                   
+  - Why a reader shows one word at a time           [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[mspeed 60 wpm               
+  - Setting up the reader on a small terminal       [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mleft  2:57                 
+  - Speed and pauses                                [2;38;5;244m│[m                                                                               [2;38;5;244m│[m---------------------------
   - Code blocks and tables without losing the thread[2;38;5;244m│[m                                                                               [2;38;5;244m│[mpart  1 / 8                
-  - Marks and jumps                                 [38;5;244m┻[m                                                                               [38;5;244m┻[mIntroduction               
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────────────[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 [38;5;244mIntroduction[m
@@ -353,9 +353,8 @@ shared row 160x26 color=false
   - Code blocks and tables without losing the thread|                                                                               |part  1 / 8                
   - Marks and jumps                                 |                                                                               |Introduction               
   - Saving your place                               |                                                                               |words 2 / 15               
-  - Appendix                                        |                                                                               |time  0:16                 
-                                                    |                                       |                                       |=--------------------------
-                                                    |                                      first                                    |                           
+  - Appendix                                        |                                       |                                       |time  0:16                 
+                                                    |                                      first                                    |=--------------------------
                                                     |                                       |                                       |                           
                                                     |                                                                               |                           
                                                     |                                                                               |                           
@@ -365,7 +364,8 @@ shared row 160x26 color=false
                                                     |                                                                               |                           
                                                     |                                                                               |                           
                                                     |                                                                               |                           
-                                                    +                                                                               +                           
+                                                    |                                                                               |                           
+----------------------------------------------------+===============================================================================+---------------------------
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 Introduction
@@ -380,9 +380,8 @@ shared row 160x26 color=true
   - Code blocks and tables without losing the thread[2;38;5;244m│[m                                                                               [2;38;5;244m│[mpart  1 / 8                
   - Marks and jumps                                 [2;38;5;244m│[m                                                                               [2;38;5;244m│[mIntroduction               
   - Saving your place                               [2;38;5;244m│[m                                                                               [2;38;5;244m│[mwords 2 / 15               
-  - Appendix                                        [2;38;5;244m│[m                                                                               [2;38;5;244m│[mtime  0:16                 
-                                                    [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[m=--------------------------
-                                                    [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[m                           
+  - Appendix                                        [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mtime  0:16                 
+                                                    [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[m=--------------------------
                                                     [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[m                           
                                                     [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
                                                     [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
@@ -392,7 +391,8 @@ shared row 160x26 color=true
                                                     [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
                                                     [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
                                                     [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
-                                                    [38;5;244m┻[m                                                                               [38;5;244m┻[m                           
+                                                    [2;38;5;244m│[m                                                                               [2;38;5;244m│[m                           
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────────────[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 [38;5;244mIntroduction[m
@@ -420,12 +420,12 @@ tree row 20x9 color=true
 
 tree row 20x12 color=false
 
-
           |         
          first      
           |         
 
 
+====================
 ? for all keys      
                     
 Introduction
@@ -433,12 +433,12 @@ Introduction
 
 tree row 20x12 color=true
 
-
           [38;5;244m|[0m         
          f[1;31mi[0mrst      
           [38;5;244m|[0m         
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -453,7 +453,6 @@ tree row 20x26 color=false
 
 
 
-
           |         
          first      
           |         
@@ -466,13 +465,13 @@ tree row 20x26 color=false
 
 
 
+====================
 ? for all keys      
                     
 Introduction
 60 wpm · 0%
 
 tree row 20x26 color=true
-
 
 
 
@@ -493,6 +492,7 @@ tree row 20x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -520,12 +520,12 @@ tree row 40x9 color=true
 
 tree row 40x12 color=false
 
-
                     |                   
                    first                
                     |                   
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
@@ -533,12 +533,12 @@ Introduction
 
 tree row 40x12 color=true
 
-
                     [38;5;244m|[0m                   
                    f[1;31mi[0mrst                
                     [38;5;244m|[0m                   
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
@@ -553,7 +553,6 @@ tree row 40x26 color=false
 
 
 
-
                     |                   
                    first                
                     |                   
@@ -566,13 +565,13 @@ tree row 40x26 color=false
 
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 40x26 color=true
-
 
 
 
@@ -593,52 +592,53 @@ tree row 40x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 tree row 80x9 color=false
-|  Tree  [Reader]                                                               
-|>*- Introduction                                                               
-|  - Why a reader shows one word at a time                                      
-                              |                             |word  2 / 148      
-                             first                          |read  0%           
-                              |                             |speed 60 wpm       
+  Tree  [Reader]          |                                 |word  2 / 148      
+>*- Introduction          |                |                |read  0%           
+  - Why a reader shows one|               first             |speed 60 wpm       
+  - Setting up the reader |                |                |left  2:57         
+  - Speed and pauses      |                                 |-------------------
+  - Code blocks and tables|                                 |part  1 / 8        
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 80x9 color=true
-[38;5;244m╻[m  Tree  [Reader]                                                               
-[2;38;5;244m│[m[7m>*- Introduction                                                               [m
-[38;5;244m╹[m  - Why a reader shows one word at a time                                      
-                              [38;5;244m|[0m                             [38;5;244m╻[mword  2 / 148      
-                             f[1;31mi[0mrst                          [2;38;5;244m│[mread  0%           
-                              [38;5;244m|[0m                             [38;5;244m╹[mspeed 60 wpm       
+  Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
+[7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
+  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
+  - Code blocks and tables[38;5;244m╹[m                                 [38;5;244m╹[mpart  1 / 8        
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 tree row 80x12 color=false
-|  Tree  [Reader]                                                               
-|>*- Introduction                                                               
-|  - Why a reader shows one word at a time                                      
-|  - Setting up the reader on a small terminal                                  
-                              |                             |word  2 / 148      
-                             first                          |read  0%           
-                              |                             |speed 60 wpm       
+  Tree  [Reader]          |                                 |word  2 / 148      
+>*- Introduction          |                |                |read  0%           
+  - Why a reader shows one|               first             |speed 60 wpm       
+  - Setting up the reader |                |                |left  2:57         
+  - Speed and pauses      |                                 |-------------------
+  - Code blocks and tables|                                 |part  1 / 8        
+--------------------------+=================================+-------------------
 ? for all keys                                                                  
                                                                                 
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 80x12 color=true
-[38;5;244m╻[m  Tree  [Reader]                                                               
-[2;38;5;244m│[m[7m>*- Introduction                                                               [m
-[2;38;5;244m│[m  - Why a reader shows one word at a time                                      
-[38;5;244m╹[m  - Setting up the reader on a small terminal                                  
-                              [38;5;244m|[0m                             [38;5;244m╻[mword  2 / 148      
-                             f[1;31mi[0mrst                          [2;38;5;244m│[mread  0%           
-                              [38;5;244m|[0m                             [38;5;244m╹[mspeed 60 wpm       
+  Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
+[7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
+  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
+  - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
 [38;5;244mIntroduction[m
@@ -655,7 +655,7 @@ tree row 80x26 color=false
 |  - Saving your place                                                          
 |  - Appendix                                                                   
 |                                                                               
-|                                                                               
++===========================================================+-------------------
                                                             |word  2 / 148      
                                                             |read  0%           
                                                             |speed 60 wpm       
@@ -665,7 +665,7 @@ tree row 80x26 color=false
                                                             |Introduction       
                                                             |words 2 / 15       
                                                             |time  0:16         
-                                                            |=------------------
+============================================================+-------------------
 ? for all keys                                                                  
                                                                                 
 Introduction
@@ -682,8 +682,8 @@ tree row 80x26 color=true
 [2;38;5;244m│[m  - Saving your place                                                          
 [2;38;5;244m│[m  - Appendix                                                                   
 [2;38;5;244m│[m                                                                               
-[38;5;244m╹[m                                                                               
-                                                            [38;5;244m╻[mword  2 / 148      
+[38;5;244m┷━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┭[m[2;38;5;244m───────────────────[m
+                                                            [2;38;5;244m│[mword  2 / 148      
                                                             [2;38;5;244m│[mread  0%           
                                                             [2;38;5;244m│[mspeed 60 wpm       
                               [38;5;244m|[0m                             [2;38;5;244m│[mleft  2:57         
@@ -692,53 +692,53 @@ tree row 80x26 color=true
                                                             [2;38;5;244m│[mIntroduction       
                                                             [2;38;5;244m│[mwords 2 / 15       
                                                             [2;38;5;244m│[mtime  0:16         
-                                                            [38;5;244m╹[m=------------------
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 tree row 160x9 color=false
-|  Tree  [Reader]                                                                                                                                               
-|>*- Introduction                                                                                                                                               
-|  - Why a reader shows one word at a time                                                                                                                      
-                                                                  |                                                                 |word  2 / 148              
-                                                                 first                                                              |read  0%                   
-                                                                  |                                                                 |speed 60 wpm               
+  Tree  [Reader]                                    |                                                                               |word  2 / 148              
+>*- Introduction                                    |                                       |                                       |read  0%                   
+  - Why a reader shows one word at a time           |                                      first                                    |speed 60 wpm               
+  - Setting up the reader on a small terminal       |                                       |                                       |left  2:57                 
+  - Speed and pauses                                |                                                                               |---------------------------
+  - Code blocks and tables without losing the thread|                                                                               |part  1 / 8                
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 160x9 color=true
-[38;5;244m╻[m  Tree  [Reader]                                                                                                                                               
-[2;38;5;244m│[m[7m>*- Introduction                                                                                                                                               [m
-[38;5;244m╹[m  - Why a reader shows one word at a time                                                                                                                      
-                                                                  [38;5;244m|[0m                                                                 [38;5;244m╻[mword  2 / 148              
-                                                                 f[1;31mi[0mrst                                                              [2;38;5;244m│[mread  0%                   
-                                                                  [38;5;244m|[0m                                                                 [38;5;244m╹[mspeed 60 wpm               
+  Tree  [Reader]                                    [38;5;244m╻[m                                                                               [38;5;244m╻[mword  2 / 148              
+[7m>*- Introduction                                    [m[2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mread  0%                   
+  - Why a reader shows one word at a time           [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[mspeed 60 wpm               
+  - Setting up the reader on a small terminal       [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mleft  2:57                 
+  - Speed and pauses                                [2;38;5;244m│[m                                                                               [2;38;5;244m│[m---------------------------
+  - Code blocks and tables without losing the thread[38;5;244m╹[m                                                                               [38;5;244m╹[mpart  1 / 8                
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 tree row 160x12 color=false
-|  Tree  [Reader]                                                                                                                                               
-|>*- Introduction                                                                                                                                               
-|  - Why a reader shows one word at a time                                                                                                                      
-|  - Setting up the reader on a small terminal                                                                                                                  
-                                                                  |                                                                 |word  2 / 148              
-                                                                 first                                                              |read  0%                   
-                                                                  |                                                                 |speed 60 wpm               
+  Tree  [Reader]                                    |                                                                               |word  2 / 148              
+>*- Introduction                                    |                                       |                                       |read  0%                   
+  - Why a reader shows one word at a time           |                                      first                                    |speed 60 wpm               
+  - Setting up the reader on a small terminal       |                                       |                                       |left  2:57                 
+  - Speed and pauses                                |                                                                               |---------------------------
+  - Code blocks and tables without losing the thread|                                                                               |part  1 / 8                
+----------------------------------------------------+===============================================================================+---------------------------
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 160x12 color=true
-[38;5;244m╻[m  Tree  [Reader]                                                                                                                                               
-[2;38;5;244m│[m[7m>*- Introduction                                                                                                                                               [m
-[2;38;5;244m│[m  - Why a reader shows one word at a time                                                                                                                      
-[38;5;244m╹[m  - Setting up the reader on a small terminal                                                                                                                  
-                                                                  [38;5;244m|[0m                                                                 [38;5;244m╻[mword  2 / 148              
-                                                                 f[1;31mi[0mrst                                                              [2;38;5;244m│[mread  0%                   
-                                                                  [38;5;244m|[0m                                                                 [38;5;244m╹[mspeed 60 wpm               
+  Tree  [Reader]                                    [38;5;244m╻[m                                                                               [38;5;244m╻[mword  2 / 148              
+[7m>*- Introduction                                    [m[2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mread  0%                   
+  - Why a reader shows one word at a time           [2;38;5;244m│[m                                      f[1;31mi[0mrst                                    [2;38;5;244m│[mspeed 60 wpm               
+  - Setting up the reader on a small terminal       [2;38;5;244m│[m                                       [38;5;244m|[0m                                       [2;38;5;244m│[mleft  2:57                 
+  - Speed and pauses                                [2;38;5;244m│[m                                                                               [2;38;5;244m│[m---------------------------
+  - Code blocks and tables without losing the thread[2;38;5;244m│[m                                                                               [2;38;5;244m│[mpart  1 / 8                
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────────────[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 [38;5;244mIntroduction[m
@@ -755,7 +755,7 @@ tree row 160x26 color=false
 |  - Saving your place                                                                                                                                          
 |  - Appendix                                                                                                                                                   
 |                                                                                                                                                               
-|                                                                                                                                                               
++===================================================================================================================================+---------------------------
                                                                                                                                     |word  2 / 148              
                                                                                                                                     |read  0%                   
                                                                                                                                     |speed 60 wpm               
@@ -765,7 +765,7 @@ tree row 160x26 color=false
                                                                                                                                     |Introduction               
                                                                                                                                     |words 2 / 15               
                                                                                                                                     |time  0:16                 
-                                                                                                                                    |=--------------------------
+====================================================================================================================================+---------------------------
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 Introduction
@@ -782,8 +782,8 @@ tree row 160x26 color=true
 [2;38;5;244m│[m  - Saving your place                                                                                                                                          
 [2;38;5;244m│[m  - Appendix                                                                                                                                                   
 [2;38;5;244m│[m                                                                                                                                                               
-[38;5;244m╹[m                                                                                                                                                               
-                                                                                                                                    [38;5;244m╻[mword  2 / 148              
+[38;5;244m┷━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┭[m[2;38;5;244m───────────────────────────[m
+                                                                                                                                    [2;38;5;244m│[mword  2 / 148              
                                                                                                                                     [2;38;5;244m│[mread  0%                   
                                                                                                                                     [2;38;5;244m│[mspeed 60 wpm               
                                                                   [38;5;244m|[0m                                                                 [2;38;5;244m│[mleft  2:57                 
@@ -792,7 +792,7 @@ tree row 160x26 color=true
                                                                                                                                     [2;38;5;244m│[mIntroduction               
                                                                                                                                     [2;38;5;244m│[mwords 2 / 15               
                                                                                                                                     [2;38;5;244m│[mtime  0:16                 
-                                                                                                                                    [38;5;244m╹[m=--------------------------
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────────────[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
 [38;5;244mIntroduction[m
@@ -820,12 +820,12 @@ stats row 20x9 color=true
 
 stats row 20x12 color=false
 
-
           |         
          first      
           |         
 
 
+====================
 ? for all keys      
                     
 Introduction
@@ -833,12 +833,12 @@ Introduction
 
 stats row 20x12 color=true
 
-
           [38;5;244m|[0m         
          f[1;31mi[0mrst      
           [38;5;244m|[0m         
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -853,7 +853,6 @@ stats row 20x26 color=false
 
 
 
-
           |         
          first      
           |         
@@ -866,13 +865,13 @@ stats row 20x26 color=false
 
 
 
+====================
 ? for all keys      
                     
 Introduction
 60 wpm · 0%
 
 stats row 20x26 color=true
-
 
 
 
@@ -893,6 +892,7 @@ stats row 20x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys      
                     
 [38;5;244mIntroduction[m
@@ -920,12 +920,12 @@ stats row 40x9 color=true
 
 stats row 40x12 color=false
 
-
                     |                   
                    first                
                     |                   
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
@@ -933,12 +933,12 @@ Introduction
 
 stats row 40x12 color=true
 
-
                     [38;5;244m|[0m                   
                    f[1;31mi[0mrst                
                     [38;5;244m|[0m                   
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
@@ -953,7 +953,6 @@ stats row 40x26 color=false
 
 
 
-
                     |                   
                    first                
                     |                   
@@ -966,13 +965,13 @@ stats row 40x26 color=false
 
 
 
+========================================
 ? for all keys                          
                                         
 Introduction
 60 wpm · 0% · 2:57 left
 
 stats row 40x26 color=true
-
 
 
 
@@ -993,6 +992,7 @@ stats row 40x26 color=true
 
 
 
+[38;5;244m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                          
                                         
 [38;5;244mIntroduction[m
@@ -1002,19 +1002,19 @@ stats row 80x9 color=false
   Tree  [Reader]          |                          |                          
 >*- Introduction          |                         first                       
   - Why a reader shows one|                          |                          
+--------------------------+====================================================+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                       |
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           |
---------------------------------------  ==-------------------------------------|
 Introduction
 60 wpm · 0% · 2:57 left
 
 stats row 80x9 color=true
   Tree  [Reader]          [38;5;244m╻[m                          [38;5;244m|[0m                          
 [7m>*- Introduction          [m[2;38;5;244m│[m                         f[1;31mi[0mrst                       
-  - Why a reader shows one[38;5;244m╹[m                          [38;5;244m|[0m                          
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [38;5;244m╻[m
-part  1 / 8  Introduction  words 2 / 15   time  0:16                           [2;38;5;244m│[m
---------------------------------------  ==-------------------------------------[38;5;244m╹[m
+  - Why a reader shows one[2;38;5;244m│[m                          [38;5;244m|[0m                          
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┯[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [2;38;5;244m│[m
+part  1 / 8  Introduction  words 2 / 15   time  0:16                           [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
@@ -1022,12 +1022,12 @@ stats row 80x12 color=false
   Tree  [Reader]          |                          |                          
 >*- Introduction          |                         first                       
   - Why a reader shows one|                          |                          
-  - Setting up the reader +
+--------------------------+=====================================================
 ? for all keys                                                                  
                                                                                 
+-------------------------------------------------------------------------------+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                       |
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           |
---------------------------------------  ==-------------------------------------+
 Introduction
 60 wpm · 0% · 2:57 left
 
@@ -1035,12 +1035,12 @@ stats row 80x12 color=true
   Tree  [Reader]          [38;5;244m╻[m                          [38;5;244m|[0m                          
 [7m>*- Introduction          [m[2;38;5;244m│[m                         f[1;31mi[0mrst                       
   - Why a reader shows one[2;38;5;244m│[m                          [38;5;244m|[0m                          
-  - Setting up the reader [38;5;244m┻[m
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                                                                  
                                                                                 
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [38;5;244m╻[m
-part  1 / 8  Introduction  words 2 / 15   time  0:16                           [2;38;5;244m│[m
---------------------------------------  ==-------------------------------------[38;5;244m┻[m
+[2;38;5;244m───────────────────────────────────────────────────────────────────────────────[m[38;5;244m┬[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [2;38;5;244m│[m
+part  1 / 8  Introduction  words 2 / 15   time  0:16                           [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
@@ -1048,16 +1048,17 @@ stats row 80x26 color=false
   Tree  [Reader]          |
 >*- Introduction          |
   - Why a reader shows one|
-  - Setting up the reader |
-  - Speed and pauses      |                          |                          
-  - Code blocks and tables|                         first                       
-  - Marks and jumps       |                          |                          
+  - Setting up the reader |                          |                          
+  - Speed and pauses      |                         first                       
+  - Code blocks and tables|                          |                          
+  - Marks and jumps       |
   - Saving your place     |
   - Appendix              |
                           |
-                          +
+--------------------------+=====================================================
 ? for all keys                                                                  
                                                                                 
+-------------------------------------------------------------------------------+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                       |
 -------------------------------------------------------------------------------|
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           |
@@ -1067,7 +1068,6 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                           |
                                                                                |
                                                                                |
                                                                                |
-                                                                               +
 Introduction
 60 wpm · 0% · 2:57 left
 
@@ -1075,17 +1075,18 @@ stats row 80x26 color=true
   Tree  [Reader]          [38;5;244m╻[m
 [7m>*- Introduction          [m[2;38;5;244m│[m
   - Why a reader shows one[2;38;5;244m│[m
-  - Setting up the reader [2;38;5;244m│[m
-  - Speed and pauses      [2;38;5;244m│[m                          [38;5;244m|[0m                          
-  - Code blocks and tables[2;38;5;244m│[m                         f[1;31mi[0mrst                       
-  - Marks and jumps       [2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Setting up the reader [2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Speed and pauses      [2;38;5;244m│[m                         f[1;31mi[0mrst                       
+  - Code blocks and tables[2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Marks and jumps       [2;38;5;244m│[m
   - Saving your place     [2;38;5;244m│[m
   - Appendix              [2;38;5;244m│[m
                           [2;38;5;244m│[m
-                          [38;5;244m┻[m
+[2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                                                                  
                                                                                 
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [38;5;244m╻[m
+[2;38;5;244m───────────────────────────────────────────────────────────────────────────────[m[38;5;244m┬[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [2;38;5;244m│[m
 -------------------------------------------------------------------------------[2;38;5;244m│[m
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           [2;38;5;244m│[m
 =====--------------------------------------------------------------------------[2;38;5;244m│[m
@@ -1093,8 +1094,7 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                           
                                                                                [2;38;5;244m│[m
                                                                                [2;38;5;244m│[m
                                                                                [2;38;5;244m│[m
-                                                                               [2;38;5;244m│[m
-                                                                               [38;5;244m┻[m
+                                                                               [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
@@ -1102,19 +1102,19 @@ stats row 160x9 color=false
   Tree  [Reader]                                    |                                                     |                                                     
 >*- Introduction                                    |                                                    first                                                  
   - Why a reader shows one word at a time           |                                                     |                                                     
+----------------------------------------------------+==========================================================================================================+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       |
 part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           |
-------------------------------------------------------------------------------  =====--------------------------------------------------------------------------|
 Introduction
 60 wpm · 0% · 2:57 left
 
 stats row 160x9 color=true
   Tree  [Reader]                                    [38;5;244m╻[m                                                     [38;5;244m|[0m                                                     
 [7m>*- Introduction                                    [m[2;38;5;244m│[m                                                    f[1;31mi[0mrst                                                  
-  - Why a reader shows one word at a time           [38;5;244m╹[m                                                     [38;5;244m|[0m                                                     
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [38;5;244m╻[m
-part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           [2;38;5;244m│[m
-------------------------------------------------------------------------------  =====--------------------------------------------------------------------------[38;5;244m╹[m
+  - Why a reader shows one word at a time           [2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┯[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [2;38;5;244m│[m
+part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
@@ -1122,12 +1122,12 @@ stats row 160x12 color=false
   Tree  [Reader]                                    |                                                     |                                                     
 >*- Introduction                                    |                                                    first                                                  
   - Why a reader shows one word at a time           |                                                     |                                                     
-  - Setting up the reader on a small terminal       +
+----------------------------------------------------+===========================================================================================================
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       |
 part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           |
-------------------------------------------------------------------------------  =====--------------------------------------------------------------------------+
 Introduction
 60 wpm · 0% · 2:57 left
 
@@ -1135,12 +1135,12 @@ stats row 160x12 color=true
   Tree  [Reader]                                    [38;5;244m╻[m                                                     [38;5;244m|[0m                                                     
 [7m>*- Introduction                                    [m[2;38;5;244m│[m                                                    f[1;31mi[0mrst                                                  
   - Why a reader shows one word at a time           [2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
-  - Setting up the reader on a small terminal       [38;5;244m┻[m
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [38;5;244m╻[m
-part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           [2;38;5;244m│[m
-------------------------------------------------------------------------------  =====--------------------------------------------------------------------------[38;5;244m┻[m
+[2;38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[m[38;5;244m┬[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [2;38;5;244m│[m
+part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
@@ -1148,16 +1148,17 @@ stats row 160x26 color=false
   Tree  [Reader]                                    |
 >*- Introduction                                    |
   - Why a reader shows one word at a time           |
-  - Setting up the reader on a small terminal       |
-  - Speed and pauses                                |                                                     |                                                     
-  - Code blocks and tables without losing the thread|                                                    first                                                  
-  - Marks and jumps                                 |                                                     |                                                     
+  - Setting up the reader on a small terminal       |                                                     |                                                     
+  - Speed and pauses                                |                                                    first                                                  
+  - Code blocks and tables without losing the thread|                                                     |                                                     
+  - Marks and jumps                                 |
   - Saving your place                               |
   - Appendix                                        |
                                                     |
-                                                    +
+----------------------------------------------------+===========================================================================================================
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       |
 =--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           |
@@ -1167,7 +1168,6 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                            
                                                                                                                                                                |
                                                                                                                                                                |
                                                                                                                                                                |
-                                                                                                                                                               +
 Introduction
 60 wpm · 0% · 2:57 left
 
@@ -1175,17 +1175,18 @@ stats row 160x26 color=true
   Tree  [Reader]                                    [38;5;244m╻[m
 [7m>*- Introduction                                    [m[2;38;5;244m│[m
   - Why a reader shows one word at a time           [2;38;5;244m│[m
-  - Setting up the reader on a small terminal       [2;38;5;244m│[m
-  - Speed and pauses                                [2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
-  - Code blocks and tables without losing the thread[2;38;5;244m│[m                                                    f[1;31mi[0mrst                                                  
-  - Marks and jumps                                 [2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
+  - Setting up the reader on a small terminal       [2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
+  - Speed and pauses                                [2;38;5;244m│[m                                                    f[1;31mi[0mrst                                                  
+  - Code blocks and tables without losing the thread[2;38;5;244m│[m                                                     [38;5;244m|[0m                                                     
+  - Marks and jumps                                 [2;38;5;244m│[m
   - Saving your place                               [2;38;5;244m│[m
   - Appendix                                        [2;38;5;244m│[m
                                                     [2;38;5;244m│[m
-                                                    [38;5;244m┻[m
+[2;38;5;244m────────────────────────────────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                                                                                                                                                  
                                                                                                                                                                 
-word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [38;5;244m╻[m
+[2;38;5;244m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[m[38;5;244m┬[m
+word  2 / 148    read  0%     speed 60 wpm    left  2:57                                                                                                       [2;38;5;244m│[m
 =--------------------------------------------------------------------------------------------------------------------------------------------------------------[2;38;5;244m│[m
 part  1 / 8  Introduction  words 2 / 15   time  0:16                                                                                                           [2;38;5;244m│[m
 ==========-----------------------------------------------------------------------------------------------------------------------------------------------------[2;38;5;244m│[m
@@ -1193,8 +1194,7 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                            
                                                                                                                                                                [2;38;5;244m│[m
                                                                                                                                                                [2;38;5;244m│[m
                                                                                                                                                                [2;38;5;244m│[m
-                                                                                                                                                               [2;38;5;244m│[m
-                                                                                                                                                               [38;5;244m┻[m
+                                                                                                                                                               [38;5;244m╹[m
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
