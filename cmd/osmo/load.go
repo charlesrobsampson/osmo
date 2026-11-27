@@ -19,6 +19,7 @@ import (
 // environment is what the reader needs from the outside world.
 type environment struct {
 	getenv     func(string) string
+	home       func() (string, error)                   // the home directory; nil means the system's
 	isTerminal func() bool                              // standard output is a terminal
 	stdin      io.Reader                                // where piped text comes from
 	stdinData  func() bool                              // stdin is a pipe or file, not a terminal; nil means no
