@@ -87,8 +87,12 @@ func splitRow(line string) []string {
 }
 
 // wrap breaks s into lines of at most w cells, at spaces where it can and in
-// the middle of a word where it cannot, never inside a wide character.
+// the middle of a word where it cannot, never inside a wide character. A cell
+// that fits is left as it is; a wrapped one has its runs of spaces made single.
 func wrap(s string, w int) []string {
+	if cond.StringWidth(s) <= w {
+		return []string{s}
+	}
 	var lines []string
 	cur, curW := "", 0
 	flush := func() {
@@ -179,13 +183,18 @@ func (t Table) Lines(v View) ([]Line, Max) {
 	}
 	joint := dash + cross + dash
 
-	out := append(draw(t.Header, Header), clip(Line{{strings.Join(rule, joint), Dim}}, 0, v.Width, v.marker()))
+	head := append(draw(t.Header, Header), clip(Line{{strings.Join(rule, joint), Dim}}, 0, v.Width, v.marker()))
 	var rows []Line
 	for _, r := range t.Rows {
 		rows = append(rows, draw(r, Plain)...)
 	}
-	body := max(v.Height-len(out), 1)
-	limit := Max{Row: max(len(rows)-body, 0), Col: maxCol}
-	out = append(out, rows[min(max(v.Row, 0), limit.Row):]...)
+	// A header that would leave no row in view scrolls with the rows instead
+	// of staying on top, so every cell can still be brought into view.
+	pinned := head
+	if len(head) >= v.Height {
+		pinned, rows = nil, append(head, rows...)
+	}
+	limit := Max{Row: max(len(rows)-max(v.Height-len(pinned), 1), 0), Col: maxCol}
+	out := append(pinned, rows[min(max(v.Row, 0), limit.Row):]...)
 	return out[:min(len(out), max(v.Height, 0))], limit
 }

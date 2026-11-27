@@ -45,6 +45,12 @@ func TestTableLines(t *testing.T) {
 			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("─", 24) + "\n" + strings.Repeat("日", 12) + "\n" + strings.Repeat("日", 8) + strings.Repeat(" ", 8)},
 		{"wide character in a column of odd width", "| 日日日 |\n|---|\n| 1 |", View{Width: 5, Height: 6},
 			"日日 \n日   \n-----\n1    "},
+		{"a header as tall as the view scrolls away, held at the last row", "| " + strings.Repeat("h", 60) + " |\n|---|\n| 1 |", View{Width: 20, Height: 4, Row: 9},
+			strings.Repeat("h", 20) + "\n" + strings.Repeat("h", 20) + "\n" + strings.Repeat("-", 20) + "\n1" + strings.Repeat(" ", 19)},
+		{"a header that leaves one row stays", "| " + strings.Repeat("h", 40) + " |\n|---|\n| 1 |", View{Width: 20, Height: 4},
+			strings.Repeat("h", 20) + "\n" + strings.Repeat("h", 20) + "\n" + strings.Repeat("-", 20) + "\n1" + strings.Repeat(" ", 19)},
+		{"spaces inside a cell that fits are kept", "| a |\n|---|\n| x  y |", View{Width: 20, Height: 4},
+			"a   \n----\nx  y"},
 		{"a long header wraps and stays", "| " + strings.Repeat("h", 30) + " |\n|---|\n| 1 |\n| 2 |\n| 3 |", View{Width: 40, Height: 5, Row: 1},
 			strings.Repeat("h", 24) + "\nhhhhhh" + strings.Repeat(" ", 18) + "\n" + strings.Repeat("-", 24) + "\n2" + strings.Repeat(" ", 23) + "\n3" + strings.Repeat(" ", 23)},
 		{"rows scroll a line at a time through a wrapped cell", "| a |\n|---|\n| " + strings.Repeat("x", 30) + " |\n| 2 |", View{Width: 40, Height: 4, Row: 1},
@@ -108,6 +114,23 @@ func TestParseTableAlign(t *testing.T) {
 	for i := range want {
 		if got[i] != want[i] {
 			t.Errorf("column %d aligned %v, want %v", i, got[i], want[i])
+		}
+	}
+}
+
+func TestTableTallHeaderReachesEveryRow(t *testing.T) {
+	raw := "| " + strings.Repeat("h", 60) + " |\n|---|\n| r1 |\n| r2 |\n| r3 |"
+	view := View{Width: 20, Height: 4}
+	_, limit := ParseTable(raw).Lines(view)
+	seen := ""
+	for row := 0; row <= limit.Row; row++ {
+		view.Row = row
+		lines, _ := ParseTable(raw).Lines(view)
+		seen += render(lines)
+	}
+	for _, want := range []string{"r1", "r2", "r3", strings.Repeat("h", 20)} {
+		if !strings.Contains(seen, want) {
+			t.Errorf("%q never shown, max row %d", want, limit.Row)
 		}
 	}
 }
