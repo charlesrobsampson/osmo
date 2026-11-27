@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"fmt"
+
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/render"
@@ -19,6 +21,10 @@ const (
 	modePage
 	modes
 )
+
+var modeNames = [modes]string{"pivot", "ticker", "scroll", "page"}
+
+const modeNoteExt = "mode-note"
 
 // modeContext is how many words the ticker and scroll show each side of the current one.
 const modeContext = 3
@@ -79,6 +85,14 @@ func (m Model) pageRows(rows, width int) []string {
 	return render.Page(lines, wordRow(rows), rows, width, m.style())
 }
 
+func stepMode(by readMode) func(*Model) tea.Cmd {
+	return func(m *Model) tea.Cmd {
+		m.mode = (m.mode + by) % modes
+		setExt(m, modeNoteExt, fmt.Sprintf("mode: %s", modeNames[m.mode]))
+		return nil
+	}
+}
+
 func init() {
 	register(feature{name: "mode",
 		body: func(m Model, rows, width int) ([]string, bool) {
@@ -97,9 +111,16 @@ func init() {
 			return nil, false
 		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
-			keys.Mode: func(m *Model) tea.Cmd {
-				m.mode = (m.mode + 1) % modes
-				return nil
-			},
+			keys.Mode:     stepMode(1),
+			keys.ModeBack: stepMode(modes - 1),
+		},
+		key: func(m Model, _ tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if ext[string](m, modeNoteExt) != "" {
+				setExt(&m, modeNoteExt, "")
+			}
+			return m, nil, false
+		},
+		status: func(m Model) (string, string) {
+			return "", cond.Truncate(ext[string](m, modeNoteExt), m.width, ellipsis)
 		}})
 }

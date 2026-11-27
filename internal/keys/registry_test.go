@@ -88,3 +88,9 @@ func TestHelpAndToggleKeysClashWithNothing(t *testing.T) {
 		t.Errorf("clashes = %v, want [K]", got)
 	}
 }
+
+func TestModeBackKey(t *testing.T) {
+	if got := Home()["R"]; got != ModeBack {
+		t.Errorf("R does %q, want %q", got, ModeBack)
+	}
+}
