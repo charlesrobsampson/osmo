@@ -381,3 +381,44 @@ func TestRevertGoesBackToTheSavedPanes(t *testing.T) {
 		t.Errorf("after :e! the panes are %+v", got)
 	}
 }
+
+func TestWriteSavesStackedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
+	c, m := startedReader(t, savedFile, nil)
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m, _ = command(t, m, "set layout=cockpit")
+	for _, line := range []string{"move tree row top", "resize tree +3", "move stats left"} {
+		m, _ = command(t, m, line)
+	}
+	m, _ = command(t, m, "w -l")
+	if got := lastLine(m); !strings.Contains(got, "saved layout") {
+		t.Fatalf("status %q", got)
+	}
+	text, _ := os.ReadFile(c.file)
+	for _, want := range []string{`"rows": [["tree"], ["stats", "reader"], ["keys"]]`, `"tall": {"tree": `} {
+		if !strings.Contains(string(text), want) {
+			t.Errorf("file lacks %s:\n%s", want, text)
+		}
+	}
+
+	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
+	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	got := m2.(tui.Model).Arrangement()
+	wantRows := [][]layout.Slot{{layout.SlotTree}, {layout.SlotStats, layout.SlotReader}, {layout.SlotKeys}}
+	if !reflect.DeepEqual(got.Rows, wantRows) || got.Tall[layout.SlotTree] == 0 {
+		t.Errorf("the next session starts with %+v", got)
+	}
+}
+
+func TestFilesWithTheOldArrangementStillStartAsTheyWere(t *testing.T) {
+	old := `{"preset": "cockpit", "arrange": {"row": ["stats", "reader", "tree"], "keys_top": true, "grow": {"keys": 1, "tree": 4}}}`
+	c := runConfigured(t, old, nil, write(t, "a.md", timedText))
+	if c.f.started == nil {
+		t.Fatalf("code %d, stderr %q", c.code, c.stderr)
+	}
+	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	got := m.(tui.Model).Arrangement()
+	wantRows := [][]layout.Slot{{layout.SlotKeys}, {layout.SlotStats, layout.SlotReader, layout.SlotTree}}
+	if !reflect.DeepEqual(got.Rows, wantRows) || got.Tall[layout.SlotKeys] != 1 || got.Grow[layout.SlotTree] != 4 || got.Grow[layout.SlotKeys] != 0 {
+		t.Errorf("an old file starts with %+v", got)
+	}
+}
