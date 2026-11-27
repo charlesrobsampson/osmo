@@ -144,9 +144,10 @@ func (m Model) holdTick(msg holdTickMsg) (tea.Model, tea.Cmd) {
 	if !m.clock.Now().Before(m.nextStep) {
 		if _, atBlock := m.blockStop(); atBlock {
 			// The detector keeps the key as held, so its repeats do not start
-			// another hold; only a new press steps off the block.
-			m.holdGen++
-			return m, nil
+			// another hold; only a new press steps off the block. The loop goes
+			// on so a terminal without key release still sees the silence.
+			cmd := m.holdSchedule(true)
+			return m, cmd
 		}
 		dir, _ := m.hold.Direction()
 		if !m.stepWord(dir) {

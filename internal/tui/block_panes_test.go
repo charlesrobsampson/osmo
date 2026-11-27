@@ -83,37 +83,70 @@ func TestReaderStopsAtEveryBlockWithPanes(t *testing.T) {
 
 func TestHoldReadingStopsAtEveryBlock(t *testing.T) {
 	trees := []struct {
+		name string
+		open bool
+	}{{"tree closed", false}, {"tree open", true}}
+	panes := []struct {
 		name        string
-		open, focus bool
-	}{{"tree closed", false, false}, {"tree open", true, false}}
-	for _, tr := range trees {
-		t.Run(tr.name, func(t *testing.T) {
-			m := resize(t, newBlockTest(t, stopsText), 70, 14)
-			m.treeOpen, m.treeFocus = tr.open, tr.focus
-			m, _ = send(t, m, eventTypes)
-			m, cmd := send(t, m, press('j'))
-			clk := m.clock.(*timing.FakeClock)
-			for i := 0; i < 200 && cmd != nil; i++ {
-				clk.Advance(time.Second)
-				msg := cmd()
-				m, _ = send(t, m, repeat('j'))
-				m, cmd = send(t, m, msg)
+		stats, keys bool
+	}{{"no pane", false, false}, {"stats", true, false}, {"keys", false, true}}
+	for _, protocol := range []bool{true, false} {
+		for _, tr := range trees {
+			for _, p := range panes {
+				t.Run(fmt.Sprintf("protocol=%v/%s/%s", protocol, tr.name, p.name), func(t *testing.T) {
+					m := resize(t, newBlockTest(t, stopsText), 70, 14)
+					m.treeOpen, m.stats, m.keysOpen = tr.open, p.stats, p.keys
+					m = resize(t, m, 70, 14)
+					clk := m.clock.(*timing.FakeClock)
+					if protocol {
+						m, _ = send(t, m, eventTypes)
+					}
+					m, cmd := send(t, m, press('j'))
+					if !protocol {
+						clk.Advance(400 * time.Millisecond) // the OS repeat delay
+						m, cmd = send(t, m, press('j'))
+					}
+					for i := 0; i < 200 && cmd != nil; i++ {
+						clk.Advance(time.Second)
+						msg := cmd()
+						m, _ = send(t, m, repeat('j'))
+						m, cmd = send(t, m, msg)
+						if _, ok := m.blockStop(); ok {
+							break
+						}
+					}
+					if _, ok := m.blockStop(); !ok {
+						t.Fatalf("holding j read on past the block, at word %d:\n%s", m.engine.Pos(), m.Render())
+					}
+					at := m.engine.Pos()
+					for i := 0; i < 5; i++ { // the key is still down
+						clk.Advance(time.Second)
+						m, _ = send(t, m, repeat('j')) // the pending tick keeps running beside the keys
+						if cmd != nil {
+							m, cmd = send(t, m, cmd())
+						}
+					}
+					if m.engine.Pos() != at {
+						t.Fatalf("held key moved on from the block: pos %d, want %d", m.engine.Pos(), at)
+					}
+					if protocol {
+						m, _ = send(t, m, release('j'))
+					} else {
+						for i := 0; i < 100 && cmd != nil; i++ { // the bytes stop
+							clk.Advance(20 * time.Millisecond)
+							m, cmd = send(t, m, cmd())
+						}
+					}
+					if m.engine.Pos() != at {
+						t.Fatalf("pos %d after the key came up, want %d", m.engine.Pos(), at)
+					}
+					clk.Advance(time.Second)
+					m, _ = send(t, m, press('j'))
+					if m.engine.Pos() != at+1 {
+						t.Errorf("a new press should step off the block: pos %d, want %d", m.engine.Pos(), at+1)
+					}
+				})
 			}
-			if _, ok := m.blockStop(); !ok {
-				t.Fatalf("holding j read on past the block, at word %d:\n%s", m.engine.Pos(), m.Render())
-			}
-			at := m.engine.Pos()
-			for i := 0; i < 5; i++ { // the key is still down
-				m, _ = send(t, m, repeat('j'))
-			}
-			if m.engine.Pos() != at {
-				t.Errorf("held key moved on from the block: pos %d, want %d", m.engine.Pos(), at)
-			}
-			m, _ = send(t, m, release('j'))
-			m, _ = send(t, m, press('j'))
-			if m.engine.Pos() != at+1 {
-				t.Errorf("a new press should step off the block: pos %d, want %d", m.engine.Pos(), at+1)
-			}
-		})
+		}
 	}
 }
