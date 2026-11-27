@@ -434,3 +434,18 @@ func TestKeysPaneAndHelpListTheFourResizeKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestHeightOfARowOnAScreenTooShortForTheKeysIsWhatIsDrawn(t *testing.T) {
+	m := resize(t, cockpit(t), 100, 8)
+	was := rectOf(m, layout.SlotReader).H
+	m, _ = command(t, m, "resize reader -1")
+	if got := rectOf(m, layout.SlotReader).H; got != was {
+		t.Fatalf("reader drawn %d tall, was %d: the only drawn row cannot change", got, was)
+	}
+	if got := message(m); !strings.Contains(got, "no room to change it") {
+		t.Errorf("status = %q, want it to say there is no room", got)
+	}
+	if len(m.Arrangement().Height) != 0 {
+		t.Errorf("a height the screen does not show was kept: %v", m.Arrangement().Height)
+	}
+}

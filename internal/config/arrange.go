@@ -23,9 +23,6 @@ var naturalRows = [][]string{naturalRow, {"keys"}}
 // growPanes are the panes whose size an arrangement can change.
 var growPanes = []string{"tree", "stats", "keys"}
 
-// heightPanes are the panes a row's height can be saved under: any of them.
-var heightPanes = layoutPanes
-
 // maxGrow keeps a saved size change within what any screen could use.
 const maxGrow = 1000
 
@@ -123,8 +120,8 @@ func (a *Arrangement) problem() string {
 	}
 	for pane, cells := range a.Height {
 		switch {
-		case !slices.Contains(heightPanes, pane):
-			return fmt.Sprintf("height: %q is not one of %s", pane, strings.Join(heightPanes, ", "))
+		case !slices.Contains(layoutPanes, pane):
+			return fmt.Sprintf("height: %q is not one of %s", pane, strings.Join(layoutPanes, ", "))
 		case cells < 1 || cells > maxGrow:
 			return fmt.Sprintf("height.%s: %d is out of range: must be from 1 to %d", pane, cells, maxGrow)
 		}
@@ -154,7 +151,7 @@ func (a *Arrangement) jsonText() string {
 		name  string
 		by    map[string]int
 		panes []string
-	}{{"grow", n.grown(), growPanes}, {"tall", n.tall(), growPanes}, {"height", n.height(), heightPanes}} {
+	}{{"grow", n.grown(), growPanes}, {"tall", n.tall(), growPanes}, {"height", n.height(), layoutPanes}} {
 		var cells []string
 		for _, pane := range sizes.panes {
 			if v, ok := sizes.by[pane]; ok {

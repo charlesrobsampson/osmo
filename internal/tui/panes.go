@@ -134,12 +134,18 @@ func (m *Model) resizePane(s layout.Slot, delta int, wide bool) string {
 	if err != nil {
 		return err.Error()
 	}
+	// The screen can hide rows for lack of room, so the height told is the one drawn.
+	was := m.arrange
 	m.arrange = next
-	height := next.Height[s]
-	if height == 0 {
-		height = next.SizeShown(s, base, shown)
+	for _, p := range m.place(true) {
+		if p.Slot == s && p.Rect.H == current.H {
+			m.arrange = was
+			return fmt.Sprintf("%s row stays %d tall: no room to change it", s, current.H)
+		} else if p.Slot == s {
+			return fmt.Sprintf("%s row is now %d tall", s, p.Rect.H)
+		}
 	}
-	return fmt.Sprintf("%s row is now %d tall", s, height)
+	return fmt.Sprintf("%s row is now %d tall", s, current.H+delta)
 }
 
 // sameRow says whether the panes a and b are in one row of a.

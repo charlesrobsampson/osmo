@@ -87,7 +87,7 @@ func TestPropRowsSurviveSaveAndLoad(t *testing.T) {
 			rows = naturalRows
 		}
 		sizes := rapid.MapOf(rapid.SampledFrom(growPanes), rapid.IntRange(-maxGrow, maxGrow))
-		heights := rapid.MapOf(rapid.SampledFrom(heightPanes), rapid.IntRange(1, maxGrow))
+		heights := rapid.MapOf(rapid.SampledFrom(layoutPanes), rapid.IntRange(1, maxGrow))
 		a := &Arrangement{Rows: rows, Grow: sizes.Draw(t, "grow"), Tall: sizes.Draw(t, "tall"), Height: heights.Draw(t, "height")}
 		name := rapid.SampledFrom([]string{"", "mine"}).Draw(t, "name")
 		cfg := Default()
