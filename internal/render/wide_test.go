@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rivo/uniseg"
+	"pgregory.net/rapid"
 )
 
 func TestWideWordsKeepThePivotColumnInEveryMode(t *testing.T) {
@@ -134,5 +137,107 @@ func TestLongCJKWordStaysFast(t *testing.T) {
 	Window(word, 5, 80, Style{Pivot: "7"})
 	if d := time.Since(start); d > time.Second {
 		t.Errorf("Window of a 20000-rune word took %v", d)
+	}
+}
+
+var scriptWords = map[string]string{
+	"thai sara am":       "สำนักงาน",
+	"thai stacked marks": "กิ่งก้าน",
+	"flags":              "🇺🇸🇫🇷🇩🇪🇯",
+	"zwj family":         "👨‍👩‍👧‍👦👨‍👩‍👧‍👦",
+	"skin tone":          "👍🏽👍🏿",
+	"keycap":             "1️⃣2️⃣3️⃣",
+	"tag flag":           "🏴󠁧󠁢󠁥󠁮󠁧󠁿🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+	"hangul jamo":        "각각각각",
+	"tamil":              "தமிழ்நாடு",
+	"arabic marks":       "مُحَمَّد",
+}
+
+func graphemes(s string) []string {
+	var out []string
+	for g := uniseg.NewGraphemes(s); g.Next(); {
+		out = append(out, g.Str())
+	}
+	return out
+}
+
+// shownWholeClusters reports whether the visible text of line is made of clusters of word only.
+func shownWholeClusters(word, line string) bool {
+	known := map[string]bool{}
+	for _, c := range graphemes(word) {
+		known[c] = true
+	}
+	for _, c := range graphemes(strings.Trim(strip(line), " ")) {
+		if c != ellipsis && c != " " && !known[c] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestScriptsAreNeverCutInsideACluster(t *testing.T) {
+	for name, w := range scriptWords {
+		for width := 4; width <= 14; width++ {
+			before, pv, after := Split(w)
+			if before+pv+after != w || len(graphemes(before))+len(graphemes(pv))+len(graphemes(after)) != len(graphemes(w)) {
+				t.Errorf("%s: Split cut a cluster: %q %q %q", name, before, pv, after)
+			}
+			lines := []string{Pivot(w, width, Style{}), Window(w, 0, width, Style{})}
+			for shift := -width; shift <= width*3; shift++ {
+				lines = append(lines, Window(w, shift, width, Style{Pivot: "7"}))
+			}
+			for _, line := range lines {
+				if got := cond.StringWidth(strip(line)); got != width {
+					t.Fatalf("%s @%d: %d cells: %q", name, width, got, strip(line))
+				}
+				if !shownWholeClusters(w, line) {
+					t.Fatalf("%s @%d: a cluster is cut: %q", name, width, strip(line))
+				}
+			}
+		}
+	}
+}
+
+// Unicode 15.0 (uniseg v0.4.7) has no rule that keeps a conjunct together, so the
+// pivot can fall between its parts. The lines must still keep their width.
+func TestIndicConjunctsKeepTheWidthEvenThoughTheyCanBeCut(t *testing.T) {
+	for width := 4; width <= 14; width++ {
+		for shift := -width; shift <= width*3; shift++ {
+			if got := cond.StringWidth(strip(Window("क्षत्रिय", shift, width, Style{Pivot: "7"}))); got != width {
+				t.Fatalf("@%d shift %d: %d cells", width, shift, got)
+			}
+		}
+	}
+}
+
+func TestRandomScriptsKeepTheirWidthAndAreNotCut(t *testing.T) {
+	pieces := []string{"abc", "日本", "\t", "\u200b", "क्षत्रिय"}
+	for _, w := range scriptWords {
+		pieces = append(pieces, w)
+	}
+	rapid.Check(t, func(t *rapid.T) {
+		w := strings.Join(rapid.SliceOf(rapid.SampledFrom(pieces)).Draw(t, "pieces"), "")
+		width := rapid.IntRange(1, 30).Draw(t, "width")
+		before, pv, after := Split(w)
+		if before+pv+after != w {
+			t.Fatalf("Split of %q lost text", w)
+		}
+		shift := rapid.IntRange(-50, 400).Draw(t, "shift")
+		if got := cond.StringWidth(strip(Window(w, shift, width, Style{Pivot: "7"}))); got != width {
+			t.Fatalf("window of %q @%d shift %d: %d cells", w, width, shift, got)
+		}
+		if got := cond.StringWidth(strip(Pivot(w, width, Style{}))); got != width {
+			t.Fatalf("pivot of %q @%d: %d cells", w, width, got)
+		}
+	})
+}
+
+func BenchmarkWindowLongWord(b *testing.B) {
+	for name, word := range map[string]string{"cjk": strings.Repeat("字", 20000), "latin": strings.Repeat("a", 20000)} {
+		b.Run(name, func(b *testing.B) {
+			for range b.N {
+				Window(word, 5, 80, Style{Pivot: "7"})
+			}
+		})
 	}
 }
