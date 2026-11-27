@@ -74,6 +74,9 @@ func (f *fakeSettings) Set(changes []Change) (Applied, error) {
 }
 
 func (f *fakeSettings) Get(key string) (string, error) {
+	if key == "preset" {
+		key = "layout"
+	}
 	v, ok := f.vals[key]
 	if !ok {
 		return "", fmt.Errorf("unknown setting %q", key)
@@ -488,5 +491,29 @@ func TestPasteIntoThePrompt(t *testing.T) {
 	m, _ = send(t, m, tea.PasteMsg{Content: "set wpm=\n450\r\n"})
 	if got := message(m); got != ":set wpm= 450 _" {
 		t.Errorf("prompt %q", got)
+	}
+}
+
+func TestQueryShowsWhatTheKeysChanged(t *testing.T) {
+	tests := []struct {
+		name string
+		key  tea.KeyPressMsg
+		line string
+		say  string
+	}{
+		{"mode key then mode?", press('r'), "set mode?", "mode=ticker"},
+		{"mode key then mode", press('r'), "set mode", "mode=ticker"},
+		{"layout key then layout?", tab, "set layout?", "layout=guided"},
+		{"layout key then preset?", tab, "set preset?", "preset=guided"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, _ := cmdModel(t, Options{})
+			m, _ = send(t, m, tt.key)
+			m, _ = command(t, m, tt.line)
+			if got := message(m); !strings.Contains(got, tt.say) {
+				t.Errorf("status %q does not say %q", got, tt.say)
+			}
+		})
 	}
 }

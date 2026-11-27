@@ -144,11 +144,16 @@ func (m *Model) runCommand(line string) (tea.Cmd, string) {
 	return nil, fmt.Sprintf("unknown command %q; try set, map, q, q! or help", name)
 }
 
-// setting is the value of a setting now. The speed is the engine's, which the
-// speed keys change, not the host's copy.
+// setting is the value of a setting now. Speed, mode and layout are the
+// reader's own, which their keys change, not the host's copy.
 func (m Model) setting(key string) (string, error) {
-	if key == "wpm" {
+	switch key {
+	case "wpm":
 		return strconv.Itoa(m.engine.Config().WPM), nil
+	case "mode":
+		return modeNames[m.mode], nil
+	case "preset", "layout":
+		return m.preset().Name, nil
 	}
 	return m.opts.Settings.Get(key)
 }
