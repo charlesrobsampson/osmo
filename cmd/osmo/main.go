@@ -14,6 +14,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
@@ -142,6 +143,10 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	engine := timing.New(d, timingConfig(cfg), timing.RealClock{})
 	var save func(pos, wpm int) error
 	topts := readerOptions(cfg)
+	keymap, err := keys.FromConfig(cfg.KeyBindings())
+	if err != nil {
+		return nil, fmt.Errorf("config file: keys: %w", err)
+	}
 	topts.Title = filepath.Base(path)
 	if src.kind == fromStdin {
 		topts.Title = "stdin"
@@ -205,7 +210,7 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
 	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
 	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
-	err = env.start(tui.New(d, engine, topts), input)
+	err = env.start(tui.New(d, engine, topts).WithKeymap(keymap), input)
 	return switchTo, err
 }
 

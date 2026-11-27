@@ -24,11 +24,7 @@ func runKeysCommand(args []string, stdout, stderr io.Writer, env environment) (c
 		usage(stderr)
 		return 2, true
 	}
-	home := env.home
-	if home == nil {
-		home = os.UserHomeDir
-	}
-	path, err := config.Path(env.getenv, home)
+	path, err := env.configPath()
 	if err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1, true

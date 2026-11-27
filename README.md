@@ -358,3 +358,6 @@ bound to two actions (`"q" is bound to both quit and play_pause`), or a key that
 is also the start of a longer one (`"g" (search) is the start of "g g" (top)`),
 which the longer could never be reached through. `osmo keys` prints every key
 by feature, then every clash on standard error, and exits 1 when there is one.
+The reader builds its keys from the same section when it starts. With a clash,
+an unknown preset or action, or a key osmo cannot read, it prints the message
+and does not start; `--no-config` ignores the section along with the rest of the file.
