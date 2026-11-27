@@ -221,6 +221,21 @@ the tree has them. The first row of the pane says which side has the keys:
 `[Tree]` when the tree does and `[Reader]` when the reader does (also bold and
 underlined when color is on).
 
+## Mouse
+
+| Mouse | Does |
+|---|---|
+| click a tree entry | jump there and pause, whoever has the keys |
+| click the reader | play or pause, only with `OSMO_CLICK_PLAY=1` |
+| wheel over the reader | one word back (up) or forward (down) |
+| wheel over the tree | move the selection one entry |
+
+Mouse reporting is on whenever the terminal is not plain (`TERM` unset or
+`dumb`); `OSMO_MOUSE=0` turns it off. While it is on, the terminal passes
+clicks and the wheel to osmo, so **hold Shift to select text** with the mouse.
+Everything the mouse does has a key, and the mouse does nothing while the help,
+search, marks or peek views are open.
+
 ## Presets and panes
 
 | Key | Does |
