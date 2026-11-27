@@ -481,3 +481,12 @@ func TestSettingsErrorFromTheHostIsShown(t *testing.T) {
 type failingSettings struct{ *fakeSettings }
 
 func (failingSettings) Set([]Change) (Applied, error) { return Applied{}, errors.New("disk gone") }
+
+func TestPasteIntoThePrompt(t *testing.T) {
+	m, _ := cmdModel(t, Options{})
+	m, _ = send(t, m, press(':'))
+	m, _ = send(t, m, tea.PasteMsg{Content: "set wpm=\n450\r\n"})
+	if got := message(m); got != ":set wpm= 450 _" {
+		t.Errorf("prompt %q", got)
+	}
+}
