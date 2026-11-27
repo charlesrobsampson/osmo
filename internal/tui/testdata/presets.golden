@@ -22,7 +22,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == quiet 80x24 paused
 ||
 ||
@@ -72,9 +72,9 @@
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == dash 80x24 paused
-|                                                            | [Stats] Keys      |
+|                                                            | [Stats] Keys  dash|
 |                                                            |word  1 / 13       |
 |                                                            |read  0%           |
 |                                                            |speed 60 wpm       |
@@ -97,7 +97,7 @@
 |                                                            |                   |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == cockpit 80x24 paused
 |  Tree  [Reader]          |                                 |word  1 / 13       |
 |>*- One                   |                                 |read  0%           |
@@ -122,7 +122,7 @@
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == pop 80x24 paused
 |  Tree  [Reader]          |                                 |word  1 / 13       |
 |>*- One                   |                                 |read  0%           |
@@ -147,7 +147,7 @@
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 80x24 flowing
 |                           |
 |                           |
@@ -182,7 +182,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == quiet 40x9 paused
 ||
 |                    |                   |
@@ -202,7 +202,7 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == dash 40x9 paused
 ||
 |                    |                   |
@@ -212,7 +212,7 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == cockpit 40x9 paused
 ||
 |                    |                   |
@@ -222,7 +222,7 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == pop 40x9 paused
 ||
 |                    |                   |
@@ -232,7 +232,7 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 40x9 flowing
 ||
 |                    |                   |
