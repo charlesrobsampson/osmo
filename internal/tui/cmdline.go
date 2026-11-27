@@ -249,7 +249,7 @@ func (m *Model) apply(changes []Change, a Applied) {
 // that action's keys, and with keys after it moves the action to them.
 func (m *Model) mapKeys(args []string) string {
 	if len(args) == 0 {
-		m.openHelp()
+		m.openHelp(false)
 		return ""
 	}
 	action := keys.Action(args[0])
@@ -274,8 +274,8 @@ func (m *Model) mapKeys(args []string) string {
 
 // commandHelp is :help: the full help, or what one setting is.
 func (m *Model) commandHelp(args []string) string {
-	if len(args) == 0 {
-		m.openHelp()
+	if len(args) == 0 || args[0] == "commands" {
+		m.openHelp(len(args) > 0)
 		return ""
 	}
 	if m.opts.Settings == nil {

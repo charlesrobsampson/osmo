@@ -1,0 +1,112 @@
+color=false 70x40
+osmo commands                                                         
+                                                                      
+:set key=value ... [-w]                                               
+  change a setting; :set key? shows it                                
+  -w also writes the change to the config                             
+  example: :set wpm=400 -w                                            
+                                                                      
+:map [action [keys...|none]]                                          
+  alone: list the keys                                                
+  with an action: show its keys                                       
+  with keys after it: move the action to them, or none                
+  example: :map peek p                                                
+                                                                      
+:move pane edge                                                       
+  move a pane to the left, right, up or down edge                     
+  the panes are reader, tree, stats and keys                          
+  example: :move tree right                                           
+                                                                      
+:resize pane +n|-n                                                    
+  grow or shrink a pane by cells                                      
+  example: :resize tree +5                                            
+                                                                      
+:w [-l] [-c] [-k] [-s] [--all] [-n name]                              
+  write to the config                                                 
+  -l layout, -c colors, -k keys, -s settings                          
+  --all everything, which is the default                              
+  -n name saves a layout or theme under a name,                       
+  with -l or -c                                                       
+  example: :w -l -n work                                              
+                                                                      
+:e!                                                                   
+  discard changes: back to the settings, keys and                     
+  layout of the start or the last save                                
+  example: :e!                                                        
+                                                                      
+:q                                                                    
+  quit, unless there are unsaved changes                              
+One
+300 wpm · 0% · 0:05 left
+? or esc closes · 0%
+
+color=false 30x12
+osmo commands                 
+                              
+:set key=value ... [-w]       
+  change a setting; :set key?…
+  -w also writes the change t…
+  example: :set wpm=400 -w    
+                              
+:map [action [keys...|none]]  
+  alone: list the keys        
+One
+300 wpm · 0% · 0:05 left
+? or esc closes · 0%
+
+color=true 70x40
+osmo commands                                                         
+                                                                      
+:set key=value ... [-w]                                               
+  change a setting; :set key? shows it                                
+  -w also writes the change to the config                             
+  example: :set wpm=400 -w                                            
+                                                                      
+:map [action [keys...|none]]                                          
+  alone: list the keys                                                
+  with an action: show its keys                                       
+  with keys after it: move the action to them, or none                
+  example: :map peek p                                                
+                                                                      
+:move pane edge                                                       
+  move a pane to the left, right, up or down edge                     
+  the panes are reader, tree, stats and keys                          
+  example: :move tree right                                           
+                                                                      
+:resize pane +n|-n                                                    
+  grow or shrink a pane by cells                                      
+  example: :resize tree +5                                            
+                                                                      
+:w [-l] [-c] [-k] [-s] [--all] [-n name]                              
+  write to the config                                                 
+  -l layout, -c colors, -k keys, -s settings                          
+  --all everything, which is the default                              
+  -n name saves a layout or theme under a name,                       
+  with -l or -c                                                       
+  example: :w -l -n work                                              
+                                                                      
+:e!                                                                   
+  discard changes: back to the settings, keys and                     
+  layout of the start or the last save                                
+  example: :e!                                                        
+                                                                      
+:q                                                                    
+  quit, unless there are unsaved changes                              
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+? or esc closes · 0%
+
+color=true 30x12
+osmo commands                 
+                              
+:set key=value ... [-w]       
+  change a setting; :set key?…
+  -w also writes the change t…
+  example: :set wpm=400 -w    
+                              
+:map [action [keys...|none]]  
+  alone: list the keys        
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+? or esc closes · 0%
+
