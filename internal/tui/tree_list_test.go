@@ -168,3 +168,32 @@ func TestListCutRowEndsInEllipsis(t *testing.T) {
 		}
 	}
 }
+
+func TestListRelativeNumbers(t *testing.T) {
+	five := newList(items(5)).Resize(5).Numbered(true)
+	for _, c := range []struct {
+		name string
+		l    list
+		rows int
+		want []string
+	}{
+		{"selection on the first", five, 5, []string{"> 0 item 0", "  1 item 1", "  2 item 2", "  3 item 3", "  4 item 4"}},
+		{"selection moved", five.Move(2), 5, []string{"  2 item 0", "  1 item 1", "> 0 item 2", "  1 item 3", "  2 item 4"}},
+		{"the highlight keeps its marker", five.Move(1).Highlight(3), 5, []string{"  1 item 0", "> 0 item 1", "  1 item 2", " *2 item 3", "  3 item 4"}},
+		{"off draws no numbers", newList(items(3)).Resize(3), 3, []string{"> item 0", "  item 1", "  item 2"}},
+		{"numbers follow the window as it scrolls", newList(items(30)).Resize(4).Numbered(true).Move(10), 4,
+			[]string{"   3 item 7", "   2 item 8", "   1 item 9", ">  0 item 10"}},
+		{"three digit column", newList(items(120)).Resize(2).Numbered(true).Move(1), 2,
+			[]string{"    1 item 0", ">   0 item 1"}},
+		{"a cut heading keeps its number and ends in an ellipsis",
+			newList([]listItem{{Text: "A long heading indeed", Level: 1}}).Resize(1).Numbered(true), 1,
+			[]string{"> 0 - A long …"}},
+	} {
+		got := c.l.View(14, c.rows, false)
+		for i := range got {
+			if got[i] = strings.TrimRight(got[i], " "); got[i] != c.want[i] {
+				t.Errorf("%s: row %d = %q, want %q", c.name, i, got[i], c.want[i])
+			}
+		}
+	}
+}
