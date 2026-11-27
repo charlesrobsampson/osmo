@@ -34,11 +34,18 @@ func (s Style) wrap(sgr, text string) string {
 	return "\x1b[" + sgr + "m" + text + "\x1b[0m"
 }
 
-// attaches reports whether r belongs to the character before it: a combining mark,
-// or a zero-width or control rune (a zero-width space, a tab), which take no cell
-// of their own and so are never picked as the pivot.
-func attaches(r rune) bool {
-	return unicode.IsMark(r) || cond.RuneWidth(r) == 0
+// attaches reports whether r belongs to the character before it, prev: a combining
+// mark, a zero-width or control rune (a zero-width space, a tab), a Hangul vowel or
+// final jamo, or a Hangul syllable after a leading jamo, or an emoji after a zero-width joiner. These take no cell of their
+// own and so are never picked as the pivot. The Hangul rules are listed because
+// RuneWidth counts the jamo as one cell while StringWidth joins them into one
+// syllable, so cutting between them would mis-measure the pieces.
+func attaches(prev, r rune) bool {
+	leading := prev >= 0x1100 && prev <= 0x115F || prev >= 0xA960 && prev <= 0xA97C
+	return unicode.IsMark(r) || cond.RuneWidth(r) == 0 ||
+		r >= 0x1160 && r <= 0x11FF || r >= 0xD7B0 && r <= 0xD7FF ||
+		leading && (r >= 0xAC00 && r <= 0xD7A3 || r >= 0x1100 && r <= 0x115F) ||
+		prev == 0x200D && cond.RuneWidth(r) == 2
 }
 
 // PivotIndex returns the rune index of the pivot letter of word, or 0 for an empty
@@ -51,7 +58,7 @@ func PivotIndex(word string) int {
 	runes := []rune(word)
 	var starts []int // rune index of each character (a base rune plus its marks)
 	for i, r := range runes {
-		if i == 0 || !attaches(r) {
+		if i == 0 || !attaches(runes[i-1], r) {
 			starts = append(starts, i)
 		}
 	}
@@ -96,7 +103,7 @@ func Split(word string) (before, pivot, after string) {
 	runes := []rune(word)
 	i := PivotIndex(word)
 	j := i + 1
-	for j < len(runes) && attaches(runes[j]) {
+	for j < len(runes) && attaches(runes[j-1], runes[j]) {
 		j++
 	}
 	return string(runes[:i]), string(runes[i:j]), string(runes[j:])
@@ -134,7 +141,7 @@ func clipStart(s string, w int) string {
 		i--
 	}
 	// do not start on a combining mark whose base was cut off
-	for i < len(runes) && attaches(runes[i]) {
+	for i > 0 && i < len(runes) && attaches(runes[i-1], runes[i]) {
 		i++
 	}
 	return ellipsis + string(runes[i:])

@@ -1,9 +1,6 @@
 package render
 
-import (
-	"strings"
-	"unicode"
-)
+import "strings"
 
 // Token returns the line for a long token shown in parts: the whole token, with
 // the pivot letter of parts[cur] on PivotColumn(width). The pivot is picked by the
@@ -61,7 +58,7 @@ func Window(word string, shift, width int, s Style) string {
 		runes := []rune(piece.text)
 		for i := 0; i < len(runes); {
 			j := i + 1
-			for j < len(runes) && (unicode.IsMark(runes[j]) || cond.RuneWidth(runes[j]) == 0) {
+			for j < len(runes) && attaches(runes[j-1], runes[j]) {
 				j++
 			}
 			c := cell{string(runes[i:j]), piece.sgr, x, cond.StringWidth(string(runes[i:j]))}

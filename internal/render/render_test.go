@@ -208,7 +208,10 @@ func TestEmptyAndTiny(t *testing.T) {
 
 func TestPropertyWidthsAndAlignment(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		word := rapid.StringMatching(`[^\s]{0,40}`).Draw(t, "word")
+		word := rapid.OneOf(
+			rapid.StringMatching(`[^\s]{0,40}`),
+			rapid.StringMatching("[a가\u1100\u115f\u1160\u11a8\u3164\u200b\u200c\u200d\ufe0f\u0301👨字]{0,12}"),
+		).Draw(t, "word")
 		width := rapid.IntRange(1, 60).Draw(t, "width")
 		st := Style{Pivot: "7"}
 		line := Pivot(word, width, st)

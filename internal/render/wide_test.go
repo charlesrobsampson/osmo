@@ -66,3 +66,41 @@ func TestSplitWideWordKeepsThePivotColumnAndStartsApartByDesign(t *testing.T) {
 		t.Errorf("first part starts at %d, want 48", got)
 	}
 }
+
+func TestLinesKeepTheWidthWithZeroWidthAndJoinedRunes(t *testing.T) {
+	words := map[string]string{
+		"hangul filler after syllable": "가ᅠ",
+		"hangul jamo sequence":         "각",
+		"leading filler":               "ᅠ가",
+		"choseong filler":              "ᅟ가",
+		"halfwidth filler":             "aㅤb",
+		"zero width joiner":            "a‍b",
+		"zero width non-joiner":        "a‌b",
+		"zero width space":             "a​b",
+		"variation selector":           "a️b",
+		"combining marks":              "é̂x",
+		"emoji sequence":               "👨‍👩‍👧",
+		"only zero width":              "​‍",
+		"filler alone":                 "ᅠ",
+	}
+	st := Style{Pivot: "7"}
+	for name, w := range words {
+		for width := 1; width <= 8; width++ {
+			if got := cond.StringWidth(strip(Pivot(w, width, st))); got != width {
+				t.Errorf("%s pivot @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(Center(w, width, Style{})); got != width {
+				t.Errorf("%s center @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Ticker([]string{"x"}, w, []string{"y"}, width, st))); got != width {
+				t.Errorf("%s ticker @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Token([]string{w, "z"}, 0, width, st))); got != width {
+				t.Errorf("%s token @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Window(w, 1, width, st))); got != width {
+				t.Errorf("%s window @%d: %d cells", name, width, got)
+			}
+		}
+	}
+}
