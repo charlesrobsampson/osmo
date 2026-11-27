@@ -74,33 +74,59 @@ func (m *Model) resizePane(s layout.Slot, delta int, wide bool) string {
 	}
 	dims, placed := m.dims(), m.place(true)
 	shown := m.paneShown(m.treeWanted())
-	var current layout.Rect
+	rects := map[layout.Slot]layout.Rect{}
 	for _, p := range placed {
-		if p.Slot == s {
-			current = p.Rect
-		}
+		rects[p.Slot] = p.Rect
 	}
+	current := rects[s]
 	if wide {
+		var row []layout.Slot
+		for _, p := range placed {
+			if sameRow(m.arrange, s, p.Slot) {
+				row = append(row, p.Slot)
+			}
+		}
+		takesRest := len(row) > 1 && !slices.Contains(row, layout.SlotReader)
+		// The last pane of a row without the reader takes what the others
+		// leave, so the pane before it is the one to change, as in vim.
+		pane := s
+		if takesRest && s == row[len(row)-1] {
+			pane, delta = row[len(row)-2], -delta
+		}
+		delta = max(delta, min(paneMinCols-rects[pane].W, 0))
 		// The reader keeps what it needs, and so do the other panes in the way.
 		limit := m.width
-		for _, p := range placed {
+		for _, other := range row {
 			switch {
-			case p.Slot == s || !sameRow(m.arrange, s, p.Slot):
-			case p.Slot == layout.SlotReader:
+			case other == pane:
+			case other == layout.SlotReader:
 				limit -= min(readerMinCols, m.width/2)
+			case takesRest && other == row[len(row)-1]:
+				limit -= paneMinCols
 			default:
-				limit -= p.Rect.W
+				limit -= rects[other].W
 			}
 		}
 		// A pane already past the limit, on a small screen, is not shrunk by growing.
-		base := dims.Wide(s)
-		limit = max(limit, m.arrange.SizeShown(s, base, shown))
-		next, err := m.arrange.ResizeWidth(s, delta, base, limit, shown)
+		base := dims.Wide(pane)
+		limit = max(limit, m.arrange.SizeShown(pane, base, shown))
+		next, err := m.arrange.ResizeWidth(pane, delta, base, limit, shown)
 		if err != nil {
 			return err.Error()
 		}
+		was := m.arrange
 		m.arrange = next
-		return fmt.Sprintf("%s is now %d wide", s, next.Size(s, base))
+		drawn := current.W
+		for _, p := range m.place(true) {
+			if p.Slot == s {
+				drawn = p.Rect.W
+			}
+		}
+		if drawn == current.W {
+			m.arrange = was
+			return fmt.Sprintf("%s stays %d wide: no room to change it", s, drawn)
+		}
+		return fmt.Sprintf("%s is now %d wide", s, drawn)
 	}
 	// The other rows keep their height if they have one, else a row (the
 	// reader's row what the reader needs), and so do the rules between them.

@@ -457,3 +457,27 @@ func TestOldFilesWithATallPaneInASharedRowStartAsTheyWere(t *testing.T) {
 		t.Error("a tall entry for a pane in a shared row changed the screen")
 	}
 }
+
+func TestWriteSavesTheWidthsOfAReaderlessRowAndTheNextSessionStartsWithThem(t *testing.T) {
+	c, m := startedReader(t, savedFile, nil)
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m, _ = command(t, m, "set layout=cockpit")
+	for _, line := range []string{"move reader row bottom", "resize stats width +5", "resize tree width +2"} {
+		m, _ = command(t, m, line)
+	}
+	m, _ = command(t, m, "w -l")
+	if got := lastLine(m); !strings.Contains(got, "saved layout") {
+		t.Fatalf("status %q", got)
+	}
+	want := m.(tui.Model).Arrangement()
+	text, _ := os.ReadFile(c.file)
+	if !strings.Contains(string(text), `"grow"`) {
+		t.Errorf("file holds no widths:\n%s", text)
+	}
+
+	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
+	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	if got := m2.(tui.Model).Arrangement(); !reflect.DeepEqual(got, want) {
+		t.Errorf("the next session starts with %+v, want %+v", got, want)
+	}
+}
