@@ -27,10 +27,14 @@ func Token(parts []string, cur, width int, s Style) string {
 // width: at the least the start of the word is in view, at the most its end.
 // A word that fits has the range 0 to 0.
 func ShiftRange(word string, width int) (lo, hi int) {
+	before, pv, after := splitChars(clusters(word))
+	return shiftRange(before, pv, after, width)
+}
+
+func shiftRange(before []string, pv string, after []string, width int) (lo, hi int) {
 	col := PivotColumn(width)
-	before, pv, after := Split(word)
-	lo = min(0, col-cond.StringWidth(before))
-	hi = max(0, col+cond.StringWidth(pv)+cond.StringWidth(after)-width)
+	lo = min(0, col-cond.StringWidth(strings.Join(before, "")))
+	hi = max(0, col+cond.StringWidth(pv)+cond.StringWidth(strings.Join(after, ""))-width)
 	return lo, hi
 }
 
@@ -42,7 +46,8 @@ func Window(word string, shift, width int, s Style) string {
 	if width <= 0 {
 		return ""
 	}
-	lo, hi := ShiftRange(word, width)
+	before, pv, after := splitChars(clusters(word))
+	lo, hi := shiftRange(before, pv, after, width)
 	shift = min(max(shift, lo), hi)
 	if shift == 0 {
 		return Pivot(word, width, s)
@@ -51,16 +56,21 @@ func Window(word string, shift, width int, s Style) string {
 		text, sgr string
 		x, w      int
 	}
-	before, pv, after := Split(word)
 	var cells []cell
-	x := PivotColumn(width) - cond.StringWidth(before) - shift
-	for _, piece := range []struct{ text, sgr string }{{before, s.Word}, {pv, s.Pivot}, {after, s.Word}} {
-		for _, text := range clusters(piece.text) {
-			c := cell{text, piece.sgr, x, cond.StringWidth(text)}
+	x := PivotColumn(width) - cond.StringWidth(strings.Join(before, "")) - shift
+	add := func(sgr string, texts ...string) {
+		for _, text := range texts {
+			if text == "" {
+				continue
+			}
+			c := cell{text, sgr, x, cond.StringWidth(text)}
 			cells = append(cells, c)
 			x += c.w
 		}
 	}
+	add(s.Word, before...)
+	add(s.Pivot, pv)
+	add(s.Word, after...)
 
 	var shown []cell
 	for _, c := range cells {

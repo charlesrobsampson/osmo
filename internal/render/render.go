@@ -101,12 +101,17 @@ func pivotChar(chars []string) int {
 // Split cuts word into the text before the pivot character, the pivot character
 // (with its combining marks) and the text after it.
 func Split(word string) (before, pivot, after string) {
-	chars := clusters(word)
+	b, p, a := splitChars(clusters(word))
+	return strings.Join(b, ""), p, strings.Join(a, "")
+}
+
+// splitChars is Split on a word already cut into clusters.
+func splitChars(chars []string) (before []string, pivot string, after []string) {
 	if len(chars) == 0 {
-		return "", "", ""
+		return nil, "", nil
 	}
 	i := pivotChar(chars)
-	return strings.Join(chars[:i], ""), chars[i], strings.Join(chars[i+1:], "")
+	return chars[:i], chars[i], chars[i+1:]
 }
 
 // clipEnd keeps s within w cells, ending with an ellipsis when it had to cut.
