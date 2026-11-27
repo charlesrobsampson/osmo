@@ -33,8 +33,20 @@ type Applied struct {
 	Blocks    BlockSettings
 	SaveEvery time.Duration
 
+	// Screen is the layout :set layout= chose by a saved name; nil when it
+	// chose a preset or did not touch the layout.
+	Screen *Screen
+
 	// Note is said after the change, for a setting that waits for the next start.
 	Note string
+}
+
+// Screen is a saved layout: a preset, the panes it shows (nil is the preset's
+// own, empty is none) and how they are arranged (nil is the preset as it is).
+type Screen struct {
+	Preset      string
+	Panes       []string
+	Arrangement *layout.Arrangement
 }
 
 // Settings is what :set talks to. Set checks every change and applies all or
@@ -152,7 +164,12 @@ func (m Model) setting(key string) (string, error) {
 		return strconv.Itoa(m.engine.Config().WPM), nil
 	case "mode":
 		return modeNames[m.mode], nil
-	case "preset", "layout":
+	case "layout":
+		if name := m.chosenLayout(); name != "" {
+			return name, nil
+		}
+		return m.preset().Name, nil
+	case "preset":
 		return m.preset().Name, nil
 	}
 	return m.opts.Settings.Get(key)
@@ -215,6 +232,8 @@ func (m *Model) apply(changes []Change, a Applied) {
 		switch {
 		case c.Key == "mode":
 			m.mode = readMode(max(slices.Index(modeNames[:], a.Mode), 0))
+		case c.Key == "layout" && a.Screen != nil:
+			m.chooseLayout(c.Value, *a.Screen)
 		case c.Key == "preset" || c.Key == "layout":
 			if i := layout.PresetIndex(a.Preset); i >= 0 {
 				m.setPreset(i)
@@ -227,7 +246,7 @@ func (m *Model) apply(changes []Change, a Applied) {
 			m.opts.Long, m.opts.LongLen = a.Long, a.LongLen
 		case c.Key == "save_seconds":
 			m.opts.SaveEvery = a.SaveEvery
-		case strings.HasPrefix(c.Key, "colors."):
+		case c.Key == "theme" || strings.HasPrefix(c.Key, "colors."):
 			m.opts.Theme = a.Theme
 		case strings.HasPrefix(c.Key, "blocks."):
 			*m = m.WithBlocks(a.Blocks)
