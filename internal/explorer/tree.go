@@ -1,0 +1,199 @@
+package explorer
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// Entry is a file or directory in the tree.
+type Entry struct {
+	Path string // under the tree's root, so as usable as the root is
+	Name string
+	Dir  bool
+	Kind Kind // of a file
+	Size int64
+}
+
+// Row is an entry as listed.
+type Row struct {
+	Entry
+	Depth    int
+	Expanded bool
+	Err      string // why an open directory could not be read
+}
+
+// Tree lists the files under a directory, a level at a time as directories
+// are opened. Dot files are left out, and so are symlinked directories, which
+// could loop.
+type Tree struct {
+	root   string
+	show   Show
+	open   map[string]bool
+	read   map[string]listing
+	rows   []Row
+	cursor int
+}
+
+type listing struct {
+	entries []Entry
+	err     string
+}
+
+// New lists root with the files show lets through.
+func New(root string, show Show) *Tree {
+	t := &Tree{root: root, show: show, open: map[string]bool{}, read: map[string]listing{}}
+	t.rebuild()
+	return t
+}
+
+func (t *Tree) Rows() []Row { return t.rows }
+func (t *Tree) Cursor() int { return t.cursor }
+func (t *Tree) Show() Show  { return t.show }
+
+// Selected is the row under the cursor; ok is false when there are none.
+func (t *Tree) Selected() (Row, bool) {
+	if t.cursor >= len(t.rows) {
+		return Row{}, false
+	}
+	return t.rows[t.cursor], true
+}
+
+// Move moves the cursor by d rows and stops at the ends.
+func (t *Tree) Move(d int) {
+	t.cursor = max(0, min(t.cursor+d, len(t.rows)-1))
+}
+
+// Expand opens the directory under the cursor.
+func (t *Tree) Expand() {
+	if r, ok := t.Selected(); ok && r.Dir && !r.Expanded {
+		t.open[r.Path] = true
+		t.rebuild()
+	}
+}
+
+// Collapse closes the directory under the cursor, or when there is none to
+// close moves up to the directory that holds the row.
+func (t *Tree) Collapse() {
+	r, ok := t.Selected()
+	switch {
+	case !ok:
+	case r.Dir && r.Expanded:
+		t.open[r.Path] = false
+		t.rebuild()
+	case r.Depth > 0:
+		for i := t.cursor - 1; i >= 0; i-- {
+			if t.rows[i].Depth < r.Depth {
+				t.cursor = i
+				return
+			}
+		}
+	}
+}
+
+// CycleShow moves to the next show state, keeping the cursor on the same row
+// when it is still listed.
+func (t *Tree) CycleShow() {
+	t.show = t.show.Next()
+	t.rebuild()
+}
+
+// rebuild lists the open directories again for the current show state and
+// puts the cursor back on the row it was on, or the nearest one.
+func (t *Tree) rebuild() {
+	var path string
+	if r, ok := t.Selected(); ok {
+		path = r.Path
+	}
+	t.rows = t.rows[:0]
+	t.list(t.root, 0)
+	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == path }); i >= 0 {
+		t.cursor = i
+	}
+	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
+}
+
+func (t *Tree) list(dir string, depth int) {
+	for _, e := range t.readOf(dir).entries {
+		if !e.Dir && !t.show.Includes(e.Kind) {
+			continue
+		}
+		row := Row{Entry: e, Depth: depth, Expanded: e.Dir && t.open[e.Path]}
+		if row.Expanded {
+			row.Err = t.readOf(e.Path).err
+		}
+		t.rows = append(t.rows, row)
+		if row.Expanded {
+			t.list(e.Path, depth+1)
+		}
+	}
+}
+
+func (t *Tree) readOf(dir string) listing {
+	l, ok := t.read[dir]
+	if !ok {
+		l = readDir(dir)
+		t.read[dir] = l
+	}
+	return l
+}
+
+// readDir reads one directory and tells each file apart by its first bytes.
+// A file that cannot be read is left out: one bad entry must not hide the rest.
+func readDir(dir string) listing {
+	des, err := os.ReadDir(dir)
+	if err != nil {
+		return listing{err: "cannot read directory"}
+	}
+	var entries []Entry
+	for _, de := range des {
+		name := de.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		path := filepath.Join(dir, name)
+		// Stat follows a symlink; a FIFO or device is never opened, as that can block.
+		info, err := os.Stat(path)
+		if err != nil || (info.IsDir() && de.Type()&os.ModeSymlink != 0) {
+			continue
+		}
+		e := Entry{Path: path, Name: name, Dir: info.IsDir(), Size: info.Size()}
+		if !e.Dir {
+			if !info.Mode().IsRegular() {
+				continue
+			}
+			head, err := sniff(path)
+			if err != nil {
+				continue
+			}
+			e.Kind = Detect(name, info.Size(), head)
+		}
+		entries = append(entries, e)
+	}
+	slices.SortFunc(entries, func(a, b Entry) int {
+		if a.Dir != b.Dir {
+			if a.Dir {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	return listing{entries: entries}
+}
+
+func sniff(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	head := make([]byte, SniffBytes)
+	n, err := io.ReadFull(f, head)
+	if err == io.EOF || err == io.ErrUnexpectedEOF {
+		err = nil
+	}
+	return head[:n], err
+}
