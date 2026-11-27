@@ -112,13 +112,8 @@ func readLayout(dec *json.Decoder, text []byte, key string, line int) (Layout, e
 			if err := dec.Decode(&l.Panes); err != nil {
 				return l, &Error{Line: line, Key: field, Msg: "want a list of panes: " + strings.Join(Panes, ", ")}
 			}
-			for i, p := range l.Panes {
-				if !slices.Contains(Panes, p) {
-					return l, &Error{Line: line, Key: field, Msg: fmt.Sprintf("%q is not one of %s", p, strings.Join(Panes, ", "))}
-				}
-				if slices.Contains(l.Panes[:i], p) {
-					return l, &Error{Line: line, Key: field, Msg: fmt.Sprintf("%q given twice", p)}
-				}
+			if msg := paneProblem(l.Panes); msg != "" {
+				return l, &Error{Line: line, Key: field, Msg: msg}
 			}
 		default:
 			return l, &Error{Line: line, Key: field, Msg: "unknown key"}
@@ -158,4 +153,17 @@ func readTheme(dec *json.Decoder, text []byte, key string) (Colors, error) {
 		return Colors{}, syntaxError(text, err, key)
 	}
 	return scratch.Colors, nil
+}
+
+// paneProblem says what is wrong with a list of panes, or "".
+func paneProblem(panes []string) string {
+	for i, p := range panes {
+		switch {
+		case !slices.Contains(Panes, p):
+			return fmt.Sprintf("%q is not one of %s", p, strings.Join(Panes, ", "))
+		case slices.Contains(panes[:i], p):
+			return fmt.Sprintf("%q given twice", p)
+		}
+	}
+	return ""
 }

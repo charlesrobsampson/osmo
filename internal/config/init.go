@@ -97,14 +97,15 @@ func Template() string {
 // exclusively.
 func Init(path string) error { return initFile(path, Template(), osFiles()) }
 
-// files is the part of the file system initFile fails in tests.
+// files is the part of the file system initFile and saveTo fail in tests.
 type files struct {
-	link func(oldname, newname string) error
-	sync func(*os.File) error
+	link   func(oldname, newname string) error
+	sync   func(*os.File) error
+	rename func(oldpath, newpath string) error
 }
 
 func osFiles() files {
-	return files{link: os.Link, sync: (*os.File).Sync}
+	return files{link: os.Link, sync: (*os.File).Sync, rename: os.Rename}
 }
 
 func initFile(path, text string, fsys files) error {

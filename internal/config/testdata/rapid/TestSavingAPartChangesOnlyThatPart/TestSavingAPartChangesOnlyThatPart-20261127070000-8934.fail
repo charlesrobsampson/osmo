@@ -1,0 +1,314 @@
+# 2026/11/27 07:00:00.892952 [TestSavingAPartChangesOnlyThatPart] [rapid] draw starting file: 0
+# 2026/11/27 07:00:00.892957 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before wpm: 2
+# 2026/11/27 07:00:00.892958 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before comma_mult: 2.7999700016955176
+# 2026/11/27 07:00:00.892960 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before sentence_mult: 95.08878319591672
+# 2026/11/27 07:00:00.892961 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before paragraph_mult: 3.204345703125
+# 2026/11/27 07:00:00.892961 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_len: 32529
+# 2026/11/27 07:00:00.892962 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_mult: 2.405298153738882
+# 2026/11/27 07:00:00.892962 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before part_len: 326828
+# 2026/11/27 07:00:00.892968 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before block_seconds: 4.103146982303253
+# 2026/11/27 07:00:00.892969 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long: "ticker"
+# 2026/11/27 07:00:00.892969 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_len: 7
+# 2026/11/27 07:00:00.892970 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before mode: "ticker"
+# 2026/11/27 07:00:00.892970 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before preset: "bare"
+# 2026/11/27 07:00:00.892971 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before title: "none"
+# 2026/11/27 07:00:00.892971 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before color: "auto"
+# 2026/11/27 07:00:00.892972 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before alt_screen: "auto"
+# 2026/11/27 07:00:00.892973 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before save_seconds: 2032.783035538512
+# 2026/11/27 07:00:00.892973 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.table: "skip"
+# 2026/11/27 07:00:00.892973 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.code: "skip"
+# 2026/11/27 07:00:00.892974 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.image: "pause"
+# 2026/11/27 07:00:00.892974 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.diagram: "skip"
+# 2026/11/27 07:00:00.892974 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.word: 1
+# 2026/11/27 07:00:00.892975 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.pivot: 0
+# 2026/11/27 07:00:00.892975 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.guide: 12
+# 2026/11/27 07:00:00.892975 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.context: 219
+# 2026/11/27 07:00:00.892976 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.status: 1
+# 2026/11/27 07:00:00.892976 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.title: 6
+# 2026/11/27 07:00:00.892976 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.keyword: 41
+# 2026/11/27 07:00:00.892977 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.string: 180
+# 2026/11/27 07:00:00.892977 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.number: 0
+# 2026/11/27 07:00:00.892978 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.comment: 108
+# 2026/11/27 07:00:00.892978 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.frame: 142
+# 2026/11/27 07:00:00.892979 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before keys section: true
+# 2026/11/27 07:00:00.892980 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before preset: "vim"
+# 2026/11/27 07:00:00.892980 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before bind section: true
+# 2026/11/27 07:00:00.892980 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before play_pause: true
+# 2026/11/27 07:00:00.892983 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before play_pause keys: []string{}
+# 2026/11/27 07:00:00.892984 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before quit: false
+# 2026/11/27 07:00:00.892984 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before slower: false
+# 2026/11/27 07:00:00.892985 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before faster: false
+# 2026/11/27 07:00:00.895024 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after wpm: 1362
+# 2026/11/27 07:00:00.895029 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after comma_mult: 3.585969179868698
+# 2026/11/27 07:00:00.895032 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after sentence_mult: 100
+# 2026/11/27 07:00:00.895033 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after paragraph_mult: 3.7958484246350963
+# 2026/11/27 07:00:00.895033 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_word_len: 3
+# 2026/11/27 07:00:00.895034 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_word_mult: 7.1684864875151675
+# 2026/11/27 07:00:00.895035 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after part_len: 1
+# 2026/11/27 07:00:00.895035 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after block_seconds: 0.286806583404541
+# 2026/11/27 07:00:00.895036 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long: "whole"
+# 2026/11/27 07:00:00.895037 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_len: 7632
+# 2026/11/27 07:00:00.895037 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after mode: "ticker"
+# 2026/11/27 07:00:00.895038 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after preset: "quiet"
+# 2026/11/27 07:00:00.895039 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after title: "none"
+# 2026/11/27 07:00:00.895039 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after color: "never"
+# 2026/11/27 07:00:00.895040 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after alt_screen: "always"
+# 2026/11/27 07:00:00.895040 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after save_seconds: 2.234895264658927
+# 2026/11/27 07:00:00.895041 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.table: "pause"
+# 2026/11/27 07:00:00.895041 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.code: "skip"
+# 2026/11/27 07:00:00.895041 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.image: "skip"
+# 2026/11/27 07:00:00.895042 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.diagram: "skip"
+# 2026/11/27 07:00:00.895045 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.word: 255
+# 2026/11/27 07:00:00.895045 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.pivot: 166
+# 2026/11/27 07:00:00.895046 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.guide: 3
+# 2026/11/27 07:00:00.895046 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.context: 28
+# 2026/11/27 07:00:00.895047 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.status: 0
+# 2026/11/27 07:00:00.895047 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.title: 124
+# 2026/11/27 07:00:00.895047 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.keyword: 0
+# 2026/11/27 07:00:00.895047 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.string: 41
+# 2026/11/27 07:00:00.895048 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.number: 5
+# 2026/11/27 07:00:00.895048 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.comment: 53
+# 2026/11/27 07:00:00.895048 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.frame: 115
+# 2026/11/27 07:00:00.895049 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after keys section: true
+# 2026/11/27 07:00:00.895049 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after preset: "vim"
+# 2026/11/27 07:00:00.895050 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after bind section: false
+# 2026/11/27 07:00:00.895050 [TestSavingAPartChangesOnlyThatPart] [rapid] draw parts: 14
+# 2026/11/27 07:00:00.895742 [TestSavingAPartChangesOnlyThatPart] Save 1110: save config /tmp/osmo-save-1322088028/config.json: the result does not load: /tmp/osmo-save-1322088028/config.json:127: keys.bind.play_pause: invalid character '}' after object key
+# 
+v0.4.8#1597407584359204622
+0x10c12b7f1c0ffb
+0x11781167fd6f86
+0x0
+0x17ffbdf85a4938
+0x1adb12481c41e
+0x1
+0x1418f23647b0f2
+0x704f1f7fed3f0
+0x3b2e41c8e4b78
+0x1
+0x0
+0x37
+0x66656ac1881aa
+0xad7cd35bda962
+0x184e49c76736c2
+0x187a55fdac6f88
+0x6
+0x1f
+0x3f
+0x5ae9fb6b963
+0xd9d58d666f4f4
+0xe4519964c7c2b
+0x59feddf61d3ff
+0x1
+0x1
+0xe
+0x1a288caa3e4ac
+0x352986005ca55
+0x1803aef615100e
+0x7f11
+0x11aa29eb274674
+0x3184b66f46035
+0x1d1f05b29450d7
+0x1
+0x0
+0x3e
+0x33e0cf55b805d
+0xbd08d61a2cdb5
+0x1dd50ed539a6e3
+0x4fcac
+0x12ebbb7b703a4e
+0x402aab537f5f8
+0x128ee811cf6ecf
+0x2
+0x0
+0x3d
+0x699f5cceb1ba
+0x18aa55462d5d2f
+0x0
+0xc7d2dd0550988
+0xd1a5c7025a497
+0x6
+0x1e01bbb8e0a2a2
+0x1
+0x13cdd66492c07a
+0x0
+0x1fec2c1ed9ba68
+0xffffffffffffffff
+0x88c67353dd104
+0x0
+0x1339761bd71f8
+0x0
+0x1345ffd8c8e644
+0x110b51cf89b6b6
+0x15cd8547f835cd
+0xa
+0x3f0
+0x36
+0x321d411760f
+0x1188d409defeb5
+0x1
+0x1128d9e4ecfc54
+0x1
+0x4f6314b33af23
+0x0
+0x100302bb9e848
+0x1
+0xb6e2f55ed3819
+0x1cefcb10cc741
+0x1
+0x175a2e5cea22
+0x108e6b550ad20
+0x0
+0x48c2eaaabcede
+0x165ab626462776
+0xc
+0xdff81472fea4b
+0x17a42f5cfe964d
+0xdb
+0x13dfee59621b3f
+0xa6f13d3d18758
+0x1
+0x19b764983adfc2
+0x91da9025ae8f5
+0x6
+0xb2bdd64cf10ef
+0x1b2ce8e6a41dd2
+0x29
+0x1a08dba33733e3
+0x13473b63ea6bad
+0xb4
+0xa29734f85c31a
+0xc7ade78efaa7d
+0x0
+0x1c464b9ccabb37
+0x1e2ad00ee9230d
+0x6c
+0x12390ba1e14fd8
+0x194231b1df7713
+0x8e
+0x1
+0x4254b28463114
+0x1
+0x1
+0x1
+0xc7a9b06b85c35
+0x0
+0x0
+0x0
+0x135b878fa36515
+0x1764b44d815ef0
+0x551
+0xd3b16590f123b
+0x19abf87feb4cbb
+0x7e0560da5d4e9
+0x1
+0x1
+0x1b
+0x4b0109c9058a4
+0x1f5d085422d01e
+0x14cd1613fc3d1f
+0x1fd5b34427158b
+0xffffffffffffffff
+0x0
+0x0
+0x0
+0x6ab7aa119e6e5
+0x3e47f3b45d574
+0xce2c21f80849f
+0x1
+0x1
+0x29
+0x65de5c7630f1f
+0x16e678ff3cae4a
+0xb41c8217defff
+0x3
+0xe8e1b7bcf4e98
+0x1f5bde0237e617
+0x1d11dc80e904e7
+0x2
+0x3
+0x2c
+0xac87b8c6c87b
+0x136534b385a66b
+0x4210869488b6
+0x1
+0x17a91a8bb6436
+0x1d2b88949d95af
+0x51db224b849d9
+0x1
+0x0
+0x15
+0x25b0a5366145a
+0xb8eb540265301
+0x2
+0x6c4477b5ff413
+0x16533520f4d969
+0x1dcf
+0x107580f78b9817
+0x1
+0x15ac45ff1f4b4d
+0x7
+0x7
+0x1
+0x15687749d5c050
+0x1
+0x1e9744d530fa72
+0x3
+0x2
+0x1c6a8dd92d7770
+0x1
+0x1645517b81ab01
+0x11d8684880f108
+0x2f1e2712dfaf6
+0x1
+0x0
+0x38
+0x1e110c4bd9017
+0x169ccc223186ad
+0x0
+0xc4cc2bda4f31
+0x1
+0x41be6b76388df
+0x1
+0x14011ae3fe15d6
+0x1
+0x9cfa1280f459f
+0x1f520f1bec1bf1
+0xffffffffffffffff
+0x1dbb17e4915dcc
+0x15869a239212a1
+0xa6
+0x1b4219c332061d
+0x65d96a47286d5
+0x3
+0xe17c81c408c3
+0xee3a864855317
+0x1c
+0x8804d43e60f2
+0x835b694ac59f5
+0x0
+0x19e1dc330b9c16
+0x128dbf282f5ab7
+0x7c
+0xcbfb55255416d
+0x86b9119d7696e
+0x0
+0xf97f7f3f91b1d
+0x1b91a7702028be
+0x29
+0x1450e06b366c24
+0x8b6f225498cd4
+0x5
+0x11a73917f0f481
+0x13b493fd955965
+0x35
+0x17816e63c0813
+0x119fbef63fbe68
+0x73
+0x1
+0x149a15537ebd8e
+0x1
+0x0
+0xb650c297a72c2
+0x187209eac1edcf
+0xd

@@ -1,0 +1,147 @@
+# 2026/11/27 07:00:00.866705 [TestSaveThenLoadReproducesTheSettings] [rapid] draw starting file: 2
+# 2026/11/27 07:00:00.866728 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a wpm: 2000
+# 2026/11/27 07:00:00.866730 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a comma_mult: 2.071654255963608
+# 2026/11/27 07:00:00.866731 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a sentence_mult: 5.56787109375
+# 2026/11/27 07:00:00.866731 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a paragraph_mult: 1
+# 2026/11/27 07:00:00.866732 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_word_len: 25
+# 2026/11/27 07:00:00.866732 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_word_mult: 20.75
+# 2026/11/27 07:00:00.866733 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a part_len: 1
+# 2026/11/27 07:00:00.866733 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a block_seconds: 3388
+# 2026/11/27 07:00:00.866734 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long: "split"
+# 2026/11/27 07:00:00.866735 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_len: 1
+# 2026/11/27 07:00:00.866735 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a mode: "ticker"
+# 2026/11/27 07:00:00.866736 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a preset: "quiet"
+# 2026/11/27 07:00:00.866736 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a title: "none"
+# 2026/11/27 07:00:00.866736 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a color: "always"
+# 2026/11/27 07:00:00.866737 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a alt_screen: "always"
+# 2026/11/27 07:00:00.866737 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a save_seconds: 23.334807455155993
+# 2026/11/27 07:00:00.866737 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.table: "skip"
+# 2026/11/27 07:00:00.866738 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.code: "skip"
+# 2026/11/27 07:00:00.866738 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.image: "skip"
+# 2026/11/27 07:00:00.866739 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.diagram: "skip"
+# 2026/11/27 07:00:00.866739 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.word: -1
+# 2026/11/27 07:00:00.866739 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.pivot: 12
+# 2026/11/27 07:00:00.866740 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.guide: 0
+# 2026/11/27 07:00:00.866740 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.context: 146
+# 2026/11/27 07:00:00.866740 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.status: 175
+# 2026/11/27 07:00:00.866741 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.title: 1
+# 2026/11/27 07:00:00.866741 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.keyword: 3
+# 2026/11/27 07:00:00.866742 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.string: 4
+# 2026/11/27 07:00:00.866742 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.number: 25
+# 2026/11/27 07:00:00.866743 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.comment: 14
+# 2026/11/27 07:00:00.866743 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.frame: 255
+# 2026/11/27 07:00:00.866743 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a keys section: false
+# 2026/11/27 07:00:00.866910 [TestSaveThenLoadReproducesTheSettings] Save: save config /tmp/osmo-save-2942329271/config.json: the result does not load: /tmp/osmo-save-2942329271/config.json:15: keys.bind.quit: invalid character '}' after object key
+# 
+v0.4.8#10529774215067650130
+0x6903aadd37f18
+0x1acf89f8a4ef87
+0x2
+0x6e0364fa9475
+0x1fb9416193eba3
+0xffffffffffffffff
+0x263b038e88c9b
+0x1a1fbf1d9b8b2
+0x1ad95322b97f95
+0x1
+0x0
+0x2b
+0x92bf776fdda9
+0x1ab9e1f058bd22
+0x61cf69d8eac83
+0x656d3cc4c3ab7
+0x2
+0x1
+0xb
+0x245e2d998207b
+0xd0885643d9e22
+0x6fd3e4daa6d2a
+0x2935e944ff494
+0x0
+0x0
+0x0
+0x0
+0x290941aeebd5b
+0xbf6ae9c9dfd0c
+0x19
+0xe58ae92b2415d
+0x178e4541a71712
+0x1c19925e097f69
+0x4
+0x4
+0x3
+0xdf19723d3fb9
+0x1af57ac157bd7c
+0xff508aacf5e1
+0x1
+0x1203fd304182d
+0xc4a2b0dca92e7
+0xb22844e3f399f
+0xb
+0x53c
+0x2
+0x2193483703
+0xa077a56202980
+0x1
+0x11d3d60df2c14e
+0x23e227bf1c6d7
+0x0
+0xa824a7b0ab54b
+0x1
+0x52c1914833db6
+0x1
+0x16f04127db67a6
+0x1
+0x1c51531c36bd4b
+0x1
+0x8ef6c40481db0
+0x1
+0x1db8b0fb798f17
+0xc40ce33f1eee9
+0x88860ff2a52cc
+0x4
+0x7
+0x37
+0x55b5f0fe5a1b
+0xf3f5b96922eef
+0x1
+0x13e5e16269040b
+0x1
+0xa9de07f94c0eb
+0x1
+0x976d30e73a9c0
+0x1
+0x1643e22280f3cf
+0x508352b262d91
+0x0
+0x1de8b2728f785
+0xae43a19c5f9fe
+0xc
+0x147efc2dd06fcd
+0x7573f0c38cfc1
+0x0
+0x1519973ac8f347
+0x1edc39679a9062
+0x92
+0x1cf45eda971ad5
+0x1527ceb549ff42
+0xaf
+0x8f47588bd4b7f
+0x1049689be6d72
+0x1
+0x1a70546818eb8b
+0x6d6cda6417b98
+0x3
+0x1a38a1b7dafe35
+0x99b12e78de66a
+0x4
+0x1f74217e4b7515
+0xcfdd11b1b6aba
+0x19
+0xedee94b05b0b1
+0xb1f9581df5638
+0xe
+0xd0826764d4a61
+0x1ffd044f593a53
+0xffffffffffffffff
+0x0
