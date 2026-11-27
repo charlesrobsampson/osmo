@@ -494,3 +494,15 @@ func TestTakeCopiesOnlyTheParts(t *testing.T) {
 		})
 	}
 }
+
+func TestSaveWritesTreeNumbers(t *testing.T) {
+	snap := from(t, "", func(c *Config) { c.TreeNumbers = "relative" })
+	got, err := saveText(t, nil, snap, PartSettings, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := Parse([]byte(got))
+	if err != nil || loaded.TreeNumbers != "relative" {
+		t.Errorf("loads as %q, %v:\n%s", loaded.TreeNumbers, err, got)
+	}
+}

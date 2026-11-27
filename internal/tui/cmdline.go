@@ -22,16 +22,17 @@ type Change struct{ Key, Value string }
 // own copy of the config. The model takes from it only what the changed keys
 // stand for, so panes and speed the keys changed since start are kept.
 type Applied struct {
-	Pacing    timing.Config
-	Mode      string
-	Preset    string
-	Theme     Theme
-	Color     bool
-	TitleMode TitleMode
-	Long      Long
-	LongLen   int
-	Blocks    BlockSettings
-	SaveEvery time.Duration
+	Pacing      timing.Config
+	Mode        string
+	Preset      string
+	Theme       Theme
+	Color       bool
+	TitleMode   TitleMode
+	Long        Long
+	TreeNumbers bool
+	LongLen     int
+	Blocks      BlockSettings
+	SaveEvery   time.Duration
 
 	// Screen is the layout :set layout= chose by a saved name; nil when it
 	// chose a preset or did not touch the layout.
@@ -242,6 +243,8 @@ func (m *Model) apply(changes []Change, a Applied) {
 			m.opts.Color = a.Color
 		case c.Key == "title":
 			m.opts.TitleMode = a.TitleMode
+		case c.Key == "tree_numbers":
+			m.opts.TreeNumbers = a.TreeNumbers
 		case c.Key == "long" || c.Key == "long_len":
 			m.opts.Long, m.opts.LongLen = a.Long, a.LongLen
 		case c.Key == "save_seconds":

@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -29,6 +31,8 @@ type list struct {
 	hi    int // highlighted item, -1 for none
 	top   int // first item in the window
 	rows  int // height of the window
+
+	numbers bool // each row shows its distance from the selection
 }
 
 // label is the text of the row: the dashes for its level, then the text.
@@ -41,6 +45,15 @@ func (it listItem) label() string {
 
 // listMarkCells is the room the selection and highlight markers take before a label.
 const listMarkCells = 2
+
+// numberCells is the room the numbers take before a label: the digits of the
+// largest distance the list can show, and a space. 0 when numbers are off.
+func (l list) numberCells() int {
+	if !l.numbers {
+		return 0
+	}
+	return len(strconv.Itoa(max(len(l.items)-1, 0))) + 1
+}
 
 // newList is a list of items with the selection on the first.
 func newList(items []listItem) list { return list{items: items, hi: -1} }
@@ -80,6 +93,13 @@ func (l list) Select(i int) list {
 func (l list) Center(i int) list {
 	l.sel = clamp(i, 0, len(l.items)-1)
 	l.top = clamp(l.sel-l.rows/2, 0, l.maxTop())
+	return l
+}
+
+// Numbered turns on the distance of each row from the selection, drawn before
+// its label (0 on the selected row, like vim's relative numbers).
+func (l list) Numbered(on bool) list {
+	l.numbers = on
 	return l
 }
 
@@ -136,7 +156,11 @@ func (l list) View(width, rows int, color bool) []string {
 		if i == l.hi {
 			mark[1] = '*'
 		}
-		line := padCells(string(mark)+it.label(), width)
+		text := it.label()
+		if l.numbers {
+			text = fmt.Sprintf("%*d %s", l.numberCells()-1, max(i-l.sel, l.sel-i), text)
+		}
+		line := padCells(cond.Truncate(string(mark)+text, width, ellipsis), width)
 		if color {
 			switch {
 			case i == l.sel:

@@ -93,9 +93,9 @@ func (m Model) slotCols() int {
 }
 
 // treeBase is the width the preset gives the tree pane, bar included: wide
-// enough for the longest heading when the screen has the room.
+// enough for the longest heading, and its number, when the screen has the room.
 func (m Model) treeBase() int {
-	return min(m.width/3, max(treeMaxCols, m.treeLabelCells+listMarkCells)) + barWidth
+	return min(m.width/3, max(treeMaxCols, m.treeLabelCells+listMarkCells+m.tree.numberCells())) + barWidth
 }
 
 // treeShown reports whether the tree is on screen and has the keys: a tree a
@@ -190,7 +190,7 @@ func init() {
 			return append([]string{title}, m.tree.View(cols, rows-1, m.opts.Color)...), cols, true
 		},
 		sync: func(m Model) Model {
-			m.tree = m.tree.Resize(m.sideRows(1))
+			m.tree = m.tree.Numbered(m.opts.TreeNumbers).Resize(m.sideRows(1))
 			m.syncTree()
 			return m
 		},

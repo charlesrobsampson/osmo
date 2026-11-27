@@ -201,30 +201,30 @@ shared row 40x26 color=true
 shared row 80x9 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
 >*- Introduction          |                |                |read  0%           
-  - Why a reader shows one|               first             |speed 60 wpm       
-  - Setting up the reader |                |                |left  2:57         
+  - Why a reader shows on…|               first             |speed 60 wpm       
+  - Setting up the reader…|                |                |left  2:57         
   - Speed and pauses      |                                 |-------------------
-  - Code blocks and tables|                                 |part  1 / 8        
+  - Code blocks and table…|                                 |part  1 / 8        
 Introduction
 60 wpm · 0% · 2:57 left
 
 shared row 80x9 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
 [7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Why a reader shows on…[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader…[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
   - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
-  - Code blocks and tables[38;5;244m╹[m                                 [38;5;244m╹[mpart  1 / 8        
+  - Code blocks and table…[38;5;244m╹[m                                 [38;5;244m╹[mpart  1 / 8        
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 shared row 80x12 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
 >*- Introduction          |                |                |read  0%           
-  - Why a reader shows one|               first             |speed 60 wpm       
-  - Setting up the reader |                |                |left  2:57         
+  - Why a reader shows on…|               first             |speed 60 wpm       
+  - Setting up the reader…|                |                |left  2:57         
   - Speed and pauses      |                                 |-------------------
-  - Code blocks and tables|                                 |part  1 / 8        
+  - Code blocks and table…|                                 |part  1 / 8        
 --------------------------+=================================+-------------------
 ? for all keys                                                                  
                                                                                 
@@ -234,10 +234,10 @@ Introduction
 shared row 80x12 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
 [7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Why a reader shows on…[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader…[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
   - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
-  - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
+  - Code blocks and table…[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
 [2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
@@ -247,10 +247,10 @@ shared row 80x12 color=true
 shared row 80x26 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
 >*- Introduction          |                                 |read  0%           
-  - Why a reader shows one|                                 |speed 60 wpm       
-  - Setting up the reader |                                 |left  2:57         
+  - Why a reader shows on…|                                 |speed 60 wpm       
+  - Setting up the reader…|                                 |left  2:57         
   - Speed and pauses      |                                 |-------------------
-  - Code blocks and tables|                                 |part  1 / 8        
+  - Code blocks and table…|                                 |part  1 / 8        
   - Marks and jumps       |                                 |Introduction       
   - Saving your place     |                                 |words 2 / 15       
   - Appendix              |                |                |time  0:16         
@@ -274,10 +274,10 @@ Introduction
 shared row 80x26 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
 [7m>*- Introduction          [m[2;38;5;244m│[m                                 [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m                                 [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m                                 [2;38;5;244m│[mleft  2:57         
+  - Why a reader shows on…[2;38;5;244m│[m                                 [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader…[2;38;5;244m│[m                                 [2;38;5;244m│[mleft  2:57         
   - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
-  - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
+  - Code blocks and table…[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
   - Marks and jumps       [2;38;5;244m│[m                                 [2;38;5;244m│[mIntroduction       
   - Saving your place     [2;38;5;244m│[m                                 [2;38;5;244m│[mwords 2 / 15       
   - Appendix              [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mtime  0:16         
@@ -601,30 +601,30 @@ tree row 40x26 color=true
 tree row 80x9 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
 >*- Introduction          |                |                |read  0%           
-  - Why a reader shows one|               first             |speed 60 wpm       
-  - Setting up the reader |                |                |left  2:57         
+  - Why a reader shows on…|               first             |speed 60 wpm       
+  - Setting up the reader…|                |                |left  2:57         
   - Speed and pauses      |                                 |-------------------
-  - Code blocks and tables|                                 |part  1 / 8        
+  - Code blocks and table…|                                 |part  1 / 8        
 Introduction
 60 wpm · 0% · 2:57 left
 
 tree row 80x9 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
 [7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Why a reader shows on…[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader…[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
   - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
-  - Code blocks and tables[38;5;244m╹[m                                 [38;5;244m╹[mpart  1 / 8        
+  - Code blocks and table…[38;5;244m╹[m                                 [38;5;244m╹[mpart  1 / 8        
 [38;5;244mIntroduction[m
 [38;5;244m60 wpm · 0% · 2:57 left[m
 
 tree row 80x12 color=false
   Tree  [Reader]          |                                 |word  2 / 148      
 >*- Introduction          |                |                |read  0%           
-  - Why a reader shows one|               first             |speed 60 wpm       
-  - Setting up the reader |                |                |left  2:57         
+  - Why a reader shows on…|               first             |speed 60 wpm       
+  - Setting up the reader…|                |                |left  2:57         
   - Speed and pauses      |                                 |-------------------
-  - Code blocks and tables|                                 |part  1 / 8        
+  - Code blocks and table…|                                 |part  1 / 8        
 --------------------------+=================================+-------------------
 ? for all keys                                                                  
                                                                                 
@@ -634,10 +634,10 @@ Introduction
 tree row 80x12 color=true
   Tree  [Reader]          [38;5;244m╻[m                                 [38;5;244m╻[mword  2 / 148      
 [7m>*- Introduction          [m[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mread  0%           
-  - Why a reader shows one[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
-  - Setting up the reader [2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
+  - Why a reader shows on…[2;38;5;244m│[m               f[1;31mi[0mrst             [2;38;5;244m│[mspeed 60 wpm       
+  - Setting up the reader…[2;38;5;244m│[m                [38;5;244m|[0m                [2;38;5;244m│[mleft  2:57         
   - Speed and pauses      [2;38;5;244m│[m                                 [2;38;5;244m│[m-------------------
-  - Code blocks and tables[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
+  - Code blocks and table…[2;38;5;244m│[m                                 [2;38;5;244m│[mpart  1 / 8        
 [2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┵[m[2;38;5;244m───────────────────[m
 ? for all keys                                                                  
                                                                                 
@@ -1001,7 +1001,7 @@ stats row 40x26 color=true
 stats row 80x9 color=false
   Tree  [Reader]          |                          |                          
 >*- Introduction          |                         first                       
-  - Why a reader shows one|                          |                          
+  - Why a reader shows on…|                          |                          
 --------------------------+====================================================+
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                       |
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           |
@@ -1011,7 +1011,7 @@ Introduction
 stats row 80x9 color=true
   Tree  [Reader]          [38;5;244m╻[m                          [38;5;244m|[0m                          
 [7m>*- Introduction          [m[2;38;5;244m│[m                         f[1;31mi[0mrst                       
-  - Why a reader shows one[2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Why a reader shows on…[2;38;5;244m│[m                          [38;5;244m|[0m                          
 [2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┯[m
 word  2 / 148    read  0%     speed 60 wpm    left  2:57                       [2;38;5;244m│[m
 part  1 / 8  Introduction  words 2 / 15   time  0:16                           [38;5;244m╹[m
@@ -1021,7 +1021,7 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                           
 stats row 80x12 color=false
   Tree  [Reader]          |                          |                          
 >*- Introduction          |                         first                       
-  - Why a reader shows one|                          |                          
+  - Why a reader shows on…|                          |                          
 --------------------------+=====================================================
 ? for all keys                                                                  
                                                                                 
@@ -1034,7 +1034,7 @@ Introduction
 stats row 80x12 color=true
   Tree  [Reader]          [38;5;244m╻[m                          [38;5;244m|[0m                          
 [7m>*- Introduction          [m[2;38;5;244m│[m                         f[1;31mi[0mrst                       
-  - Why a reader shows one[2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Why a reader shows on…[2;38;5;244m│[m                          [38;5;244m|[0m                          
 [2;38;5;244m──────────────────────────[m[38;5;244m┶━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[m
 ? for all keys                                                                  
                                                                                 
@@ -1047,10 +1047,10 @@ part  1 / 8  Introduction  words 2 / 15   time  0:16                           
 stats row 80x26 color=false
   Tree  [Reader]          |
 >*- Introduction          |
-  - Why a reader shows one|
-  - Setting up the reader |                          |                          
+  - Why a reader shows on…|
+  - Setting up the reader…|                          |                          
   - Speed and pauses      |                         first                       
-  - Code blocks and tables|                          |                          
+  - Code blocks and table…|                          |                          
   - Marks and jumps       |
   - Saving your place     |
   - Appendix              |
@@ -1074,10 +1074,10 @@ Introduction
 stats row 80x26 color=true
   Tree  [Reader]          [38;5;244m╻[m
 [7m>*- Introduction          [m[2;38;5;244m│[m
-  - Why a reader shows one[2;38;5;244m│[m
-  - Setting up the reader [2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Why a reader shows on…[2;38;5;244m│[m
+  - Setting up the reader…[2;38;5;244m│[m                          [38;5;244m|[0m                          
   - Speed and pauses      [2;38;5;244m│[m                         f[1;31mi[0mrst                       
-  - Code blocks and tables[2;38;5;244m│[m                          [38;5;244m|[0m                          
+  - Code blocks and table…[2;38;5;244m│[m                          [38;5;244m|[0m                          
   - Marks and jumps       [2;38;5;244m│[m
   - Saving your place     [2;38;5;244m│[m
   - Appendix              [2;38;5;244m│[m

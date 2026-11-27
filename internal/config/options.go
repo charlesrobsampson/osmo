@@ -18,15 +18,16 @@ type Config struct {
 	PartLen       int
 	BlockSeconds  float64
 
-	Long      string
-	LongLen   int
-	Mode      string
-	Preset    string
-	Layout    string // a layout saved by name, or empty
-	Theme     string // a theme saved by name, or empty
-	Title     string
-	Color     string
-	AltScreen string
+	Long        string
+	LongLen     int
+	Mode        string
+	Preset      string
+	Layout      string // a layout saved by name, or empty
+	Theme       string // a theme saved by name, or empty
+	Title       string
+	TreeNumbers string // off or relative
+	Color       string
+	AltScreen   string
 
 	SaveSeconds float64
 
@@ -65,6 +66,7 @@ func Default() Config {
 		Mode:          "pivot",
 		Preset:        "quiet",
 		Title:         "name",
+		TreeNumbers:   "off",
 		Color:         "auto",
 		AltScreen:     "auto",
 		SaveSeconds:   30,
@@ -130,6 +132,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.Theme }, 0, 0, nil},
 	{"title", "What the first row shows: name (the file name) or none.",
 		func(c *Config) any { return &c.Title }, 0, 0, []string{"name", "none"}},
+	{"tree_numbers", "Numbers in the tree: off, or relative, how many entries each is from the selected one, so 7j jumps to the entry marked 7.",
+		func(c *Config) any { return &c.TreeNumbers }, 0, 0, []string{"off", "relative"}},
 	{"color", "Colors: auto (on unless NO_COLOR is set or the terminal is dumb), always or never.",
 		func(c *Config) any { return &c.Color }, 0, 0, autoValues},
 	{"alt_screen", "Draw on the alternate screen so the scrollback is left as it was: auto, always or never.",

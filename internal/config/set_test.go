@@ -22,6 +22,9 @@ func TestSet(t *testing.T) {
 		{"color", "never", func(c Config) bool { return c.Color == "never" }, ""},
 		{"comma_mult", "2.5", func(c Config) bool { return c.CommaMult == 2.5 }, ""},
 		{"blocks.table", "skip", func(c Config) bool { return c.BlockTable == "skip" }, ""},
+		{"tree_numbers", "relative", func(c Config) bool { return c.TreeNumbers == "relative" }, ""},
+		{"tree_numbers", "off", func(c Config) bool { return c.TreeNumbers == "off" }, ""},
+		{"tree_numbers", "absolute", nil, `"absolute" is not one of off, relative`},
 		{"wpm", "fast", nil, "want a whole number"},
 		{"wpm", "0", nil, "out of range"},
 		{"wpm", "", nil, "want a whole number"},
@@ -113,4 +116,30 @@ func TestSetReadsBackWhatItStored(t *testing.T) {
 			t.Fatalf("%q: %q then %q", key, again, back)
 		}
 	})
+}
+
+func TestTreeNumbersFile(t *testing.T) {
+	for _, tt := range []struct {
+		name, src, want, wantErr string
+	}{
+		{"default is off", `{}`, "off", ""},
+		{"relative", `{"tree_numbers": "relative"}`, "relative", ""},
+		{"unknown value", `{"tree_numbers": "absolute"}`, "", "tree_numbers"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Parse([]byte(tt.src))
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error %v, want one naming %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || cfg.TreeNumbers != tt.want {
+				t.Fatalf("TreeNumbers = %q, %v, want %q", cfg.TreeNumbers, err, tt.want)
+			}
+			if got, _ := Get(cfg, "tree_numbers"); got != tt.want {
+				t.Errorf("Get = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }

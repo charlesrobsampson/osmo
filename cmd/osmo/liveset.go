@@ -41,7 +41,7 @@ func (s *liveSettings) applied(changes []tui.Change) tui.Applied {
 	applied := tui.Applied{
 		Pacing: timingConfig(s.cfg), Mode: s.cfg.Mode, Preset: s.cfg.Preset, Theme: opts.Theme,
 		Color: color, TitleMode: opts.TitleMode, Long: opts.Long, LongLen: opts.LongLen,
-		Blocks: opts.Blocks, SaveEvery: opts.SaveEvery,
+		Blocks: opts.Blocks, SaveEvery: opts.SaveEvery, TreeNumbers: opts.TreeNumbers,
 	}
 	if l, ok := s.cfg.SavedLayout(s.cfg.Layout); ok {
 		applied.Screen = &tui.Screen{Preset: s.cfg.Preset, Panes: l.Panes, Arrangement: arrangementOf(s.cfg.Arrange)}

@@ -24,7 +24,7 @@ type fakeSettings struct {
 func newFakeSettings() *fakeSettings {
 	return &fakeSettings{vals: map[string]string{
 		"wpm": "300", "comma_mult": "1.5", "mode": "pivot", "layout": "quiet",
-		"colors.pivot": "1", "color": "auto",
+		"colors.pivot": "1", "color": "auto", "tree_numbers": "off",
 	}}
 }
 
@@ -32,6 +32,8 @@ var fakeEnums = map[string][]string{
 	"mode":   {"pivot", "ticker", "scroll", "page"},
 	"layout": {"bare", "quiet", "guided", "dash", "cockpit", "pop"},
 	"color":  {"auto", "always", "never"},
+
+	"tree_numbers": {"off", "relative"},
 }
 
 func (f *fakeSettings) check(c Change) error {
@@ -69,7 +71,7 @@ func (f *fakeSettings) Set(changes []Change) (Applied, error) {
 	theme.Pivot = pivot
 	return Applied{
 		Pacing: pacing, Mode: f.vals["mode"], Preset: f.vals["layout"],
-		Theme: theme, Color: f.vals["color"] != "never",
+		Theme: theme, Color: f.vals["color"] != "never", TreeNumbers: f.vals["tree_numbers"] == "relative",
 	}, nil
 }
 
