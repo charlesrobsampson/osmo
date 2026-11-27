@@ -169,7 +169,7 @@ func TestSearchEsc(t *testing.T) {
 		message string
 	}{
 		{"in the prompt returns", false, 2, "back at the start of the search"},
-		{"after enter stays", true, 4, "search closed, staying here"},
+		{"after enter stays", true, 4, "search closed, staying here (,, goes back)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m, e, jumps := newSearch(t, 80)
