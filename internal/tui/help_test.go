@@ -25,7 +25,7 @@ func TestHelpListsEveryBoundAction(t *testing.T) {
 			t.Errorf("%q missing from the help:\n%s", want, got)
 		}
 	}
-	for _, want := range []string{"in peek", "in tree", "in search results", "t or esc close", "j or down next item", "d next level"} {
+	for _, want := range []string{"in peek", "in tree", "in search results", "o or esc close (esc only while the tree has the keys)", "j or down next item", "d next level"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q missing from the help:\n%s", want, got)
 		}
