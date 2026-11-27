@@ -29,6 +29,10 @@ type Config struct {
 	BlockCode    string
 	BlockImage   string
 	BlockDiagram string
+
+	// Keys is nil when the file has no keys section; KeyBindings gives the
+	// default then.
+	Keys *Keys
 }
 
 // Default is the config of a user with no file.

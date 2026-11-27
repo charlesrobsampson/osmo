@@ -92,6 +92,12 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			return &Error{Line: line, Key: key, Msg: "key given twice"}
 		}
 		seen[key] = true
+		if key == keysGroup {
+			if err := readKeys(dec, text, line, cfg); err != nil {
+				return err
+			}
+			continue
+		}
 		if key == blocksGroup {
 			if open, err := dec.Token(); err != nil {
 				return syntaxError(text, err, key)
