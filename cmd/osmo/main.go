@@ -101,6 +101,13 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return 1
 	}
 	if src.kind == fromNone {
+		if env.getwd == nil || !env.isTerminal() {
+			return 0
+		}
+		if err := openExplorer(cfg, env); err != nil {
+			fmt.Fprintf(stderr, "osmo: %v\n", err)
+			return 1
+		}
 		return 0
 	}
 	if src.kind == fromLast {
