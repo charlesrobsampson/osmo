@@ -40,6 +40,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 // runWith is run with the outside world passed in, so tests need no terminal.
 func runWith(args []string, stdout, stderr io.Writer, env environment) int {
+	if code, ok := runConfigCommand(args, stdout, stderr, env); ok {
+		return code
+	}
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -233,6 +236,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 
 func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
+       osmo init            write the config file with every setting at its default
+       osmo config check    check the config file
 
 flags:
   -c           continue: resume the last document
