@@ -11,6 +11,8 @@ osmo [flags] [path]
 
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  --layout name  start in a preset or a layout saved with :w -l -n name
+  --theme name   start with colors saved with :w -c -n name
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
   --no-config  ignore the config file
   --version    print the version and exit
@@ -311,7 +313,7 @@ the tool that would draw them.
 The reader reads `$XDG_CONFIG_HOME/osmo/config.json` (default
 `~/.config/osmo/config.json`) when it starts. `osmo init` writes it with every
 setting at its default, and `osmo config check` checks it. A setting comes from
-the command line if a flag gives it (today only `--long`), else from the file,
+the command line if a flag gives it (`--long`, `--layout`, `--theme`), else from the file,
 else from the built-in default. A saved speed for a document still beats `wpm`,
 and `mode` and `preset` only choose where the reader starts: the keys change
 them from there.
@@ -444,8 +446,18 @@ as the reader holds them now, however they got there, but not the speed the
 speed keys chose (that is saved with the place in the document); `:set wpm=…`
 and `-w` do save the speed. `-n name` writes a `layouts.name` entry (`preset` and the
 `panes` shown: `tree`, `stats`, `keys`) or a `themes.name` entry (the color roles)
-and changes nothing else. Reading a named layout or theme back is not built yet:
-osmo accepts and checks the entries when the file is read.
+and changes nothing else. A layout cannot be named like a preset (`quiet`), since
+that name would always mean the preset.
+
+To use what was saved by name: `:set layout=work` and `:set theme=night` apply it
+at once, `--layout work` and `--theme night` start with it, and the keys
+`"layout": "work"` and `"theme": "night"` in the file make it the start. `layout`
+takes a preset or a saved layout, and beats `preset`; `theme` beats `colors`. A
+saved layout restores its preset, the panes it shows (none left out means the
+preset's own) and the arrangement. An unknown name is an error that lists the
+presets and the names saved in the file. `:set layout=work -w` saves the name as
+the layout to start in; `:w -l` after the screen was changed by hand saves the
+screen itself and drops the name, so the next start is not overridden by it.
 
 `:w -l` also saves how panes were moved and resized (see Moving panes), in an
 `arrange` object that is only there when the panes are not as the layout has
