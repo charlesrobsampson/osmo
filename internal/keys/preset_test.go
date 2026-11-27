@@ -105,6 +105,17 @@ func TestFromConfig(t *testing.T) {
 			}},
 		{name: "unknown preset", preset: "emacs", wantErr: []string{`unknown preset "emacs"`, "home, vim"}},
 		{name: "unknown action", preset: "home", bind: map[string][]string{"frobnicate": {"x"}}, wantErr: []string{`unknown action "frobnicate"`}},
+		{name: "capitalised modifier", preset: "home", bind: map[string][]string{"quit": {"Ctrl+Q"}}, wantErr: []string{"quit", `"Ctrl+Q"`, "ctrl+q"}},
+		{name: "capital after a modifier", preset: "home", bind: map[string][]string{"quit": {"ctrl+Q"}}, wantErr: []string{`"ctrl+Q"`}},
+		{name: "not a key name", preset: "home", bind: map[string][]string{"quit": {"q", "nonsense key"}}, wantErr: []string{`"nonsense"`}},
+		{name: "unknown named key", preset: "home", bind: map[string][]string{"quit": {"escape"}}, wantErr: []string{`"escape"`}},
+		{name: "named keys and modifiers are fine", preset: "home", bind: map[string][]string{"quit": {"ctrl+alt+x", "f5", "pgdown", "shift+tab", "é", "Z Z"}},
+			check: func(km Keymap) string {
+				if km["ctrl+alt+x"] != Quit || km["Z Z"] != Quit {
+					return "the keys should be bound"
+				}
+				return ""
+			}},
 		{name: "empty key", preset: "home", bind: map[string][]string{"top": {" "}}, wantErr: []string{"top", "empty", "space"}},
 		{name: "duplicate names both actions", preset: "home", bind: map[string][]string{"play_pause": {"q"}},
 			wantErr: []string{`"q" is bound to both`, "play_pause", "quit"}},
@@ -202,18 +213,34 @@ func TestRebindRoundTripsThroughTheConfigForm(t *testing.T) {
 				km = next
 			}
 		}
-		got, err := FromConfig(preset, Overrides(preset, km))
+		got, err := FromConfig(preset, overridesOf(t, preset, km))
 		if err != nil || !reflect.DeepEqual(got, km) {
-			t.Fatalf("round trip through %v gave %v, %v; want %v", Overrides(preset, km), got, err, km)
+			t.Fatalf("round trip gave %v, %v; want %v", got, err, km)
 		}
 	})
+}
+
+func TestOverridesRefusesABrokenBase(t *testing.T) {
+	if o, err := Overrides("nope", Home()); err == nil || o != nil || !strings.Contains(err.Error(), `unknown preset "nope"`) {
+		t.Errorf("Overrides(nope) = %v, %v; want an error naming the preset", o, err)
+	}
+}
+
+func TestEveryDefaultKeyIsOneTheReaderCanProduce(t *testing.T) {
+	for _, b := range Bindings(Home()) {
+		for _, k := range strings.Fields(b.Seq) {
+			if !validKey(k) {
+				t.Errorf("%s is bound to %q, which validKey refuses", b.Action, k)
+			}
+		}
+	}
 }
 
 func TestOverridesIsEmptyForThePreset(t *testing.T) {
 	for _, name := range Presets() {
 		km, _ := FromConfig(name, nil)
-		if o := Overrides(name, km); len(o) != 0 {
-			t.Errorf("Overrides(%s) = %v, want none", name, o)
+		if o, err := Overrides(name, km); err != nil || len(o) != 0 {
+			t.Errorf("Overrides(%s) = %v, %v; want none", name, o, err)
 		}
 	}
 }
@@ -223,4 +250,12 @@ func TestActionsAreSortedAndUnique(t *testing.T) {
 	if !slices.IsSorted(a) || len(slices.Compact(slices.Clone(a))) != len(a) || !slices.Contains(a, PlayPause) {
 		t.Errorf("Actions() = %v", a)
 	}
+}
+
+func overridesOf(t *rapid.T, preset string, km Keymap) map[string][]string {
+	o, err := Overrides(preset, km)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o
 }

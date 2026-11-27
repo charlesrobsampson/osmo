@@ -20,6 +20,8 @@ func TestCheck(t *testing.T) {
 			[]string{`"a" (one) is the start of "a b c" (three), so "a b c" can never be reached`}},
 		{"same start is fine", []Binding{{"y w", CopyWord}, {"y y", CopySentence}}, nil},
 		{"chord a feature reads itself", []Binding{{",", MarkGo}, {", ,", JumpBack}, {", .", JumpForward}}, nil},
+		{"chord bound away from the mark key is hidden", []Binding{{"g", Top}, {"g x", JumpBack}},
+			[]string{`"g" (top) is the start of "g x" (jump_back), so "g x" can never be reached`}},
 		{"other action after the same key", []Binding{{",", MarkGo}, {", x", Top}},
 			[]string{`"," (mark_go) is the start of ", x" (top), so ", x" can never be reached`}},
 		{"duplicate", []Binding{{"x", Quit}, {"x", Faster}},

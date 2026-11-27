@@ -18,5 +18,5 @@ func init() {
 		{", ,", JumpBack},
 		{", .", JumpForward},
 		{"M", Marks},
-	}, Chords: []Action{JumpBack, JumpForward}})
+	}, Chords: []Chord{{JumpBack, MarkGo}, {JumpForward, MarkGo}}})
 }

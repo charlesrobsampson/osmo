@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // presets are the named keymaps. Each lists only what it changes from home,
@@ -65,7 +68,10 @@ func Merge(preset string, bind map[string][]string) ([]Binding, error) {
 	}
 	bs := Bindings(Home())
 	for _, a := range sortedActions(overrides) {
-		bs, _ = override(bs, a, overrides[a])
+		var err error
+		if bs, err = override(bs, a, overrides[a]); err != nil {
+			return nil, fmt.Errorf("preset %s: bind %s: %w", preset, a, err)
+		}
 	}
 	userBind := make(map[Action][]string, len(bind))
 	for name, seqs := range bind {
@@ -101,11 +107,12 @@ func Rebind(km Keymap, a Action, seqs ...string) (Keymap, error) {
 }
 
 // Overrides is km written the way a config file's bind holds it: the actions
-// whose keys differ from the preset's, with their keys.
-func Overrides(preset string, km Keymap) map[string][]string {
+// whose keys differ from the preset's, with their keys. It fails when the
+// preset itself cannot be built, so a caller never mistakes that for no changes.
+func Overrides(preset string, km Keymap) (map[string][]string, error) {
 	base, err := FromConfig(preset, nil)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("overrides of preset %s: %w", preset, err)
 	}
 	out := map[string][]string{}
 	for _, a := range Actions() {
@@ -113,7 +120,7 @@ func Overrides(preset string, km Keymap) map[string][]string {
 			out[string(a)] = have
 		}
 	}
-	return out
+	return out, nil
 }
 
 func keysOf(km Keymap, a Action) []string {
@@ -143,11 +150,16 @@ func override(bs []Binding, a Action, seqs []string) ([]Binding, error) {
 	}
 	out := slices.DeleteFunc(slices.Clone(bs), func(b Binding) bool { return b.Action == a })
 	for _, s := range seqs {
-		seq := strings.Join(strings.Fields(s), " ")
-		if seq == "" {
+		keys := strings.Fields(s)
+		if len(keys) == 0 {
 			return nil, fmt.Errorf("%s: a key cannot be empty (write a space as space)", a)
 		}
-		out = append(out, Binding{seq, a})
+		for _, k := range keys {
+			if !validKey(k) {
+				return nil, fmt.Errorf("%s: %q is not a key osmo reads: write one character, or a name like ctrl+q (lower case), alt+x, space, enter, esc, tab, up, pgdown, f5", a, k)
+			}
+		}
+		out = append(out, Binding{strings.Join(keys, " "), a})
 	}
 	return out, nil
 }
@@ -161,4 +173,24 @@ func keymapOf(bs []Binding) (Keymap, error) {
 		km[b.Seq] = b.Action
 	}
 	return km, nil
+}
+
+var keyNames = []string{"space", "enter", "esc", "tab", "backspace", "delete", "insert", "up", "down", "left", "right", "home", "end", "pgup", "pgdown"}
+
+// validKey is whether the reader can produce k: a character, or a key name
+// such as space or f5, with optional ctrl+, alt+ and shift+ in front. A letter
+// after a modifier is lower case, as the terminal reports it.
+func validKey(k string) bool {
+	rest := k
+	for _, m := range []string{"ctrl+", "alt+", "shift+"} {
+		rest = strings.TrimPrefix(rest, m)
+	}
+	if utf8.RuneCountInString(rest) == 1 {
+		r, _ := utf8.DecodeRuneInString(rest)
+		return rest == k || !unicode.IsUpper(r)
+	}
+	if n, err := strconv.Atoi(strings.TrimPrefix(rest, "f")); err == nil && strings.HasPrefix(rest, "f") {
+		return n >= 1 && n <= 20
+	}
+	return slices.Contains(keyNames, rest)
 }
