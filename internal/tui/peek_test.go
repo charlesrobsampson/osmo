@@ -372,7 +372,7 @@ func TestPeekAndSearchDoNotOverlap(t *testing.T) {
 	})
 
 	t.Run("peek beside kept results", func(t *testing.T) {
-		m, _, _ := newSearch(t, 80)
+		m, e, _ := newSearch(t, 80)
 		m = typed(t, m, "/cat")
 		m, _ = send(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		m = typed(t, m, "d")
@@ -394,6 +394,9 @@ func TestPeekAndSearchDoNotOverlap(t *testing.T) {
 		m, _ = send(t, m, escKey) // now the search
 		if s := m.Render(); strings.Contains(s, "cat sat.") {
 			t.Errorf("second esc should close the search:\n%s", s)
+		}
+		if s := m.Render(); e.Pos() != 4 || !strings.Contains(s, "search closed, staying here") {
+			t.Errorf("second esc should stay at the match (pos %d, want 4) and say so:\n%s", e.Pos(), s)
 		}
 	})
 

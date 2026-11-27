@@ -208,8 +208,10 @@ in the tree's column (the whole screen below 60 columns) as you type, with the
 reader staying where it is. While the prompt is open every key is text, except
 enter, esc, backspace, ctrl+u, up/down (or ctrl+p, ctrl+n) to choose a result,
 and ctrl+c to quit. Enter jumps to the chosen result and stays paused; n and N
-then step through the matches, wrapping. Esc returns to where you pressed `/`;
-t closes the results and keeps the place.
+then step through the matches, wrapping. Esc in the prompt, before enter,
+returns to where you pressed `/`. After enter, esc and t both close the results
+and keep the new place; `,,` goes back along the jump trail to where the search
+started.
 
 ## Tree
 
