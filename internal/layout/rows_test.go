@@ -117,23 +117,28 @@ func TestPaneAloneTakesTheRow(t *testing.T) {
 	}
 }
 
-func TestResizeAloneChangesHeightSharedChangesWidth(t *testing.T) {
+func TestResizedRowsTakeTheirSize(t *testing.T) {
 	d := Dims{Tree: 10, Stats: 10, Keys: 3, Rows: 8}
-	shared, _ := Natural().Resize(SlotTree, 4, 10, 40)
+	shared, _ := Natural().ResizeWidth(SlotTree, 4, 10, 40, every)
 	alone, _ := Natural().Move(SlotTree, Up)
-	alone, _ = alone.Resize(SlotTree, 4, 8, 20)
+	alone, _ = alone.ResizeHeight(SlotTree, 4, 8, 8, 20, every)
+	tall, _ := Natural().ResizeHeight(SlotStats, 2, 17, 8, 20, every)
+	readerRow, _ := Natural().Move(SlotTree, Up)
+	readerRow, _ = readerRow.ResizeHeight(SlotReader, -5, 17, 8, 20, every)
 	tests := []struct {
 		name string
 		a    Arrangement
-		want Rect
+		want Layout
 	}{
-		{"shared", shared, Rect{0, 0, 14, 17}},
-		{"alone", alone, Rect{0, 0, 100, 12}},
+		{"wider", shared, Layout{{SlotTree, Rect{0, 0, 14, 17}}, {SlotReader, Rect{14, 0, 76, 17}}, {SlotStats, Rect{90, 0, 10, 17}}, {SlotKeys, Rect{0, 17, 100, 3}}}},
+		{"alone is taller", alone, Layout{{SlotTree, Rect{0, 0, 100, 12}}, {SlotReader, Rect{0, 12, 90, 5}}, {SlotStats, Rect{90, 12, 10, 5}}, {SlotKeys, Rect{0, 17, 100, 3}}}},
+		{"a shared row is taller", tall, Layout{{SlotTree, Rect{0, 0, 10, 19}}, {SlotReader, Rect{10, 0, 80, 19}}, {SlotStats, Rect{90, 0, 10, 19}}, {SlotKeys, Rect{0, 19, 100, 1}}}},
+		{"the reader's row is shorter", readerRow, Layout{{SlotTree, Rect{0, 0, 100, 5}}, {SlotReader, Rect{0, 5, 90, 12}}, {SlotStats, Rect{90, 5, 10, 12}}, {SlotKeys, Rect{0, 17, 100, 3}}}},
 	}
 	for _, tt := range tests {
 		got, _ := Compute(Preset{Name: "t"}.Arranged(allShown, true, d, tt.a), 100, 20)
-		if got[0].Slot != SlotTree || got[0].Rect != tt.want {
-			t.Errorf("%s: tree at %v, want %v", tt.name, got[0].Rect, tt.want)
+		if !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
 	}
 }
@@ -168,7 +173,7 @@ func TestPropRows(t *testing.T) {
 			if rapid.Bool().Draw(t, "move") {
 				a, _ = a.Move(s, rapid.SampledFrom([]Dir{Left, Right, Up, Down}).Draw(t, "edge"))
 			} else {
-				a, _ = a.Resize(s, rapid.IntRange(-30, 30).Draw(t, "delta"), 10, 40)
+				a = resizeSomehow(t, a, s)
 			}
 		}
 		var flat []Slot
@@ -230,4 +235,15 @@ func TestHiddenPanesDoNotCountAsRowMates(t *testing.T) {
 	if _, err := Natural().MoveShown(R, Right, Shown{Tree: true, Keys: true}); err == nil || !strings.Contains(err.Error(), "already at the right edge") {
 		t.Errorf("the reader is the last shown pane of its row, err = %v", err)
 	}
+}
+
+// resizeSomehow resizes the pane s by a drawn amount, in a drawn dimension.
+func resizeSomehow(t *rapid.T, a Arrangement, s Slot) Arrangement {
+	delta := rapid.IntRange(-30, 30).Draw(t, "delta")
+	if rapid.Bool().Draw(t, "wide") {
+		a, _ = a.ResizeWidth(s, delta, 10, 40, every)
+		return a
+	}
+	a, _ = a.ResizeHeight(s, delta, 8, 8, 40, every)
+	return a
 }

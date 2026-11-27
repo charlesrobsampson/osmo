@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -329,7 +330,7 @@ func TestWriteWithNoConfigNeverTouchesTheFile(t *testing.T) {
 func TestWriteSavesMovedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 	c, m := startedReader(t, savedFile, nil)
 	m, _ = command(t, m, "set layout=cockpit")
-	for _, line := range []string{"move tree right", "resize tree +4", "move keys up"} {
+	for _, line := range []string{"move tree right", "resize tree width +4", "move keys up"} {
 		m, _ = command(t, m, line)
 	}
 	m, _ = command(t, m, "w -l")
@@ -420,5 +421,39 @@ func TestFilesWithTheOldArrangementStillStartAsTheyWere(t *testing.T) {
 	wantRows := [][]layout.Slot{{layout.SlotKeys}, {layout.SlotStats, layout.SlotReader, layout.SlotTree}}
 	if !reflect.DeepEqual(got.Rows, wantRows) || got.Tall[layout.SlotKeys] != 1 || got.Grow[layout.SlotTree] != 4 || got.Grow[layout.SlotKeys] != 0 {
 		t.Errorf("an old file starts with %+v", got)
+	}
+}
+
+func TestWriteSavesTheHeightOfASharedRowAndTheNextSessionStartsWithIt(t *testing.T) {
+	c, m := startedReader(t, savedFile, nil)
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m, _ = command(t, m, "set layout=cockpit")
+	m, _ = command(t, m, "resize tree -5")
+	was := m.(tui.Model).Arrangement().Height[layout.SlotTree]
+	m, _ = command(t, m, "w -l")
+	text, _ := os.ReadFile(c.file)
+	if want := fmt.Sprintf(`"height": {"tree": %d}`, was); was == 0 || !strings.Contains(string(text), want) {
+		t.Fatalf("file lacks %s:\n%s", want, text)
+	}
+
+	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
+	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	if got := m2.(tui.Model).Arrangement().Height[layout.SlotTree]; got != was {
+		t.Errorf("the next session starts with a row %d tall, want %d", got, was)
+	}
+}
+
+func TestOldFilesWithATallPaneInASharedRowStartAsTheyWere(t *testing.T) {
+	old := `{"preset": "cockpit", "arrange": {"rows": [["tree", "reader", "stats"], ["keys"]], "tall": {"tree": 4}}}`
+	c := runConfigured(t, old, nil, write(t, "a.md", timedText))
+	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	got := m.(tui.Model).Arrangement()
+	if len(got.Height) != 0 || got.Tall[layout.SlotTree] != 4 {
+		t.Errorf("an old file starts with %+v", got)
+	}
+	fresh := runConfigured(t, `{"preset": "cockpit"}`, nil, write(t, "a.md", timedText))
+	m2, _ := fresh.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	if m.(tui.Model).Render() != m2.(tui.Model).Render() {
+		t.Error("a tall entry for a pane in a shared row changed the screen")
 	}
 }

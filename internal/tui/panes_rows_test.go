@@ -96,7 +96,7 @@ func TestPaneAloneTakesTheWidthAndShareOfTheHeight(t *testing.T) {
 
 func abs(n int) int { return max(n, -n) }
 
-func TestResizeAloneChangesHeightAndSharedChangesWidth(t *testing.T) {
+func TestResizeAloneAndSharedPanesChangeHeightAndWidthByName(t *testing.T) {
 	m, _ := command(t, cockpit(t), "move tree up")
 	was := rectOf(m, layout.SlotTree)
 	m, _ = command(t, m, "resize tree +3")
@@ -108,13 +108,14 @@ func TestResizeAloneChangesHeightAndSharedChangesWidth(t *testing.T) {
 		t.Errorf("tree %d tall after ctrl-w -, want %d", got.H, was.H+2)
 	}
 	stats := rectOf(m, layout.SlotStats)
-	m, _ = command(t, m, "resize stats +4")
+	m, _ = command(t, m, "resize stats width +4")
 	if got := rectOf(m, layout.SlotStats); got.W != stats.W+4 || got.H != stats.H {
-		t.Errorf("stats %v after +4, was %v: want 4 wider and as tall", got, stats)
+		t.Errorf("stats %v after width +4, was %v: want 4 wider and as tall", got, stats)
 	}
+	keys := rectOf(m, layout.SlotKeys).H
 	m, _ = command(t, m, "resize keys +1")
-	if got := rectOf(m, layout.SlotKeys); got.H != keysRows+1 {
-		t.Errorf("keys %d tall, want %d", got.H, keysRows+1)
+	if got := rectOf(m, layout.SlotKeys); got.H != keys+1 {
+		t.Errorf("keys %d tall, want %d", got.H, keys+1)
 	}
 }
 
