@@ -55,6 +55,12 @@ func (m Model) helpLines() []string {
 // helpRange is how far the help can scroll: the first line of the last page.
 func (m Model) helpRange() int { return max(len(m.helpLines())-m.paneRows(), 0) }
 
+func (m *Model) openHelp() {
+	m.stop()
+	m.endHold()
+	setExt(m, helpExt, helpState{open: true})
+}
+
 func init() {
 	register(feature{name: "help",
 		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
@@ -121,9 +127,7 @@ func init() {
 		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Help: func(m *Model) tea.Cmd {
-				m.stop()
-				m.endHold()
-				setExt(m, helpExt, helpState{open: true})
+				m.openHelp()
 				return nil
 			},
 		}})

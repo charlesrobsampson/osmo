@@ -208,6 +208,7 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
+	topts.Settings = &liveSettings{cfg: cfg, getenv: env.getenv}
 	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
 	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
 	err = env.start(tui.New(d, engine, topts).WithKeymap(keymap), input)
