@@ -3,6 +3,7 @@ package render
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWideWordsKeepThePivotColumnInEveryMode(t *testing.T) {
@@ -64,5 +65,74 @@ func TestSplitWideWordKeepsThePivotColumnAndStartsApartByDesign(t *testing.T) {
 	}
 	if got := start(Token(parts, 0, width, Style{}), "日本語の"); got != 48 {
 		t.Errorf("first part starts at %d, want 48", got)
+	}
+}
+
+func TestLinesKeepTheWidthWithZeroWidthAndJoinedRunes(t *testing.T) {
+	words := map[string]string{
+		"hangul filler after syllable": "가ᅠ",
+		"hangul jamo sequence":         "각",
+		"leading filler":               "ᅠ가",
+		"choseong filler":              "ᅟ가",
+		"halfwidth filler":             "aㅤb",
+		"zero width joiner":            "a‍b",
+		"zero width non-joiner":        "a‌b",
+		"zero width space":             "a​b",
+		"variation selector":           "a️b",
+		"combining marks":              "é̂x",
+		"emoji sequence":               "👨‍👩‍👧",
+		"only zero width":              "​‍",
+		"filler alone":                 "ᅠ",
+	}
+	st := Style{Pivot: "7"}
+	for name, w := range words {
+		for width := 1; width <= 8; width++ {
+			line := Pivot(w, width, st)
+			if got := cond.StringWidth(strip(line)); got != width {
+				t.Errorf("%s pivot @%d: %d cells", name, width, got)
+			}
+			if strings.Contains(line, "\x1b[7m") {
+				if got := pivotColumn(t, line); got != PivotColumn(width) {
+					t.Errorf("%s pivot @%d: pivot at cell %d, want %d", name, width, got, PivotColumn(width))
+				}
+			}
+			if got := cond.StringWidth(Center(w, width, Style{})); got != width {
+				t.Errorf("%s center @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Ticker([]string{"x"}, w, []string{"y"}, width, st))); got != width {
+				t.Errorf("%s ticker @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Token([]string{w, "z"}, 0, width, st))); got != width {
+				t.Errorf("%s token @%d: %d cells", name, width, got)
+			}
+			if got := cond.StringWidth(strip(Window(w, 1, width, st))); got != width {
+				t.Errorf("%s window @%d: %d cells", name, width, got)
+			}
+		}
+	}
+}
+
+func TestCutsNeverSplitAJoinedCluster(t *testing.T) {
+	for name, w := range map[string]string{
+		"hangul syllable and filler": "가\u1160가\u1160가",
+		"emoji joined sequence":      "👨\u200d👩\u200d👧👨\u200d👩\u200d👧",
+		"skin tones":                 "👍🏽👍🏽👍🏽",
+	} {
+		for width := 3; width <= 12; width++ {
+			for _, line := range []string{clipStart(w, width), clipEnd(w, width)} {
+				if got := cond.StringWidth(line); got > width {
+					t.Errorf("%s @%d: %q is %d cells", name, width, line, got)
+				}
+			}
+		}
+	}
+}
+
+func TestLongCJKWordStaysFast(t *testing.T) {
+	word := strings.Repeat("字", 20000)
+	start := time.Now()
+	Window(word, 5, 80, Style{Pivot: "7"})
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("Window of a 20000-rune word took %v", d)
 	}
 }

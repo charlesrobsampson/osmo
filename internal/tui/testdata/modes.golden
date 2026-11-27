@@ -17,7 +17,7 @@ ticker at "Alpha" color=false
 ||
 ||
 ||
-|60 wpm · 3% · 0:44 left|
+|mode: ticker|
 scroll at "Alpha" color=false
 |                                        |
 |                                        |
@@ -27,7 +27,7 @@ scroll at "Alpha" color=false
 |                   quick                |
 |                   brown                |
 ||
-|60 wpm · 3% · 0:44 left|
+|mode: scroll|
 page at "Alpha" color=false
 |                                        |
 |                                        |
@@ -37,7 +37,7 @@ page at "Alpha" color=false
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
 ||
-|60 wpm · 3% · 0:44 left|
+|mode: page|
 pivot at "brown" color=false
 ||
 ||
@@ -57,7 +57,7 @@ ticker at "brown" color=false
 ||
 ||
 ||
-|60 wpm · 13% · 0:39 left|
+|mode: ticker|
 scroll at "brown" color=false
 |                   Alpha                |
 |                   The                  |
@@ -67,7 +67,7 @@ scroll at "brown" color=false
 |                  Jumped                |
 |                   over                 |
 ||
-|60 wpm · 13% · 0:39 left|
+|mode: scroll|
 page at "brown" color=false
 |                                        |
 | # Alpha                                |
@@ -77,7 +77,7 @@ page at "brown" color=false
 |                                        |
 | Second paragraph here. It has two      |
 ||
-|60 wpm · 13% · 0:39 left|
+|mode: page|
 pivot at "Second" color=false
 ||
 ||
@@ -97,7 +97,7 @@ ticker at "Second" color=false
 ||
 ||
 ||
-|60 wpm · 44% · 0:26 left|
+|mode: ticker|
 scroll at "Second" color=false
 |                   Then                 |
 |                   it                   |
@@ -107,7 +107,7 @@ scroll at "Second" color=false
 |                   here.                |
 |                   It                   |
 ||
-|60 wpm · 44% · 0:26 left|
+|mode: scroll|
 page at "Second" color=false
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
@@ -117,7 +117,7 @@ page at "Second" color=false
 |                                        |
 | # Beta                                 |
 ||
-|60 wpm · 44% · 0:26 left|
+|mode: page|
 pivot at "soon." color=false
 ||
 ||
@@ -137,7 +137,7 @@ ticker at "soon." color=false
 ||
 ||
 ||
-|60 wpm · 96% · 0:03 left|
+|mode: ticker|
 scroll at "soon." color=false
 |                   words.               |
 |                   Beta                 |
@@ -147,7 +147,7 @@ scroll at "soon." color=false
 |                                        |
 |                                        |
 ||
-|60 wpm · 96% · 0:03 left|
+|mode: scroll|
 page at "soon." color=false
 |                                        |
 | # Beta                                 |
@@ -157,7 +157,7 @@ page at "soon." color=false
 |                                        |
 |                                        |
 ||
-|60 wpm · 96% · 0:03 left|
+|mode: page|
 pivot at "Alpha" color=true
 ||
 ||
@@ -177,7 +177,7 @@ ticker at "Alpha" color=true
 ||
 ||
 ||
-|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+|mode: ticker|
 scroll at "Alpha" color=true
 |                                        |
 |                                        |
@@ -187,7 +187,7 @@ scroll at "Alpha" color=true
 |                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
 |                   ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m                |
 ||
-|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+|mode: scroll|
 page at "Alpha" color=true
 |                                        |
 |                                        |
@@ -197,7 +197,7 @@ page at "Alpha" color=true
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
 ||
-|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+|mode: page|
 pivot at "brown" color=true
 ||
 ||
@@ -217,7 +217,7 @@ ticker at "brown" color=true
 ||
 ||
 ||
-|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+|mode: ticker|
 scroll at "brown" color=true
 |                   ESC[2mAESC[0mESC[2mlESC[0mESC[2mphaESC[0m                |
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
@@ -227,7 +227,7 @@ scroll at "brown" color=true
 |                  ESC[2mJuESC[0mESC[2mmESC[0mESC[2mpedESC[0m                |
 |                   ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m                 |
 ||
-|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+|mode: scroll|
 page at "brown" color=true
 |                                        |
 | # Alpha                                |
@@ -237,7 +237,7 @@ page at "brown" color=true
 |                                        |
 | Second paragraph here. It has two      |
 ||
-|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+|mode: page|
 pivot at "Second" color=true
 ||
 ||
@@ -257,7 +257,7 @@ ticker at "Second" color=true
 ||
 ||
 ||
-|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+|mode: ticker|
 scroll at "Second" color=true
 |                   ESC[2mTESC[0mESC[2mhESC[0mESC[2menESC[0m                 |
 |                   ESC[2miESC[0mESC[2mtESC[0m                   |
@@ -267,7 +267,7 @@ scroll at "Second" color=true
 |                   ESC[2mhESC[0mESC[2meESC[0mESC[2mre.ESC[0m                |
 |                   ESC[2mIESC[0mESC[2mtESC[0m                   |
 ||
-|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+|mode: scroll|
 page at "Second" color=true
 | The quick brown fox. Jumped over zebra |
 | today. Then it slept.                  |
@@ -277,7 +277,7 @@ page at "Second" color=true
 |                                        |
 | # Beta                                 |
 ||
-|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+|mode: page|
 pivot at "soon." color=true
 ||
 ||
@@ -297,7 +297,7 @@ ticker at "soon." color=true
 ||
 ||
 ||
-|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+|mode: ticker|
 scroll at "soon." color=true
 |                   ESC[2mwESC[0mESC[2moESC[0mESC[2mrds.ESC[0m               |
 |                   ESC[2mBESC[0mESC[2meESC[0mESC[2mtaESC[0m                 |
@@ -307,7 +307,7 @@ scroll at "soon." color=true
 |                                        |
 |                                        |
 ||
-|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+|mode: scroll|
 page at "soon." color=true
 |                                        |
 | # Beta                                 |
@@ -317,4 +317,4 @@ page at "soon." color=true
 |                                        |
 |                                        |
 ||
-|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+|mode: page|
