@@ -247,3 +247,67 @@ func resizeSomehow(t *rapid.T, a Arrangement, s Slot) Arrangement {
 	a, _ = a.ResizeHeight(s, delta, 8, 8, 40, every)
 	return a
 }
+
+func TestLastPaneOfARowWithoutTheReaderTakesTheRest(t *testing.T) {
+	T, R, S, K := SlotTree, SlotReader, SlotStats, SlotKeys
+	tests := []struct {
+		name  string
+		rows  [][]Slot
+		grow  map[Slot]int
+		width map[Slot]int
+	}{
+		{"tree and stats", rowsOf([]Slot{T, S}, []Slot{R}), map[Slot]int{T: 5}, map[Slot]int{T: 25, S: 75}},
+		{"growing the last one has no say", rowsOf([]Slot{T, S}, []Slot{R}), map[Slot]int{S: 30}, map[Slot]int{T: 20, S: 80}},
+		{"stats, keys and tree", rowsOf([]Slot{S, K, T}, []Slot{R}), map[Slot]int{S: -2}, map[Slot]int{S: 8, K: 10, T: 82}},
+		{"with the reader the last one is fixed too", rowsOf([]Slot{T, R, S}), map[Slot]int{T: 5, S: 5}, map[Slot]int{T: 25, S: 15, R: 60}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := Arrangement{Rows: tt.rows, Grow: tt.grow}
+			l, err := Compute(Preset{Name: "t"}.Arranged(allShown, true, Dims{Tree: 20, Stats: 10, Keys: 3, Rows: 8}, a), 100, 20)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range l {
+				if want, ok := tt.width[p.Slot]; ok && p.Rect.W != want {
+					t.Errorf("%s is %d wide, want %d", p.Slot, p.Rect.W, want)
+				}
+			}
+		})
+	}
+}
+
+func TestPropRowsKeepTilingAfterWidthResizes(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		rows := rapid.SampledFrom([][][]Slot{
+			rowsOf([]Slot{SlotTree, SlotStats}, []Slot{SlotReader}, []Slot{SlotKeys}),
+			rowsOf([]Slot{SlotStats, SlotKeys, SlotTree}, []Slot{SlotReader}),
+			rowsOf([]Slot{SlotTree, SlotReader, SlotStats, SlotKeys}),
+		}).Draw(t, "rows")
+		a := Arrangement{Rows: rows}
+		d := Dims{Tree: 20, Stats: 10, Keys: 3, Rows: 8}
+		w := rapid.IntRange(40, 200).Draw(t, "w")
+		for range rapid.IntRange(0, 10).Draw(t, "resizes") {
+			s := rapid.SampledFrom([]Slot{SlotTree, SlotStats, SlotKeys}).Draw(t, "pane")
+			next, err := a.ResizeWidth(s, rapid.IntRange(-300, 300).Draw(t, "delta"), d.Wide(s), w, allShown)
+			if err == nil {
+				a = next
+			}
+		}
+		l, err := Compute(Preset{Name: "t"}.Arranged(allShown, true, d, a), w, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			sum := 0
+			for _, p := range l {
+				if slices.Contains(row, p.Slot) {
+					sum += p.Rect.W
+				}
+			}
+			if sum != w {
+				t.Fatalf("row %v is %d wide on a %d screen: %v", row, sum, w, l)
+			}
+		}
+	})
+}

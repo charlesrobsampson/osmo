@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/charlesrobsampson/osmo/internal/layout"
@@ -96,17 +97,36 @@ func TestWidthCommandInReaderlessRow(t *testing.T) {
 
 func TestWidthLimitsInReaderlessRow(t *testing.T) {
 	rows := [][]layout.Slot{{tr, st}, {rd}, {ky}}
+	other := map[layout.Slot]layout.Slot{tr: st, st: tr}
 	for _, pane := range []layout.Slot{tr, st} {
-		m := rowModel(t, rows)
-		m, _ = command(t, m, fmt.Sprintf("resize %s width +500", pane))
-		if got, other := rectOf(m, pane), rectOf(m, map[layout.Slot]layout.Slot{tr: st, st: tr}[pane]); got.W+other.W != m.width || other.W < 1 {
-			t.Errorf("%s %d and the other %d on a %d screen after +500", pane, got.W, other.W, m.width)
+		for _, step := range []struct {
+			name, msg string
+			before    []string
+			line      string
+		}{
+			{"widest", "is now", nil, "resize %s width +500"},
+			{"already widest", "stays", []string{"resize %s width +500"}, "resize %s width +1"},
+			{"narrowest", "is now", nil, "resize %s width -500"},
+			{"already narrowest", "stays", []string{"resize %s width -500"}, "resize %s width -1"},
+		} {
+			t.Run(fmt.Sprintf("%s %s", pane, step.name), func(t *testing.T) {
+				m := rowModel(t, rows)
+				for _, line := range step.before {
+					m, _ = command(t, m, fmt.Sprintf(line, pane))
+				}
+				m, _ = command(t, m, fmt.Sprintf(step.line, pane))
+				if !strings.Contains(message(m), step.msg) {
+					t.Errorf("status %q, want %q", message(m), step.msg)
+				}
+				got, rest := rectOf(m, pane), rectOf(m, other[pane])
+				if got.W < paneMinCols || rest.W < paneMinCols || got.W+rest.W != m.width || got.Y != rest.Y {
+					t.Errorf("%s %v and %s %v: want both drawn in one row filling %d", pane, got, other[pane], rest, m.width)
+				}
+				if rectOf(m, rd).Y <= got.Y {
+					t.Errorf("reader %v is not below the row %v: the arrangement was lost", rectOf(m, rd), got)
+				}
+			})
 		}
-		m, _ = command(t, m, fmt.Sprintf("resize %s width -500", pane))
-		if got := rectOf(m, pane); got.W < 1 {
-			t.Errorf("%s %d wide after -500", pane, got.W)
-		}
-		assertScreenIntact(t, m)
 	}
 }
 
