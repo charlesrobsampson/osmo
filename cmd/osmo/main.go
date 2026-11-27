@@ -265,6 +265,7 @@ func usage(w io.Writer) {
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
        osmo keys            list the keys in use and any clash
+       osmo colors          show the 256 colors with their numbers, and the ones in use
 
 flags:
   -c           continue: resume the last document

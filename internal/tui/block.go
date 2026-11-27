@@ -170,16 +170,16 @@ func blockLines(b doc.Block) []string {
 }
 
 // blockStyle colors a class of a rendered block; false leaves it as it is.
-func blockStyle(c block.Class) (lipgloss.Style, bool) {
+func (t Theme) blockStyle(c block.Class) (lipgloss.Style, bool) {
 	switch c {
 	case block.Keyword:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("5")), true
+		return fg(t.Keyword), true
 	case block.String:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("2")), true
+		return fg(t.String), true
 	case block.Number:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("6")), true
+		return fg(t.Number), true
 	case block.Comment, block.Dim:
-		return lipgloss.NewStyle().Faint(true), true
+		return fg(t.Comment), true
 	case block.Header:
 		return lipgloss.NewStyle().Bold(true), true
 	}
@@ -210,7 +210,7 @@ func (m Model) blockBody(b doc.Block, rows, width int) ([]string, block.Max) {
 	for _, line := range drawn[:min(len(drawn), max(rows, 0))] {
 		var sb strings.Builder
 		for _, span := range line {
-			if style, ok := blockStyle(span.Class); ok && m.opts.Color {
+			if style, ok := m.opts.Theme.blockStyle(span.Class); ok && m.opts.Color {
 				sb.WriteString(style.Render(span.Text))
 			} else {
 				sb.WriteString(span.Text)

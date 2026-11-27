@@ -73,73 +73,73 @@ ticker @40 color=true
 -- start
 
 
-                    ESC[2m|ESC[0m                   
-                  /uESC[1;31msESC[0mr/ESC[2mlocal/share/doc/…ESC[0m
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+                  /uESC[1;31msESC[0mr/ESC[38;5;244mlocal/share/doc/…ESC[0m
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 1
 
 
-                    ESC[2m|ESC[0m                   
-              ESC[2m/usr/ESC[0mlESC[1;31moESC[0mcal/ESC[2mshare/doc/osmo…ESC[0m
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+              ESC[38;5;244m/usr/ESC[0mlESC[1;31moESC[0mcal/ESC[38;5;244mshare/doc/osmo…ESC[0m
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 2
 
 
-                    ESC[2m|ESC[0m                   
-        ESC[2m/usr/local/ESC[0msESC[1;31mhESC[0mare/ESC[2mdoc/osmo/readm…ESC[0m
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+        ESC[38;5;244m/usr/local/ESC[0msESC[1;31mhESC[0mare/ESC[38;5;244mdoc/osmo/readm…ESC[0m
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 3
 
 
-                    ESC[2m|ESC[0m                   
-  ESC[2m/usr/local/share/ESC[0mdESC[1;31moESC[0mc/ESC[2mosmo/readme.txtESC[0m  
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+  ESC[38;5;244m/usr/local/share/ESC[0mdESC[1;31moESC[0mc/ESC[38;5;244mosmo/readme.txtESC[0m  
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 4
 
 
-                    ESC[2m|ESC[0m                   
-ESC[2m…r/local/share/doc/ESC[0moESC[1;31msESC[0mmo/ESC[2mreadme.txtESC[0m      
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+ESC[38;5;244m…r/local/share/doc/ESC[0moESC[1;31msESC[0mmo/ESC[38;5;244mreadme.txtESC[0m      
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 5
 
 
-                    ESC[2m|ESC[0m                   
-ESC[2m…l/share/doc/osmo/ESC[0mreESC[1;31maESC[0mdme.ESC[2mtxtESC[0m            
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+ESC[38;5;244m…l/share/doc/osmo/ESC[0mreESC[1;31maESC[0mdme.ESC[38;5;244mtxtESC[0m            
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 6
 
 
-                    ESC[2m|ESC[0m                   
-ESC[2m…e/doc/osmo/readme.ESC[0mtESC[1;31mxESC[0mt                  
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
+ESC[38;5;244m…e/doc/osmo/readme.ESC[0mtESC[1;31mxESC[0mt                  
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 ticker @21 color=false
 -- start
 
@@ -215,70 +215,70 @@ ticker @21 color=true
 -- start
 
 
-          ESC[2m|ESC[0m          
-        /uESC[1;31msESC[0mr/ESC[2mlocal/s…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+        /uESC[1;31msESC[0mr/ESC[38;5;244mlocal/s…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 1
 
 
-          ESC[2m|ESC[0m          
-    ESC[2m/usr/ESC[0mlESC[1;31moESC[0mcal/ESC[2mshare…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+    ESC[38;5;244m/usr/ESC[0mlESC[1;31moESC[0mcal/ESC[38;5;244mshare…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 2
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…r/local/ESC[0msESC[1;31mhESC[0mare/ESC[2mdoc/o…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…r/local/ESC[0msESC[1;31mhESC[0mare/ESC[38;5;244mdoc/o…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 3
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…l/share/ESC[0mdESC[1;31moESC[0mc/ESC[2mosmo/re…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…l/share/ESC[0mdESC[1;31moESC[0mc/ESC[38;5;244mosmo/re…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 4
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…are/doc/ESC[0moESC[1;31msESC[0mmo/ESC[2mreadme…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…are/doc/ESC[0moESC[1;31msESC[0mmo/ESC[38;5;244mreadme…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 5
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…c/osmo/ESC[0mreESC[1;31maESC[0mdme.ESC[2mtxtESC[0m   
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…c/osmo/ESC[0mreESC[1;31maESC[0mdme.ESC[38;5;244mtxtESC[0m   
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 6
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…/readme.ESC[0mtESC[1;31mxESC[0mt         
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…/readme.ESC[0mtESC[1;31mxESC[0mt         
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m

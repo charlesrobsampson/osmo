@@ -319,6 +319,27 @@ A file that is broken stops the reader before it starts, with the message
 without reading the file. With no home directory and no `XDG_CONFIG_HOME` the
 reader runs on the defaults.
 
+## Colors
+
+Every color the reader draws is a number from 0 to 255 of the 256-color
+palette, in the `colors` object of the config file: `word` (the word outside its
+pivot letter), `pivot`, `guide`, `context`, `status`, `title`, and `keyword`,
+`string`, `number` and `comment` in code blocks (`comment` also colors line
+numbers and table rules). `word` alone may be -1, the terminal's own color, and
+it is by default. A number outside the range stops the reader like any other
+config error, naming the key. Bold, underline and reverse video are not colors
+and cannot be changed.
+
+`osmo colors` draws the 256 numbers, 16 to a row, each on its own color, then
+lists the colors in use with their numbers. Without color (`NO_COLOR`, a dumb
+terminal or `"color": "never"`) it prints the numbers as plain text. Where color
+is off the reader ignores the `colors` object and stays plain.
+
+The dim parts of the screen (guide marks, the words around the current one, the
+status rows, the title, comments, line numbers and table rules) used to be the
+terminal's faint attribute. They are now gray 244 by default, which reads on
+light and dark backgrounds; set the keys to change it.
+
 ## Resume
 
 osmo remembers the position and speed of each file you read and picks up there

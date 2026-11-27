@@ -3,8 +3,6 @@ package tui
 import (
 	"strings"
 	"unicode"
-
-	"charm.land/lipgloss/v2"
 )
 
 // TitleMode says what the title row shows.
@@ -43,7 +41,7 @@ func (m Model) title() string {
 		name = ellipsis + string(runes[len(runes)-kept:])
 	}
 	if m.opts.Color {
-		return lipgloss.NewStyle().Faint(true).Render(name)
+		return fg(m.opts.Theme.Title).Render(name)
 	}
 	return name
 }

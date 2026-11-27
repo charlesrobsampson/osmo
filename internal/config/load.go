@@ -13,6 +13,15 @@ import (
 	"strings"
 )
 
+// groupEntry says what each entry of a group is, for the error when the group
+// is not an object.
+func groupEntry(group string) string {
+	if group == colorsGroup {
+		return "color role"
+	}
+	return "block kind"
+}
+
 // Error is a problem in the config file, said the way an editor wants it:
 // file:line: key: message. Key is empty for a problem that is not in one key.
 type Error struct {
@@ -98,11 +107,11 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			}
 			continue
 		}
-		if key == blocksGroup {
+		if key == blocksGroup || key == colorsGroup {
 			if open, err := dec.Token(); err != nil {
 				return syntaxError(text, err, key)
 			} else if open != json.Delim('{') {
-				return &Error{Line: line, Key: key, Msg: "want an object with one entry per block kind"}
+				return &Error{Line: line, Key: key, Msg: "want an object with one entry per " + groupEntry(key)}
 			}
 			if err := readObject(dec, text, key+".", cfg); err != nil {
 				return err
@@ -155,6 +164,8 @@ func (o option) set(cfg *Config, raw json.RawMessage) string {
 		store = func() { *p = n }
 	}
 	switch {
+	case n == -1 && o.min == 0 && strings.HasPrefix(o.key, colorsGroup+"."):
+		return fmt.Sprintf("-1 is out of range: must be from 0 to %v (-1, the terminal's own color, is only for %s.word)", o.max, colorsGroup)
 	case math.IsInf(o.max, 1) && n < o.min:
 		return fmt.Sprintf("%v is too small: must be at least %v", n, o.min)
 	case n < o.min || n > o.max:

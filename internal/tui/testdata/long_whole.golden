@@ -43,9 +43,9 @@ whole @40 color=true
 -- start
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                /usr/ESC[1;31mlESC[0mocal/share/doc/osm…
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
@@ -53,9 +53,9 @@ whole @40 color=true
 -- window right 1
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
     /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
@@ -63,9 +63,9 @@ whole @40 color=true
 -- window right 2
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
     /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
@@ -73,9 +73,9 @@ whole @40 color=true
 -- window right 3
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
     /usr/ESC[1;31mlESC[0mocal/share/doc/osmo/readme.txt
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
@@ -125,9 +125,9 @@ whole @21 color=true
 -- start
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
      /usr/ESC[1;31mlESC[0mocal/shar…
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
@@ -135,9 +135,9 @@ whole @21 color=true
 -- window right 1
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…ESC[0mocal/share/doc/osmoESC[2m…ESC[0m
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…ESC[0mocal/share/doc/osmoESC[38;5;244m…ESC[0m
+          ESC[38;5;244m|ESC[0m          
 
 
 
@@ -145,9 +145,9 @@ ESC[2m…ESC[0mocal/share/doc/osmoESC[2m…ESC[0m
 -- window right 2
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…ESC[0m/doc/osmo/readme.txt
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…ESC[0m/doc/osmo/readme.txt
+          ESC[38;5;244m|ESC[0m          
 
 
 
@@ -155,9 +155,9 @@ ESC[2m…ESC[0m/doc/osmo/readme.txt
 -- window right 3
 
 
-          ESC[2m|ESC[0m          
-ESC[2m…ESC[0m/doc/osmo/readme.txt
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
+ESC[38;5;244m…ESC[0m/doc/osmo/readme.txt
+          ESC[38;5;244m|ESC[0m          
 
 
 

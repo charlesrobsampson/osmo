@@ -35,6 +35,12 @@ func readerOptions(c config.Config) tui.Options {
 		Mode:      c.Mode,
 		Preset:    c.Preset,
 		SaveEvery: seconds(c.SaveSeconds),
+		Theme: tui.Theme{
+			Word: c.Colors.Word, Pivot: c.Colors.Pivot, Guide: c.Colors.Guide,
+			Context: c.Colors.Context, Status: c.Colors.Status, Title: c.Colors.Title,
+			Keyword: c.Colors.Keyword, String: c.Colors.String, Number: c.Colors.Number,
+			Comment: c.Colors.Comment,
+		},
 	}
 	if c.Title == "none" {
 		opts.TitleMode = tui.TitleNone
