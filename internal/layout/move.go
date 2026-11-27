@@ -47,6 +47,11 @@ type Arrangement struct {
 	// Tall is the cells added to the height of a pane alone in its row. A pane
 	// with no entry, other than the keys, shares the height with the other rows.
 	Tall map[Slot]int
+
+	// Height is the height in cells of a row that a pane resized: a row that
+	// has other panes shown, or the reader's row. A row has one entry, under
+	// the pane that was resized; without one it shares the height.
+	Height map[Slot]int
 }
 
 // Natural is the arrangement of the presets: tree, reader and stats from left
@@ -61,7 +66,7 @@ func (a Arrangement) Clone() Arrangement {
 	for i, r := range a.Rows {
 		rows[i] = slices.Clone(r)
 	}
-	a.Rows, a.Grow, a.Tall = rows, maps.Clone(a.Grow), maps.Clone(a.Tall)
+	a.Rows, a.Grow, a.Tall, a.Height = rows, maps.Clone(a.Grow), maps.Clone(a.Tall), maps.Clone(a.Height)
 	return a
 }
 
@@ -182,8 +187,24 @@ func (a Arrangement) MoveShown(s Slot, e Dir, in Shown) (Arrangement, error) {
 			rows = slices.Delete(rows, row, row+1)
 		}
 	}
+	// A height belongs to the row as it was, so it goes when the row's panes change.
+	before, after := a.mates(), Arrangement{Rows: rows}.mates()
+	a.Height = maps.Clone(a.Height)
+	maps.DeleteFunc(a.Height, func(p Slot, _ int) bool { return before[p] != after[p] })
 	a.Rows = rows
 	return a, nil
+}
+
+// mates says, for each pane, which panes share its row.
+func (a Arrangement) mates() map[Slot]string {
+	out := map[Slot]string{}
+	for _, row := range a.Rows {
+		key := fmt.Sprint(slices.Sorted(slices.Values(row)))
+		for _, s := range row {
+			out[s] = key
+		}
+	}
+	return out
 }
 
 // grown is the map m with one entry set.
@@ -196,30 +217,45 @@ func grown(m map[Slot]int, s Slot, cells int) map[Slot]int {
 	return out
 }
 
-// Resize makes the pane s delta cells bigger, or smaller for a negative delta:
-// wider when it shares its row, taller when it is alone. base is the size the
-// preset gives it and limit the most it may take. The reader takes what the
-// others leave, so it is refused.
-func (a Arrangement) Resize(s Slot, delta, base, limit int) (Arrangement, error) {
-	return a.ResizeShown(s, delta, base, limit, every)
+// ResizeWidth makes the pane s delta cells wider, or narrower for a negative
+// delta. base is the width the preset gives it and limit the most it may take.
+// Only a pane that shares its row (by the panes in that are shown) has a width;
+// the reader takes what the others leave.
+func (a Arrangement) ResizeWidth(s Slot, delta, base, limit int, in Shown) (Arrangement, error) {
+	switch {
+	case s == SlotReader:
+		return a, fmt.Errorf("the reader takes what the other panes leave; resize one of them")
+	case s < SlotReader || s > SlotKeys:
+		return a, fmt.Errorf("no pane %s", s)
+	case a.alone(s, in):
+		return a, fmt.Errorf("%s is alone in its row, which takes the full width; widths need a shared row", s)
+	}
+	a.Grow = grown(a.Grow, s, min(max(a.size(s, base, false)+delta, 1), max(limit, 1))-base)
+	return a, nil
 }
 
-// ResizeShown is Resize judging whether the pane is alone by the panes in that
-// are shown.
-func (a Arrangement) ResizeShown(s Slot, delta, base, limit int, in Shown) (Arrangement, error) {
-	if s == SlotReader {
-		return a, fmt.Errorf("the reader takes what the other panes leave; resize one of them")
-	}
-	if s < SlotReader || s > SlotKeys {
+// ResizeHeight makes the row of the pane s delta cells taller, or shorter for
+// a negative delta. current is the height the row has now, base the height the
+// preset gives a pane alone in its row, and limit the most the row may take.
+// The reader cannot be resized, but its row can be made taller.
+func (a Arrangement) ResizeHeight(s Slot, delta, current, base, limit int, in Shown) (Arrangement, error) {
+	row, _ := a.find(s)
+	if s < SlotReader || s > SlotKeys || row < 0 {
 		return a, fmt.Errorf("no pane %s", s)
 	}
-	alone := a.alone(s, in)
-	size := min(max(a.size(s, base, alone)+delta, 1), max(limit, 1))
-	if alone {
-		a.Tall = grown(a.Tall, s, size-base)
-	} else {
-		a.Grow = grown(a.Grow, s, size-base)
+	size := min(max(current+delta, 1), max(limit, 1))
+	a.Height = maps.Clone(a.Height)
+	for _, p := range a.Rows[row] {
+		delete(a.Height, p)
 	}
+	if a.alone(s, in) && s != SlotReader {
+		a.Tall = grown(a.Tall, s, size-base)
+		return a, nil
+	}
+	if a.Height == nil {
+		a.Height = map[Slot]int{}
+	}
+	a.Height[s] = size
 	return a, nil
 }
 
@@ -237,6 +273,38 @@ func (a Arrangement) size(s Slot, base int, alone bool) int {
 		return max(base+a.Tall[s], 1)
 	}
 	return max(base+a.Grow[s], 1)
+}
+
+// rowHeight is the fixed height of a row of the panes present, or 0 when the
+// row shares the height with the others.
+func (a Arrangement) rowHeight(present []Slot, d Dims) int {
+	for _, s := range present {
+		if h := a.Height[s]; h > 0 {
+			return h
+		}
+	}
+	switch only := present[0]; {
+	case len(present) > 1 || only == SlotReader:
+	case only == SlotKeys:
+		return a.size(only, d.Keys, true)
+	case a.Tall[only] != 0:
+		return a.size(only, d.Tall(only), true)
+	}
+	return 0
+}
+
+// RowHeight is the fixed height of the row of the pane s when the panes in are
+// shown, or 0 when the row shares the height with the other rows.
+func (a Arrangement) RowHeight(s Slot, d Dims, in Shown) int {
+	row, _ := a.find(s)
+	if row < 0 {
+		return 0
+	}
+	present := slices.DeleteFunc(slices.Clone(a.Rows[row]), func(p Slot) bool { return !in.has(p) })
+	if len(present) == 0 {
+		return 0
+	}
+	return a.rowHeight(present, d)
 }
 
 // Focus is the shown pane nearest to from in direction d, from itself when

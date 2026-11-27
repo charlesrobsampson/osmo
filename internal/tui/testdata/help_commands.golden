@@ -17,9 +17,10 @@ osmo commands
   the panes are reader, tree, stats and keys                          
   example: :move tree right                                           
                                                                       
-:resize pane +n|-n                                                    
-  grow or shrink a pane by cells                                      
-  example: :resize tree +5                                            
+:resize pane [height|width] +n|-n                                     
+  change a row's height or a pane's width by cells                    
+  a number alone is the height (it was the width)                     
+  example: :resize tree width +5                                      
                                                                       
 :w [-l] [-c] [-k] [-s] [--all] [-n name]                              
   write to the config                                                 
@@ -35,7 +36,6 @@ osmo commands
   example: :e!                                                        
                                                                       
 :q                                                                    
-  quit, unless there are unsaved changes                              
 One
 300 wpm · 0% · 0:05 left
 ? or esc closes · 0%
@@ -73,9 +73,10 @@ osmo commands
   the panes are reader, tree, stats and keys                          
   example: :move tree right                                           
                                                                       
-:resize pane +n|-n                                                    
-  grow or shrink a pane by cells                                      
-  example: :resize tree +5                                            
+:resize pane [height|width] +n|-n                                     
+  change a row's height or a pane's width by cells                    
+  a number alone is the height (it was the width)                     
+  example: :resize tree width +5                                      
                                                                       
 :w [-l] [-c] [-k] [-s] [--all] [-n name]                              
   write to the config                                                 
@@ -91,7 +92,6 @@ osmo commands
   example: :e!                                                        
                                                                       
 :q                                                                    
-  quit, unless there are unsaved changes                              
 [38;5;244mOne[m
 [38;5;244m300 wpm · 0% · 0:05 left[m
 ? or esc closes · 0%

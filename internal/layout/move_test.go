@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -111,43 +112,96 @@ func TestMove(t *testing.T) {
 	}
 }
 
-func TestResize(t *testing.T) {
+func TestResizeWidth(t *testing.T) {
 	tests := []struct {
 		name        string
 		slot        Slot
 		deltas      []int
 		base, limit int
 		want        int
-		wantErr     bool
+		wantErr     string
 	}{
 		{name: "grows", slot: SlotTree, deltas: []int{5}, base: 10, limit: 40, want: 15},
 		{name: "shrinks", slot: SlotTree, deltas: []int{-3}, base: 10, limit: 40, want: 7},
 		{name: "never below one cell", slot: SlotStats, deltas: []int{-50}, base: 10, limit: 40, want: 1},
 		{name: "never above the limit", slot: SlotStats, deltas: []int{500}, base: 10, limit: 40, want: 40},
 		{name: "no debt after clamping", slot: SlotStats, deltas: []int{-50, 2}, base: 10, limit: 40, want: 3},
-		{name: "keys take rows", slot: SlotKeys, deltas: []int{2}, base: 3, limit: 8, want: 5},
-		{name: "the reader is refused", slot: SlotReader, deltas: []int{2}, base: 10, limit: 40, want: 10, wantErr: true},
+		{name: "the reader is refused", slot: SlotReader, deltas: []int{2}, base: 10, limit: 40, want: 10, wantErr: "takes what the other panes leave"},
+		{name: "a pane alone has no width", slot: SlotKeys, deltas: []int{2}, base: 3, limit: 8, want: 3, wantErr: "widths need a shared row"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := Natural()
 			var err error
 			for _, d := range tt.deltas {
-				a, err = a.Resize(tt.slot, d, tt.base, tt.limit)
+				a, err = a.ResizeWidth(tt.slot, d, tt.base, tt.limit, every)
 			}
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("err = %v", err)
+			if tt.wantErr != "" != (err != nil) || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("err = %v, want %q", err, tt.wantErr)
 			}
-			if got := a.Size(tt.slot, tt.base); got != tt.want {
-				t.Errorf("size = %d, want %d", got, tt.want)
+			if got := a.size(tt.slot, tt.base, false); tt.wantErr == "" && got != tt.want {
+				t.Errorf("width = %d, want %d", got, tt.want)
 			}
 		})
 	}
 }
 
+func TestResizeHeight(t *testing.T) {
+	d := Dims{Tree: 10, Stats: 10, Keys: 3, Rows: 8}
+	tests := []struct {
+		name   string
+		a      Arrangement
+		slot   Slot
+		delta  int
+		cur    int
+		limit  int
+		in     Shown
+		height map[Slot]int
+		tall   map[Slot]int
+	}{
+		{"shared row gets an absolute height", Natural(), SlotTree, 3, 12, 30, every, map[Slot]int{SlotTree: 15}, nil},
+		{"the reader's row grows too", Natural(), SlotReader, 2, 12, 30, every, map[Slot]int{SlotReader: 14}, nil},
+		{"never under one row", Natural(), SlotStats, -50, 12, 30, every, map[Slot]int{SlotStats: 1}, nil},
+		{"never over the limit", Natural(), SlotStats, 50, 12, 20, every, map[Slot]int{SlotStats: 20}, nil},
+		{"a pane alone keeps its height in Tall", Natural(), SlotKeys, 2, 3, 20, every, nil, map[Slot]int{SlotKeys: 2}},
+		{"alone among hidden mates counts as alone", Arrangement{Rows: [][]Slot{{SlotTree, SlotStats}, {SlotReader}, {SlotKeys}}}, SlotTree, 2, 12, 20, Shown{Tree: true}, nil, map[Slot]int{SlotTree: 6}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := tt.a.ResizeHeight(tt.slot, tt.delta, tt.cur, d.Tall(tt.slot), tt.limit, tt.in)
+			if err != nil || !reflect.DeepEqual(got.Height, tt.height) || !reflect.DeepEqual(got.Tall, tt.tall) {
+				t.Errorf("Height = %v, Tall = %v (%v), want %v and %v", got.Height, got.Tall, err, tt.height, tt.tall)
+			}
+		})
+	}
+	a, _ := Natural().ResizeHeight(SlotTree, 3, 12, 8, 30, every)
+	a, _ = a.ResizeHeight(SlotStats, 1, 15, 8, 30, every)
+	if !reflect.DeepEqual(a.Height, map[Slot]int{SlotStats: 16}) {
+		t.Errorf("a row has one height, got %v", a.Height)
+	}
+	if _, err := Natural().ResizeHeight(SlotKeys+3, 1, 3, 3, 9, every); err == nil {
+		t.Error("a pane that does not exist was resized")
+	}
+}
+
+func TestMovingAPaneDropsTheHeightOfTheRowsItChanges(t *testing.T) {
+	a, _ := Natural().ResizeHeight(SlotTree, 3, 12, 8, 30, every)
+	swapped, _ := a.Move(SlotTree, Right)
+	if len(swapped.Height) != 1 {
+		t.Errorf("a swap inside the row dropped the height: %v", swapped.Height)
+	}
+	left, _ := a.Move(SlotTree, Up)
+	if len(left.Height) != 0 {
+		t.Errorf("a pane that left its row kept the height: %v", left.Height)
+	}
+	if len(a.Height) != 1 {
+		t.Error("the move changed the original")
+	}
+}
+
 func TestResizeKeepsTheOriginal(t *testing.T) {
 	a := Natural()
-	b, _ := a.Resize(SlotTree, 4, 10, 40)
+	b, _ := a.ResizeWidth(SlotTree, 4, 10, 40, every)
 	if a.Size(SlotTree, 10) != 10 || b.Size(SlotTree, 10) != 14 {
 		t.Errorf("sizes %d and %d", a.Size(SlotTree, 10), b.Size(SlotTree, 10))
 	}
@@ -195,7 +249,7 @@ func TestPropArrangement(t *testing.T) {
 			if rapid.Bool().Draw(t, "move") {
 				a, _ = a.Move(s, rapid.SampledFrom([]Dir{Left, Right, Up, Down}).Draw(t, "edge"))
 			} else {
-				a, _ = a.Resize(s, rapid.IntRange(-30, 30).Draw(t, "delta"), 10, 40)
+				a = resizeSomehow(t, a, s)
 			}
 		}
 		shown := Shown{Tree: rapid.Bool().Draw(t, "tree"), Stats: rapid.Bool().Draw(t, "stats"), Keys: rapid.Bool().Draw(t, "keys")}

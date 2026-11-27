@@ -66,50 +66,80 @@ func (m *Model) movePane(s layout.Slot, d layout.Dir) string {
 	return fmt.Sprintf("moved %s %s", s, d)
 }
 
-// resizePane is Ctrl-w + -, and :resize. It returns what to tell the reader:
-// the pane gets wider in a row it shares and taller in a row of its own.
-func (m *Model) resizePane(s layout.Slot, delta int) string {
+// resizePane is Ctrl-w + - > < and :resize. It returns what to tell the reader.
+// A pane has a width only in a row it shares; its height is the height of its row.
+func (m *Model) resizePane(s layout.Slot, delta int, wide bool) string {
 	if s == layout.SlotKeys && m.preset().Tabbed {
 		return "keys is a tab of the stats pane in this layout"
 	}
 	dims, placed := m.dims(), m.place(true)
 	shown := m.paneShown(m.treeWanted())
-	alone := m.arrange.AloneShown(s, shown)
-	base, limit := dims.Wide(s), m.width
-	if alone {
-		base, limit = dims.Tall(s), m.paneRows()
-	}
-	// The reader keeps what it needs, and so do the other panes in the way.
 	var current layout.Rect
 	for _, p := range placed {
-		switch {
-		case p.Slot == s:
+		if p.Slot == s {
 			current = p.Rect
-		case alone && p.Slot == layout.SlotReader:
-			limit -= readerMinRows
-		case alone && p.Slot == layout.SlotRule:
-			limit -= p.Rect.H
-		case alone && !sameRow(m.arrange, layout.SlotReader, p.Slot) && firstOfRow(m.arrange, placed, p.Slot):
-			limit -= p.Rect.H
-		case !alone && sameRow(m.arrange, s, p.Slot) && p.Slot == layout.SlotReader:
-			limit -= min(readerMinCols, m.width/2)
-		case !alone && sameRow(m.arrange, s, p.Slot):
-			limit -= p.Rect.W
 		}
 	}
-	// A pane already past the limit, on a small screen, is not shrunk by growing.
-	limit = max(limit, m.arrange.SizeShown(s, base, shown))
-	// A pane alone with no set height shares what the others leave, so the
-	// change counts from the height it has now.
-	if alone && current.H > 0 {
-		delta += current.H - m.arrange.SizeShown(s, base, shown)
+	if wide {
+		// The reader keeps what it needs, and so do the other panes in the way.
+		limit := m.width
+		for _, p := range placed {
+			switch {
+			case p.Slot == s || !sameRow(m.arrange, s, p.Slot):
+			case p.Slot == layout.SlotReader:
+				limit -= min(readerMinCols, m.width/2)
+			default:
+				limit -= p.Rect.W
+			}
+		}
+		// A pane already past the limit, on a small screen, is not shrunk by growing.
+		base := dims.Wide(s)
+		limit = max(limit, m.arrange.SizeShown(s, base, shown))
+		next, err := m.arrange.ResizeWidth(s, delta, base, limit, shown)
+		if err != nil {
+			return err.Error()
+		}
+		m.arrange = next
+		return fmt.Sprintf("%s is now %d wide", s, next.Size(s, base))
 	}
-	next, err := m.arrange.ResizeShown(s, delta, base, limit, shown)
+	// The other rows keep their height if they have one, else a row (the
+	// reader's row what the reader needs), and so do the rules between them.
+	limit := m.paneRows()
+	for _, p := range placed {
+		if p.Slot == layout.SlotRule {
+			limit -= p.Rect.H
+		}
+	}
+	for _, row := range m.arrange.Rows {
+		first := slices.IndexFunc(placed, func(p layout.Placement) bool { return slices.Contains(row, p.Slot) })
+		switch {
+		case first < 0 || slices.Contains(row, s):
+		case m.arrange.RowHeight(placed[first].Slot, dims, shown) > 0:
+			limit -= m.arrange.RowHeight(placed[first].Slot, dims, shown)
+		case slices.Contains(row, layout.SlotReader):
+			limit -= readerMinRows
+		default:
+			limit--
+		}
+	}
+	if sameRow(m.arrange, s, layout.SlotReader) {
+		delta = max(delta, readerMinRows-current.H)
+	}
+	base := dims.Tall(s)
+	limit = max(limit, current.H)
+	if current.H == 0 {
+		current.H = m.arrange.SizeShown(s, base, shown)
+	}
+	next, err := m.arrange.ResizeHeight(s, delta, current.H, base, limit, shown)
 	if err != nil {
 		return err.Error()
 	}
 	m.arrange = next
-	return fmt.Sprintf("%s is now %d", s, next.Size(s, base))
+	height := next.Height[s]
+	if height == 0 {
+		height = next.SizeShown(s, base, shown)
+	}
+	return fmt.Sprintf("%s row is now %d tall", s, height)
 }
 
 // sameRow says whether the panes a and b are in one row of a.
@@ -166,20 +196,31 @@ func (m *Model) movePanes(args []string) string {
 	return m.movePane(s, d)
 }
 
-// resizePanes is :resize pane +n or -n; a bare n grows.
+// resizePanes is :resize pane [height|width] +n or -n; a number alone is the
+// height, as for ctrl+w + and -, and a bare n grows.
 func (m *Model) resizePanes(args []string) string {
-	if len(args) != 2 {
-		return "resize which pane by how much? Try :resize tree +5"
+	if len(args) < 2 || len(args) > 3 {
+		return "resize which pane by how much? Try :resize tree +5 or :resize tree width +5"
 	}
 	s, err := paneNamed(args[0])
 	if err != nil {
 		return err.Error()
 	}
-	n, err := strconv.Atoi(args[1])
+	wide := false
+	if len(args) == 3 {
+		switch args[1] {
+		case "height":
+		case "width":
+			wide = true
+		default:
+			return fmt.Sprintf("no dimension %q; use height or width", args[1])
+		}
+	}
+	n, err := strconv.Atoi(args[len(args)-1])
 	if err != nil {
 		return "give the change as a number of cells, such as +5 or -3"
 	}
-	return m.resizePane(s, n)
+	return m.resizePane(s, n, wide)
 }
 
 // barRight says whether the bar of a pane drawn left of the reader is on its
@@ -211,8 +252,17 @@ func init() {
 	} {
 		acts[a] = func(m *Model) string { return m.movePane(m.focused(), d) }
 	}
-	acts[keys.PaneGrow] = func(m *Model) string { return m.resizePane(m.focused(), max(m.matcher.Count(), 1)) }
-	acts[keys.PaneShrink] = func(m *Model) string { return m.resizePane(m.focused(), -max(m.matcher.Count(), 1)) }
+	for a, resize := range map[keys.Action]struct {
+		sign int
+		wide bool
+	}{
+		keys.PaneGrow: {1, false}, keys.PaneShrink: {-1, false},
+		keys.PaneWider: {1, true}, keys.PaneNarrower: {-1, true},
+	} {
+		acts[a] = func(m *Model) string {
+			return m.resizePane(m.focused(), resize.sign*max(m.matcher.Count(), 1), resize.wide)
+		}
+	}
 
 	handlers := map[keys.Action]func(*Model) tea.Cmd{}
 	for a, do := range acts {

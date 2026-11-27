@@ -104,6 +104,12 @@ func arrangementOf(c *config.Arrangement) *layout.Arrangement {
 		}
 		a.Tall[slotNamed(name)] = cells
 	}
+	for name, cells := range c.Height {
+		if a.Height == nil {
+			a.Height = map[layout.Slot]int{}
+		}
+		a.Height[slotNamed(name)] = cells
+	}
 	return &a
 }
 
@@ -125,7 +131,7 @@ func arrangementFile(a layout.Arrangement) *config.Arrangement {
 		c.Grow[s.String()] = cells
 	}
 	onlyKeysTall := len(a.Tall) == 0 || len(a.Tall) == 1 && a.Tall[layout.SlotKeys] != 0
-	if len(a.Rows) == 2 && onlyKeysTall && a.Grow[layout.SlotKeys] == 0 {
+	if len(a.Rows) == 2 && onlyKeysTall && len(a.Height) == 0 && a.Grow[layout.SlotKeys] == 0 {
 		for i, row := range a.Rows {
 			if slices.Equal(row, keys) {
 				c.KeysTop = i == 0
@@ -143,6 +149,10 @@ func arrangementFile(a layout.Arrangement) *config.Arrangement {
 	c.Tall = map[string]int{}
 	for s, cells := range a.Tall {
 		c.Tall[s.String()] = cells
+	}
+	c.Height = map[string]int{}
+	for s, cells := range a.Height {
+		c.Height[s.String()] = cells
 	}
 	return c
 }

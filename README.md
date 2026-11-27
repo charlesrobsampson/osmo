@@ -415,7 +415,10 @@ the next start.
 | ctrl+wh, ctrl+wj, ctrl+wk, ctrl+wl | focus the pane left, below, above, right of the focused one (press ctrl+w, then the letter) |
 | ctrl+wK, ctrl+wJ | give the focused pane a full-width row of its own at the top or bottom |
 | ctrl+wH, ctrl+wL | put the focused pane at the left or right end of its row: it swaps with the pane there; a pane alone in its row joins the row above it (below it, for the top row) at that end |
-| ctrl+w+, ctrl+w- | make the focused pane one cell bigger or smaller, wider in a row it shares and taller in a row of its own; a count typed before ctrl+w (`5` ctrl+w +) sets the step |
+| ctrl+w+, ctrl+w- | make the row of the focused pane one cell taller or shorter, as in vim; the whole row changes height, the reader's row too |
+| ctrl+w>, ctrl+w< | make the focused pane one cell wider or narrower; only a pane that shares its row has a width, and a pane alone in its row says so on the message row |
+
+A count typed before ctrl+w (`5` ctrl+w +) sets the step of any of the four. The reader cannot be resized itself, but its row can be made taller or shorter, and it always keeps its least size.
 
 The screen is rows of panes, from top to bottom. Any of the reader, tree,
 stats and keys can be alone in a full-width row, share a row with others, or
@@ -434,7 +437,10 @@ the message row names. The commands do the same by name:
 |---|---|
 | `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` (`top`) or `down` (`bottom`) |
 | `:move tree row top` | the same as `up`: give the pane a row of its own at the top (`row bottom` for the bottom) |
-| `:resize tree +5` | make a pane 5 cells bigger (a bare `5` too); `-3` makes it smaller, never under 1 cell; a pane never takes the room the reader needs |
+| `:resize tree +5` | make the row of a pane 5 cells taller (a bare `5` too, and `height +5` says it by name); `-3` makes it shorter, never under 1 row |
+| `:resize tree width +5` | make a pane 5 cells wider (`-3` narrower), never under 1 cell; a pane never takes the room the reader needs |
+
+A number with no `height` or `width` is the height, the same as ctrl+w + and -. Before, it was the width of a pane in a shared row; use `width` for that now.
 
 Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
 layout has them. Moves last until osmo quits, unless `:w -l` saves them.
@@ -470,11 +476,13 @@ screen itself and drops the name, so the next start is not overridden by it.
 
 `:w -l` also saves how panes were moved and resized (see Moving panes), in an
 `arrange` object that is only there when the panes are not as the layout has
-them: `"arrange": {"rows": [["tree"], ["reader", "stats"], ["keys"]], "grow": {"stats": 3}, "tall": {"tree": 4}}`.
+them: `"arrange": {"rows": [["tree"], ["reader", "stats"], ["keys"]], "grow": {"stats": 3}, "tall": {"tree": 4}, "height": {"reader": 12}}`.
 `rows` lists the panes (`reader`, `tree`, `stats`, `keys`, each once) of each
 row, from top to bottom and left to right; `grow` is the cells a pane in a
 shared row was made wider or narrower by, `tall` the same for the height of a
-pane alone in its row, each from -1000 to 1000. The reader starts with them,
+pane alone in its row, each from -1000 to 1000; `height` is the height in
+cells (1 to 1000) of a row that has other panes or holds the reader, under the
+pane that was resized, and it is dropped when a move changes the row's panes. The reader starts with them,
 and choosing another layout forgets them. A named layout takes the same
 `arrange` member. Panes that are one row of the tree, reader and stats with the
 keys row above or below it are still written as before, with `row`, `keys_top`
