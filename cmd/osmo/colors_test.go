@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 var escapeRe = regexp.MustCompile("\x1b\\[[0-9;]*m")
@@ -162,5 +165,11 @@ func TestConfiguredColorsReachTheReader(t *testing.T) {
 	plain := runConfigured(t, `{"colors": {"pivot": 33}}`, nil, write(t, "a.md", "alpha beta\n")).view(t)
 	if strings.Contains(plain, "\x1b") {
 		t.Errorf("NO_COLOR view has escape codes:\n%q", plain)
+	}
+}
+
+func TestDefaultThemeMatchesTheDefaultConfig(t *testing.T) {
+	if got, want := readerOptions(config.Default()).Theme, tui.DefaultTheme(); got != want {
+		t.Errorf("the config defaults draw %+v, the reader's own defaults %+v", got, want)
 	}
 }

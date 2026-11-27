@@ -15,7 +15,12 @@ import (
 
 // groupEntry says what each entry of a group is, for the error when the group
 // is not an object.
-var groupEntry = map[string]string{blocksGroup: "block kind", colorsGroup: "color role"}
+func groupEntry(group string) string {
+	if group == colorsGroup {
+		return "color role"
+	}
+	return "block kind"
+}
 
 // Error is a problem in the config file, said the way an editor wants it:
 // file:line: key: message. Key is empty for a problem that is not in one key.
@@ -100,7 +105,7 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			if open, err := dec.Token(); err != nil {
 				return syntaxError(text, err, key)
 			} else if open != json.Delim('{') {
-				return &Error{Line: line, Key: key, Msg: "want an object with one entry per " + groupEntry[key]}
+				return &Error{Line: line, Key: key, Msg: "want an object with one entry per " + groupEntry(key)}
 			}
 			if err := readObject(dec, text, key+".", cfg); err != nil {
 				return err

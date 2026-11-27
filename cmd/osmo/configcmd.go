@@ -9,7 +9,8 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/config"
 )
 
-// runConfigCommand runs the first argument as a subcommand: init, config or colors. handled is false
+// runConfigCommand runs the first argument as a subcommand: init, config or
+// colors. handled is false
 // when it is a path or a flag, which the reader deals with.
 func runConfigCommand(args []string, stdout, stderr io.Writer, env environment) (code int, handled bool) {
 	if len(args) > 0 && args[0] == "colors" {

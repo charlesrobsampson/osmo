@@ -17,7 +17,8 @@ type Options struct {
 	// text with the same layout, for terminals without color.
 	Color bool
 
-	// Theme is the colors drawn when Color is on. The zero Theme is DefaultTheme.
+	// Theme is the colors drawn when Color is on. The zero Theme, which would
+	// be every role black, is taken to mean DefaultTheme.
 	Theme Theme
 
 	// AltScreen draws on the alternate screen, so the reader leaves the

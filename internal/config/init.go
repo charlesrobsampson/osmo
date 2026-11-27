@@ -19,9 +19,11 @@ const templateHead = `// osmo configuration. This file is JSON with comments: //
 // again. Check the file with: osmo config check
 `
 
-var groupHeads = map[string]string{
-	blocksGroup: "What the reader does when it comes to each kind of block.",
-	colorsGroup: "Colors as 256-color numbers, 0 to 255. osmo colors shows them.",
+func groupHead(group string) string {
+	if group == colorsGroup {
+		return "Colors as 256-color numbers, 0 to 255. osmo colors shows them."
+	}
+	return "What the reader does when it comes to each kind of block."
 }
 
 // Template is the text osmo init writes: every option at its default, each with
@@ -41,7 +43,7 @@ func Template() string {
 			if group != "" {
 				b.WriteString("  },\n")
 			}
-			b.WriteString("\n  // " + groupHeads[g] + "\n  \"" + g + "\": {")
+			b.WriteString("\n  // " + groupHead(g) + "\n  \"" + g + "\": {")
 			group = g
 		}
 		if nested {

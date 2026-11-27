@@ -21,12 +21,6 @@ func runColors(args []string, stdout, stderr io.Writer, env environment) int {
 	}
 	color, _ := screenCaps(cfg, env.getenv)
 	var b strings.Builder
-	level := func(i int) int { // the brightness of a step of the color cube
-		if i == 0 {
-			return 0
-		}
-		return 55 + 40*i
-	}
 	for n := 0; n < 256; n++ {
 		if !color {
 			fmt.Fprintf(&b, "%4d", n)
@@ -34,15 +28,20 @@ func runColors(args []string, stdout, stderr io.Writer, env environment) int {
 			// The number is drawn in white or black, whichever reads on the
 			// cell: by brightness for the 6x6x6 cube and the grays, by list
 			// for the sixteen the terminal sets itself.
-			dark := n == 0 || n == 1 || n == 4 || n == 5 || n == 8
+			whiteText := n == 0 || n == 1 || n == 4 || n == 5 || n == 8
 			if c := n - 16; c >= 0 && c < 216 {
-				r, g, bl := c/36, c/6%6, c%6
-				dark = 299*level(r)+587*level(g)+114*level(bl) < 128*1000
+				brightness := 0
+				for i, step := range [3]int{c / 36, c / 6 % 6, c % 6} {
+					if step > 0 {
+						brightness += [3]int{299, 587, 114}[i] * (55 + 40*step)
+					}
+				}
+				whiteText = brightness < 128*1000
 			} else if n >= 232 {
-				dark = n < 244
+				whiteText = n < 244
 			}
 			text := 30
-			if dark {
+			if whiteText {
 				text = 97
 			}
 			fmt.Fprintf(&b, "\x1b[%d;48;5;%dm%4d\x1b[0m", text, n, n)
