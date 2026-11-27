@@ -12,10 +12,17 @@ import (
 
 func screenLines(m Model) []string { return strings.Split(m.Render(), "\n") }
 
+// withoutNote is the screen without the last row, where a mode key's note
+// replaces the progress row until the next key.
+func withoutNote(m Model) string {
+	lines := screenLines(m)
+	return strings.Join(lines[:len(lines)-1], "\n")
+}
+
 func TestModeKeyCyclesPivotTickerScrollPage(t *testing.T) {
 	m, _, _ := newTest(t, peekText)
 	m = seek(t, m, "brown")
-	pivot := m.Render()
+	pivot := withoutNote(m)
 	rowOf := func(m Model) string { return screenLines(m)[wordRow(8)] }
 
 	if !strings.Contains(rowOf(m), "brown") || strings.Contains(pivot, "[") {
@@ -34,7 +41,7 @@ func TestModeKeyCyclesPivotTickerScrollPage(t *testing.T) {
 		t.Errorf("page mode is not the wrapped text with the word marked:\n%s", got)
 	}
 	m, _ = send(t, m, press('r'))
-	if got := m.Render(); got != pivot {
+	if got := withoutNote(m); got != pivot {
 		t.Errorf("a full cycle did not come back to pivot:\n%s", got)
 	}
 }
@@ -232,9 +239,9 @@ func TestPeekStaysOnTopOfTheMode(t *testing.T) {
 	m, _, _ := newTest(t, peekText)
 	m = seek(t, m, "brown")
 	m, _ = send(t, m, press('d'))
-	peeked := m.Render()
+	peeked := withoutNote(m)
 	m, _ = send(t, m, press('r'))
-	if got := m.Render(); got != peeked {
+	if got := withoutNote(m); got != peeked {
 		t.Errorf("changing mode under peek changed the screen:\n%s\n--- was\n%s", got, peeked)
 	}
 	m, _ = send(t, m, press('D'))
@@ -293,4 +300,53 @@ func TestModesGolden(t *testing.T) {
 func guideRow(m Model) string {
 	top, _, _ := render.PivotLines("", 40, m.style())
 	return top
+}
+
+func TestModeBackKeyReversesTheModeKey(t *testing.T) {
+	names := []string{"pivot", "ticker", "scroll", "page"}
+	for start, name := range names {
+		t.Run("from "+name, func(t *testing.T) {
+			m, _, _ := newTest(t, peekText)
+			m = seek(t, m, "brown")
+			for range start {
+				m, _ = send(t, m, press('r'))
+			}
+			was := withoutNote(m)
+			m, _ = send(t, m, press('r'))
+			m, _ = send(t, m, press('R'))
+			if got := withoutNote(m); got != was {
+				t.Errorf("r then R did not return to %s:\n%s\n--- was\n%s", name, got, was)
+			}
+		})
+	}
+}
+
+func TestModeBackWrapsFromPivotToPage(t *testing.T) {
+	m, _, _ := newTest(t, peekText)
+	m = seek(t, m, "brown")
+	m, _ = send(t, m, press('R'))
+	if got := screenLines(m)[wordRow(8)]; !strings.Contains(got, "quick[brown]fox.") {
+		t.Errorf("R from pivot is not page mode: %q", got)
+	}
+	m, _ = send(t, m, press('r'))
+	if got := screenLines(m)[wordRow(8)]; strings.Contains(got, "[") || strings.Contains(got, "—") {
+		t.Errorf("r from page is not pivot: %q", got)
+	}
+}
+
+func TestModeKeysSayTheNewModeUntilTheNextKey(t *testing.T) {
+	for _, tc := range []struct {
+		key  rune
+		want string
+	}{{'r', "mode: ticker"}, {'R', "mode: page"}} {
+		m, _, _ := newTest(t, peekText)
+		m, _ = send(t, m, press(tc.key))
+		if got := m.Render(); !strings.Contains(got, tc.want) {
+			t.Errorf("after %c, no %q on screen:\n%s", tc.key, tc.want, got)
+		}
+		m, _ = send(t, m, press('j'))
+		if got := m.Render(); strings.Contains(got, "mode:") {
+			t.Errorf("the mode note stayed after another key:\n%s", got)
+		}
+	}
 }
