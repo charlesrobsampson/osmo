@@ -416,7 +416,7 @@ only take the focus, which the status row names. The commands do the same by nam
 | `:resize tree +5` | make a pane 5 cells bigger (a bare `5` too); `-3` makes it smaller, never under 1 cell; a pane never takes the room the reader needs |
 
 Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
-layout has them. Moves last until osmo quits.
+layout has them. Moves last until osmo quits, unless `:w -l` saves them.
 
 ### Saving to the config file
 
@@ -436,6 +436,15 @@ and `-w` do save the speed. `-n name` writes a `layouts.name` entry (`preset` an
 `panes` shown: `tree`, `stats`, `keys`) or a `themes.name` entry (the color roles)
 and changes nothing else. Reading a named layout or theme back is not built yet:
 osmo accepts and checks the entries when the file is read.
+
+`:w -l` also saves how panes were moved and resized (see Moving panes), in an
+`arrange` object that is only there when the panes are not as the layout has
+them: `"arrange": {"row": ["stats", "reader", "tree"], "keys_top": true, "grow": {"tree": 5}}`.
+`row` lists the reader, tree and stats once each, left to right; `keys_top`
+puts the keys row above the panes; `grow` is the cells a pane (`tree`, `stats`
+or `keys`) was made bigger or smaller by, from -1000 to 1000. The reader starts
+with them, and choosing another layout forgets them. A named layout takes the
+same `arrange` member. Files saved before this have none and load as they did.
 
 `:e!` goes back to the settings, keys, mode and layout of the start, or of the last
 save. Quitting warns only for what `:set` and `:map` changed, not for a layout

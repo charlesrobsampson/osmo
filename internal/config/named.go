@@ -19,8 +19,9 @@ var Panes = []string{"tree", "stats", "keys"}
 // Layout is a preset and the panes shown with it. Panes nil means the
 // preset's own panes; an empty list means none.
 type Layout struct {
-	Preset string
-	Panes  []string
+	Preset  string
+	Panes   []string
+	Arrange *Arrangement // nil means the preset as it is
 }
 
 // Named holds what a file saved under a name. Config.Named is nil when the
@@ -114,6 +115,10 @@ func readLayout(dec *json.Decoder, text []byte, key string, line int) (Layout, e
 			}
 			if msg := paneProblem(l.Panes); msg != "" {
 				return l, &Error{Line: line, Key: field, Msg: msg}
+			}
+		case arrangeKey:
+			if l.Arrange, err = readArrange(dec, text, field, line); err != nil {
+				return l, err
 			}
 		default:
 			return l, &Error{Line: line, Key: field, Msg: "unknown key"}

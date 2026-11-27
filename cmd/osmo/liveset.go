@@ -65,7 +65,7 @@ func (s *liveSettings) Save(req tui.SaveRequest) (tui.SaveResult, error) {
 		return tui.SaveResult{}, s.pathErr
 	}
 	cfg := s.cfg
-	cfg.Mode, cfg.Preset = req.Mode, req.Preset
+	cfg.Mode, cfg.Preset, cfg.Arrange = req.Mode, req.Preset, arrangementFile(req.Arrange)
 	if req.Parts.Keys {
 		preset, _ := cfg.KeyBindings()
 		bind, err := keys.Overrides(preset, req.Keymap)

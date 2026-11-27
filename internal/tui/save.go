@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 )
 
 // SaveParts say which groups of settings :w writes.
@@ -43,7 +44,11 @@ type SaveRequest struct {
 	Mode   string
 	Preset string
 	Panes  []string // the panes shown: tree, stats, keys
-	Keymap keys.Keymap
+
+	// Arrange is where the panes sit and how big they are, saved with the
+	// layout.
+	Arrange layout.Arrangement
+	Keymap  keys.Keymap
 }
 
 // SaveResult says where the settings went and whether the file changed.
@@ -76,6 +81,7 @@ type screenState struct {
 	presetAt          int
 	tree, stats, keys bool
 	tab               int
+	arrange           layout.Arrangement
 }
 
 // saveState is what the session changed since it started or was last saved.
@@ -92,12 +98,13 @@ type saveState struct {
 }
 
 func (m Model) screen() screenState {
-	return screenState{m.presetAt, m.treeOpen, m.stats, m.keysOpen, m.slotTab}
+	return screenState{m.presetAt, m.treeOpen, m.stats, m.keysOpen, m.slotTab, m.arrange}
 }
 
 func (m *Model) setScreen(s screenState) {
 	m.setPreset(s.presetAt)
 	m.treeOpen, m.stats, m.keysOpen, m.slotTab = s.tree, s.stats, s.keys, s.tab
+	m.arrange = s.arrange
 }
 
 // shownPanes lists the panes shown, in the order a layout file lists them.
@@ -199,7 +206,7 @@ func (m *Model) writeParts(parts SaveParts, name string) string {
 		return err.Error()
 	}
 	res, err := saver.Save(SaveRequest{Parts: parts, Name: name, Mode: modeNames[m.mode],
-		Preset: m.preset().Name, Panes: m.shownPanes(), Keymap: m.keymap})
+		Preset: m.preset().Name, Panes: m.shownPanes(), Arrange: m.arrange, Keymap: m.keymap})
 	if err != nil {
 		return err.Error()
 	}
