@@ -1,0 +1,4 @@
+ESC[7m>*ESC[mESC[7;38;5;33m0ESC[mESC[7m - Heading 0           ESC[mESC[38;5;244m
+  ESC[38;5;99m1ESC[m - Heading 1           ESC[38;5;244m
+  ESC[38;5;99m2ESC[m - Heading 2           ESC[38;5;244m
+  ESC[38;5;99m3ESC[m - Heading 3           ESC[38;5;244m

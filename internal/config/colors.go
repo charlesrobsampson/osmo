@@ -10,6 +10,7 @@ const colorsGroup = "colors"
 // they work on every terminal and stay as the reader draws them.
 type Colors struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
+	TreeNumbers, TreeNumberCurrent                                                      int
 }
 
 func defaultColors() Colors {
@@ -17,6 +18,7 @@ func defaultColors() Colors {
 		Word: -1, Pivot: 1,
 		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244, Frame: 244,
 		Keyword: 5, String: 2, Number: 6,
+		TreeNumbers: 244, TreeNumberCurrent: 1,
 	}
 }
 
@@ -59,4 +61,8 @@ var colorOptions = []option{
 		func(c *Config) any { return &c.Colors.Comment }, 0, 255, nil},
 	{"colors.frame", "The lines between panes, and the mark of the pane that has the keys.",
 		func(c *Config) any { return &c.Colors.Frame }, 0, 255, nil},
+	{"colors.tree_numbers", "The relative numbers in the tree.",
+		func(c *Config) any { return &c.Colors.TreeNumbers }, 0, 255, nil},
+	{"colors.tree_number_current", "The 0 on the selected row of the tree.",
+		func(c *Config) any { return &c.Colors.TreeNumberCurrent }, 0, 255, nil},
 }
