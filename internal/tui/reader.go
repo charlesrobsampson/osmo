@@ -5,14 +5,10 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
-
-// Colors as SGR parameters, the form render.Style takes.
-var colorStyle = render.Style{Word: "", Pivot: "1;31", Guide: "2", Context: "2"}
 
 // View is the screen for Bubble Tea: Render, plus the alternate screen setting.
 func (m Model) View() tea.View {
@@ -114,7 +110,7 @@ func aroundWord(rows, width int, line string, s render.Style) []string {
 // style is the reader's colors, or none for the plain-text path.
 func (m Model) style() render.Style {
 	if m.opts.Color {
-		return colorStyle
+		return m.opts.Theme.readerStyle()
 	}
 	return render.Style{}
 }
@@ -156,12 +152,12 @@ func (m Model) status() []string {
 			left.Time-time.Duration(left.Blocks)*m.engine.Config().BlockEstimate, left.Blocks, m.width)
 	}
 	if m.opts.Color {
-		faint := lipgloss.NewStyle().Faint(true)
+		quiet := fg(m.opts.Theme.Status)
 		if section != "" {
-			section = faint.Render(section)
+			section = quiet.Render(section)
 		}
 		if progress != "" {
-			progress = faint.Render(progress)
+			progress = quiet.Render(progress)
 		}
 	}
 	if message != "" {

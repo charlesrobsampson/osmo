@@ -7,7 +7,7 @@ import (
 
 func TestDefaultColors(t *testing.T) {
 	want := []Role{
-		{"word", -1}, {"pivot", 196}, {"guide", 244}, {"context", 244}, {"status", 244},
+		{"word", -1}, {"pivot", 1}, {"guide", 244}, {"context", 244}, {"status", 244},
 		{"title", 244}, {"keyword", 5}, {"string", 2}, {"number", 6}, {"comment", 244},
 	}
 	got := Default().Colors.Roles()
@@ -37,7 +37,7 @@ func TestRolesFollowTheFile(t *testing.T) {
 
 func TestTemplateHasColors(t *testing.T) {
 	text := Template()
-	for _, want := range []string{`"colors": {`, `"pivot": 196`, `"word": -1`} {
+	for _, want := range []string{`"colors": {`, `"pivot": 1,`, `"word": -1`} {
 		if !strings.Contains(text, want) {
 			t.Errorf("template lacks %s", want)
 		}

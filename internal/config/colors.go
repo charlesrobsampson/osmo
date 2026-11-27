@@ -14,7 +14,7 @@ type Colors struct {
 
 func defaultColors() Colors {
 	return Colors{
-		Word: -1, Pivot: 196,
+		Word: -1, Pivot: 1,
 		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244,
 		Keyword: 5, String: 2, Number: 6,
 	}
@@ -55,6 +55,6 @@ var colorOptions = []option{
 		func(c *Config) any { return &c.Colors.String }, 0, 255, nil},
 	{"colors.number", "Numbers in a code block.",
 		func(c *Config) any { return &c.Colors.Number }, 0, 255, nil},
-	{"colors.comment", "Comments in a code block, and the dim parts of a table.",
+	{"colors.comment", "Comments in a code block, its line numbers, and the rules of a table.",
 		func(c *Config) any { return &c.Colors.Comment }, 0, 255, nil},
 }
