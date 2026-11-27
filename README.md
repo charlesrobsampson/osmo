@@ -395,6 +395,9 @@ A line that is wrong changes nothing and says why on the message row.
 | `:e!` | drop the changes since the start or the last save |
 | `:q` | quit, saving the place as the quit key does; it warns instead while a `:set` or `:map` change is not saved |
 | `:q!` | quit without saving the place or the changes |
+| `:wq` | save as `:w` does, then quit; if the save fails it stays open and says why. Takes the same flags as `:w`, so `:wq -s` saves only the settings (`-n` is not allowed) |
+| `:x` | like `:wq`, but writes only if a part asked for has unsaved changes |
+| `:qa`, `:qa!`, `:wqa` | the same as `:q`, `:q!` and `:wq` |
 | `:help` | open the full help |
 | `:help commands` | explain every command, with an example each |
 | `:help wpm` | say what a setting is and what it takes |
@@ -486,6 +489,11 @@ they did.
 save. Quitting warns only for what `:set` and `:map` changed, not for a layout
 or mode picked with a key; `:w` saves those too. Under `--no-config`, or with
 no place for the file, `:w` says so and quitting does not warn.
+
+When the quit key warns of unsaved changes, it says so and that pressing the quit key
+again quits without saving. Only the very next key counts: any other key cancels
+the offer and does what it normally does, and the warning comes back on the next quit.
+The key is whatever is bound to quit. `:q` does not take the offer; it names `:q!`.
 
 ## Changing keys
 

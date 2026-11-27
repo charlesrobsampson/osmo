@@ -170,7 +170,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
-		return m.key(msg)
+		return m.quitKey(msg)
 	case tea.MouseMsg:
 		return m.mouse(msg)
 	case tea.PasteMsg:

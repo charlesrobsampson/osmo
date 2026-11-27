@@ -232,7 +232,7 @@ func (m Model) unsavedWarning() string {
 	if _, err := saver.Target(); err != nil {
 		return ""
 	}
-	return fmt.Sprintf("unsaved %s: :w to save, :q! to quit", strings.Join(unsaved.names(), ", "))
+	return fmt.Sprintf("unsaved %s: :w to save", strings.Join(unsaved.names(), ", "))
 }
 
 func (m Model) saver() (Saver, error) {
