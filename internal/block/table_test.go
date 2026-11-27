@@ -93,7 +93,7 @@ func TestTableMax(t *testing.T) {
 		{"fits", View{Width: 40, Height: 30}, Max{0, 0}},
 		{"tall", View{Width: 40, Height: 10}, Max{12, 0}},
 		{"wide", View{Width: 10, Height: 30}, Max{0, 2}},
-		{"two columns fit", View{Width: 14, Height: 30}, Max{0, 1}},
+		{"two columns fit by narrowing", View{Width: 14, Height: 30}, Max{12, 0}},
 	}
 	long := "| a |\n|---|\n| " + strings.Repeat("word ", 20) + " |\n| 2 |"
 	if _, got := ParseTable(long).Lines(View{Width: 40, Height: 4}); got.Row != 3 {
@@ -131,6 +131,57 @@ func TestTableTallHeaderReachesEveryRow(t *testing.T) {
 	for _, want := range []string{"r1", "r2", "r3", strings.Repeat("h", 20)} {
 		if !strings.Contains(seen, want) {
 			t.Errorf("%q never shown, max row %d", want, limit.Row)
+		}
+	}
+}
+
+func TestTableFitsTheWidth(t *testing.T) {
+	long := strings.Repeat("word ", 9) + "TAIL"
+	src := "| name | note | owner |\n|---|---|---|\n| a | " + long + " | sam |\n| bb | short | " + long + " |\n"
+	for _, width := range []int{20, 25, 30, 40, 60, 80} {
+		for _, unicode := range []bool{false, true} {
+			t.Run(fmt.Sprintf("w=%d unicode=%v", width, unicode), func(t *testing.T) {
+				lines, limit := ParseTable(src).Lines(View{Width: width, Height: 200, Unicode: unicode})
+				got := render(lines)
+				for _, l := range lines {
+					if w := cond.StringWidth(l.String()); w > width {
+						t.Fatalf("a line is %d cells wide, over %d:\n%s", w, width, got)
+					}
+				}
+				if strings.Contains(got, "~") || strings.Contains(got, "…") {
+					t.Errorf("a cell is cut:\n%s", got)
+				}
+				for _, c := range append(strings.Fields(long), "name", "note", "owner", "short") {
+					if !strings.Contains(strings.ReplaceAll(got, "\n", ""), c) {
+						t.Errorf("%q is not readable:\n%s", c, got)
+					}
+				}
+				if width >= 40 && limit.Col != 0 {
+					t.Errorf("at %d cells the columns fit and need no sideways scroll, max col %d", width, limit.Col)
+				}
+			})
+		}
+	}
+}
+
+func TestTableScrollsOnlyBelowMinimumColumns(t *testing.T) {
+	var head, rule, row []string
+	for i := 0; i < 10; i++ {
+		head, rule, row = append(head, fmt.Sprintf("h%d", i)), append(rule, "---"), append(row, fmt.Sprintf("r%dxx", i))
+	}
+	src := "| " + strings.Join(head, " | ") + " |\n|" + strings.Join(rule, "|") + "|\n| " + strings.Join(row, " | ") + " |\n"
+	lines, limit := ParseTable(src).Lines(View{Width: 20, Height: 20})
+	if limit.Col == 0 {
+		t.Fatalf("ten columns cannot fit 20 cells and must scroll sideways:\n%s", render(lines))
+	}
+	seen := ""
+	for col := 0; col <= limit.Col; col++ {
+		lines, _ := ParseTable(src).Lines(View{Width: 20, Height: 20, Col: col})
+		seen += render(lines)
+	}
+	for i := 0; i < 10; i++ {
+		if !strings.Contains(strings.ReplaceAll(seen, "\n", ""), fmt.Sprintf("r%dxx", i)) {
+			t.Errorf("column %d is never readable:\n%s", i, seen)
 		}
 	}
 }

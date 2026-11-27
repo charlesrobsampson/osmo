@@ -8,6 +8,10 @@ import (
 
 const wideTable = "| name | description | qty |\n|:--|--|--:|\n| apple | " + "a fruit that grows on trees in orchards" + " | 3 |\n| 日本語 | 果物 | 12 |\n| | | |\n"
 
+// scrollTable has five columns: at 30 cells it cannot fit even at the narrowest
+// column width, so it scrolls sideways.
+const scrollTable = "| name | kind | note | more | qty |\n|:--|--|--|--|--:|\n| appleseed | fruitful | in orchards | green leaf | 3 |\n| 日本語日本 | 果物果物 | 日本語日本 | 果物果物 | 12 |\n"
+
 func tallTable() string {
 	var sb strings.Builder
 	sb.WriteString("| n | v |\n|---|---|\n")
@@ -46,9 +50,9 @@ func TestOpenTableScrolls(t *testing.T) {
 		{"j moves the rows, the header stays", tallTable(), "jjjjjjjjjj", "row11", nil, "row01"},
 		{"j stops at the last row", tallTable(), strings.Repeat("j", 80), "row30", nil, "row20"},
 		{"k comes back", tallTable(), "jjjk", "row03", nil, "row01"},
-		{"l shows the columns to the right", wideTable, "l", "qty", nil, "name"},
-		{"l stops at the last column", wideTable, "llll", "qty", nil, "name"},
-		{"h comes back", wideTable, "lh", "name", nil, ""},
+		{"l shows the columns to the right", scrollTable, "ll", "qty", nil, "name"},
+		{"l stops at the last column", scrollTable, "llllll", "qty", nil, "name"},
+		{"h comes back", scrollTable, "lh", "name", nil, ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -100,7 +104,7 @@ func TestHLKeepJumpingSentencesWhenNothingIsOpen(t *testing.T) {
 }
 
 func TestOpenBlockLabelSaysWhatScrolls(t *testing.T) {
-	wide := "| " + strings.Repeat(strings.Repeat("x", 20)+" | ", 4) + "z |\n|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 |\n"
+	wide := "| " + strings.Repeat(strings.Repeat("x", 20)+" | ", 11) + "z |\n|" + strings.Repeat("---|", 12) + "\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n"
 	m := resize(t, newBlockTest(t, wide), 70, 9)
 	if got := key(t, m, space).Render(); !strings.Contains(got, "hjkl") {
 		t.Errorf("a table wider than the screen should say how to scroll:\n%s", got)
@@ -191,6 +195,26 @@ func TestScrollReachesTheEndBesideAPane(t *testing.T) {
 			if got := m.Render(); !strings.Contains(got, tc.want) {
 				t.Errorf("the end should be reachable beside the stats pane:\n%s", got)
 			}
+		})
+	}
+}
+
+func TestTableFitsBesideTreeAndInfo(t *testing.T) {
+	src := "# Notes\n\n| name | note | owner |\n|---|---|---|\n| alpha | " + strings.Repeat("a long note ", 4) + "end | sam |\n| beta | short | kim |\n\nafter.\n"
+	for _, color := range []bool{false, true} {
+		name := "plain"
+		if color {
+			name = "color"
+		}
+		t.Run(name, func(t *testing.T) {
+			m := resize(t, newBlockTest(t, src, Options{Color: color}), 64, 14)
+			m.treeOpen, m.treeFocus, m.stats = true, true, true
+			m = key(t, resize(t, m, 64, 14), space)
+			if _, width := m.readerSize(); width >= 40 {
+				t.Fatalf("the reader should be narrow, got %d", width)
+			}
+			m = key(t, m, space)
+			golden(t, "testdata/block_table_tree_info_"+name+".golden", m.Render()+"\n")
 		})
 	}
 }

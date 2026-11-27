@@ -1,6 +1,9 @@
 package block
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Align is how a table column lines its cells up.
 type Align int
@@ -14,6 +17,11 @@ const (
 
 // maxColumn is the widest a column grows; a longer cell wraps onto more lines.
 const maxColumn = 24
+
+// minColumn is the narrowest a column is squeezed to so the table fits the
+// reader; below it a cell breaks every few letters, and the table scrolls
+// sideways instead.
+const minColumn = 4
 
 // Table is a Markdown table.
 type Table struct {
@@ -126,7 +134,9 @@ func wrap(s string, w int) []string {
 
 // Lines draws the table in the window: the header and its rule stay on top
 // while the rows below scroll a line at a time, and Col is the first column
-// shown. A cell wider than its column wraps, so the row takes more lines.
+// shown. A cell wider than its column wraps, so the row takes more lines. The
+// widest columns narrow until the table fits the width, and it scrolls
+// sideways only when the columns do not fit even at minColumn.
 func (t Table) Lines(v View) ([]Line, Max) {
 	widths := make([]int, len(t.Header))
 	for i := range widths {
@@ -139,6 +149,30 @@ func (t Table) Lines(v View) ([]Line, Max) {
 		}
 	}
 	sep := " " + v.vbar() + " "
+
+	// Narrowing only helps when it makes the table fit; a table that must scroll
+	// anyway keeps its columns, so each scrolled column is as readable as it can be.
+	narrowed := slices.Clone(widths)
+	total := cond.StringWidth(sep) * (len(narrowed) - 1)
+	for _, w := range narrowed {
+		total += w
+	}
+	for total > v.Width {
+		widest := 0
+		for i, w := range narrowed {
+			if w > narrowed[widest] {
+				widest = i
+			}
+		}
+		if narrowed[widest] <= minColumn {
+			break
+		}
+		narrowed[widest]--
+		total--
+	}
+	if total <= v.Width {
+		widths = narrowed
+	}
 
 	// The first column that, with all after it, fits: scrolling further would
 	// leave blank space.

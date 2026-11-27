@@ -1,9 +1,9 @@
 ▣ table 3×4 · hjkl scroll · s…
-[1mname   │ description         [m[2m…[m
-[2m───────┼─────────────────────…[m
-apple  │ a fruit that grows o[2m…[m
-       │ trees in orchards   [2m…[m
-日本語 │ 果物                [2m…[m
-       │                     [2m…[m
+[1mname   │ description     │ qty[m
+[2m───────┼─────────────────┼────[m
+apple  │ a fruit that    │   3
+       │ grows on trees  │    
+       │ in orchards     │    
+日本語 │ 果物            │  12
 
 [2m60 wpm · 0%[m
