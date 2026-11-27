@@ -17,6 +17,13 @@ var cond = func() *runewidth.Condition {
 
 const ellipsis = "…"
 
+const zeroWidthJoiner = 0x200D
+
+var hangulTrailingJamo = &unicode.RangeTable{R16: []unicode.Range16{
+	{Lo: 0x1160, Hi: 0x11FF, Stride: 1},
+	{Lo: 0xD7B0, Hi: 0xD7FF, Stride: 1},
+}}
+
 // Style holds SGR parameters (for example "1;31") for the parts of a line. An empty
 // field adds no escape codes, so the zero Style gives plain text with the same
 // layout, which is the path for terminals without color.
@@ -34,18 +41,24 @@ func (s Style) wrap(sgr, text string) string {
 	return "\x1b[" + sgr + "m" + text + "\x1b[0m"
 }
 
-// attaches reports whether r belongs to the character before it, prev: a combining
-// mark, a zero-width or control rune (a zero-width space, a tab), a Hangul vowel or
-// final jamo, or a Hangul syllable after a leading jamo, or an emoji after a zero-width joiner. These take no cell of their
-// own and so are never picked as the pivot. The Hangul rules are listed because
-// RuneWidth counts the jamo as one cell while StringWidth joins them into one
-// syllable, so cutting between them would mis-measure the pieces.
-func attaches(prev, r rune) bool {
-	leading := prev >= 0x1100 && prev <= 0x115F || prev >= 0xA960 && prev <= 0xA97C
-	return unicode.IsMark(r) || cond.RuneWidth(r) == 0 ||
-		r >= 0x1160 && r <= 0x11FF || r >= 0xD7B0 && r <= 0xD7FF ||
-		leading && (r >= 0xAC00 && r <= 0xD7A3 || r >= 0x1100 && r <= 0x115F) ||
-		prev == 0x200D && cond.RuneWidth(r) == 2
+// attaches reports whether runes[i] belongs to the character before it, so that a
+// cut before it is never made: a combining mark, a zero-width or control rune (a
+// zero-width space, a tab), an emoji after a zero-width joiner, a Hangul vowel or
+// final jamo, or any cut after which the two sides measure another width than the
+// whole (a leading jamo and its syllable, an emoji skin tone). RuneWidth does not
+// see those clusters, so a cut inside one would make the pieces add up to the
+// wrong width. The jamo are listed because a vowel after a vowel adds up to the
+// same width, which the check cannot tell.
+func attaches(runes []rune, i int) bool {
+	r, prev := runes[i], runes[i-1]
+	if unicode.IsMark(r) || cond.RuneWidth(r) == 0 || unicode.Is(hangulTrailingJamo, r) ||
+		prev == zeroWidthJoiner && cond.RuneWidth(r) == 2 {
+		return true
+	}
+	if r < 0x300 && prev < 0x300 { // below U+0300 nothing joins
+		return false
+	}
+	return cond.StringWidth(string(runes[:i]))+cond.StringWidth(string(runes[i:])) != cond.StringWidth(string(runes))
 }
 
 // PivotIndex returns the rune index of the pivot letter of word, or 0 for an empty
@@ -57,8 +70,8 @@ func attaches(prev, r rune) bool {
 func PivotIndex(word string) int {
 	runes := []rune(word)
 	var starts []int // rune index of each character (a base rune plus its marks)
-	for i, r := range runes {
-		if i == 0 || !attaches(runes[i-1], r) {
+	for i := range runes {
+		if i == 0 || !attaches(runes, i) {
 			starts = append(starts, i)
 		}
 	}
@@ -103,7 +116,7 @@ func Split(word string) (before, pivot, after string) {
 	runes := []rune(word)
 	i := PivotIndex(word)
 	j := i + 1
-	for j < len(runes) && attaches(runes[j-1], runes[j]) {
+	for j < len(runes) && attaches(runes, j) {
 		j++
 	}
 	return string(runes[:i]), string(runes[i:j]), string(runes[j:])
@@ -141,7 +154,7 @@ func clipStart(s string, w int) string {
 		i--
 	}
 	// do not start on a combining mark whose base was cut off
-	for i > 0 && i < len(runes) && attaches(runes[i-1], runes[i]) {
+	for i > 0 && i < len(runes) && attaches(runes, i) {
 		i++
 	}
 	return ellipsis + string(runes[i:])

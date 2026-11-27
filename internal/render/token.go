@@ -58,7 +58,7 @@ func Window(word string, shift, width int, s Style) string {
 		runes := []rune(piece.text)
 		for i := 0; i < len(runes); {
 			j := i + 1
-			for j < len(runes) && attaches(runes[j-1], runes[j]) {
+			for j < len(runes) && attaches(runes, j) {
 				j++
 			}
 			c := cell{string(runes[i:j]), piece.sgr, x, cond.StringWidth(string(runes[i:j]))}

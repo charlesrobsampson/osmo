@@ -210,13 +210,22 @@ func TestPropertyWidthsAndAlignment(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		word := rapid.OneOf(
 			rapid.StringMatching(`[^\s]{0,40}`),
-			rapid.StringMatching("[a가\u1100\u115f\u1160\u11a8\u3164\u200b\u200c\u200d\ufe0f\u0301👨字]{0,12}"),
+			rapid.StringMatching("[a가\u1100\u115f\u1160\u11a8\u3164\u200b\u200c\u200d\ufe0f\u0301👨字\U0001F3FB🇸\u0e33\u094d\u0600]{0,12}"),
 		).Draw(t, "word")
 		width := rapid.IntRange(1, 60).Draw(t, "width")
 		st := Style{Pivot: "7"}
 		line := Pivot(word, width, st)
 		if got := cond.StringWidth(strip(line)); got != width {
 			t.Fatalf("pivot line %q is %d cells, want %d", strip(line), got, width)
+		}
+		for name, l := range map[string]string{
+			"ticker": Ticker([]string{"x"}, word, []string{"y"}, width, st),
+			"token":  Token([]string{word, "z"}, 0, width, st),
+			"window": Window(word, 1, width, st),
+		} {
+			if got := cond.StringWidth(strip(l)); got != width {
+				t.Fatalf("%s line for %q is %d cells, want %d", name, word, got, width)
+			}
 		}
 		if got := cond.StringWidth(Center(word, width, Style{})); got != width {
 			t.Fatalf("center line is %d cells, want %d", got, width)
