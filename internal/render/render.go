@@ -3,8 +3,10 @@ package render
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/mattn/go-runewidth"
+	"github.com/rivo/uniseg"
 )
 
 // cond measures cells with ambiguous-width characters counted as narrow, so the
@@ -16,13 +18,6 @@ var cond = func() *runewidth.Condition {
 }()
 
 const ellipsis = "…"
-
-const zeroWidthJoiner = 0x200D
-
-var hangulTrailingJamo = &unicode.RangeTable{R16: []unicode.Range16{
-	{Lo: 0x1160, Hi: 0x11FF, Stride: 1},
-	{Lo: 0xD7B0, Hi: 0xD7FF, Stride: 1},
-}}
 
 // Style holds SGR parameters (for example "1;31") for the parts of a line. An empty
 // field adds no escape codes, so the zero Style gives plain text with the same
@@ -41,60 +36,39 @@ func (s Style) wrap(sgr, text string) string {
 	return "\x1b[" + sgr + "m" + text + "\x1b[0m"
 }
 
-// joined reports for each rune whether it belongs to the character before it, so
-// that a cut before it is never made. That holds for a combining mark, a zero-width
-// or control rune (a zero-width space, a tab, a tag character), the Thai and Lao
-// SARA AM, an emoji after a zero-width joiner,
-// the second of a pair of regional indicators, a Hangul vowel or final jamo, and
-// any rune that makes the character so far measure another width than its parts
-// (a leading jamo and its syllable, an emoji skin tone). RuneWidth does not see
-// those clusters, so a cut inside one would make the pieces add up to the wrong
-// width. The jamo and the pairs are listed because their width adds up the same
-// either way. One pass, and each width check only looks at the current character.
-func joined(runes []rune) []bool {
-	out := make([]bool, len(runes))
-	start := 0
-	for i := 1; i < len(runes); i++ {
-		r, prev := runes[i], runes[i-1]
-		switch {
-		case unicode.IsMark(r), unicode.Is(unicode.Cf, r), r == 0x0E33, r == 0x0EB3, cond.RuneWidth(r) == 0, unicode.Is(hangulTrailingJamo, r),
-			prev == zeroWidthJoiner && cond.RuneWidth(r) == 2,
-			isRegionalIndicator(r) && i-start == 1 && isRegionalIndicator(prev):
-			out[i] = true
-		case r < 0x300 && prev < 0x300: // below U+0300 nothing joins
-		default:
-			out[i] = cond.StringWidth(string(runes[start:i+1])) != cond.StringWidth(string(runes[start:i]))+cond.RuneWidth(r)
+// clusters cuts word into user-perceived characters, the only places a line may be
+// cut. uniseg breaks around control and zero-width characters (a tab, a zero-width
+// space), which draw nothing, so those stay with the character before.
+func clusters(word string) []string {
+	var out []string
+	for rest, state := word, -1; rest != ""; {
+		var c string
+		c, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		if len(out) > 0 && cond.StringWidth(c) == 0 {
+			out[len(out)-1] += c
+			continue
 		}
-		if !out[i] {
-			start = i
-		}
+		out = append(out, c)
 	}
 	return out
 }
-
-func isRegionalIndicator(r rune) bool { return r >= 0x1F1E6 && r <= 0x1F1FF }
 
 // PivotIndex returns the rune index of the pivot letter of word, or 0 for an empty
 // word. Punctuation and quotes around the word do not count toward its length;
 // the pivot is picked from the letters and digits in between by length: 1 gives
 // the first, 2 to 5 the second, 6 to 9 the third, 10 to 13 the fourth and 14 or
-// more the fifth. A combining mark belongs to the letter before it, so the index
-// always lands on a base character, and each wide character counts as one letter.
+// more the fifth. A cluster counts as one letter, so the index always lands on the
+// start of a character.
 func PivotIndex(word string) int {
-	runes := []rune(word)
-	var starts []int // rune index of each character (a base rune plus its marks)
-	joins := joined(runes)
-	for i := range runes {
-		if !joins[i] {
-			starts = append(starts, i)
-		}
-	}
-	if len(starts) == 0 {
-		return 0
-	}
+	chars := clusters(word)
+	return utf8.RuneCountInString(strings.Join(chars[:pivotChar(chars)], ""))
+}
+
+// pivotChar is the index in chars of the pivot character, 0 when there is none.
+func pivotChar(chars []string) int {
 	first, last := -1, -1
-	for k, i := range starts {
-		if r := runes[i]; unicode.IsLetter(r) || unicode.IsDigit(r) {
+	for k, c := range chars {
+		if r, _ := utf8.DecodeRuneInString(c); unicode.IsLetter(r) || unicode.IsDigit(r) {
 			if first < 0 {
 				first = k
 			}
@@ -102,7 +76,10 @@ func PivotIndex(word string) int {
 		}
 	}
 	if first < 0 { // no letters or digits: treat the whole word as the core
-		first, last = 0, len(starts)-1
+		first, last = 0, len(chars)-1
+	}
+	if last < 0 {
+		return 0
 	}
 	n := last - first + 1
 	var off int
@@ -118,23 +95,18 @@ func PivotIndex(word string) int {
 	default:
 		off = 4
 	}
-	return starts[first+off]
+	return first + off
 }
 
 // Split cuts word into the text before the pivot character, the pivot character
 // (with its combining marks) and the text after it.
 func Split(word string) (before, pivot, after string) {
-	if word == "" {
+	chars := clusters(word)
+	if len(chars) == 0 {
 		return "", "", ""
 	}
-	runes := []rune(word)
-	i := PivotIndex(word)
-	joins := joined(runes)
-	j := i + 1
-	for j < len(runes) && joins[j] {
-		j++
-	}
-	return string(runes[:i]), string(runes[i:j]), string(runes[j:])
+	i := pivotChar(chars)
+	return strings.Join(chars[:i], ""), chars[i], strings.Join(chars[i+1:], "")
 }
 
 // clipEnd keeps s within w cells, ending with an ellipsis when it had to cut.
@@ -156,24 +128,19 @@ func clipStart(s string, w int) string {
 	if w <= 0 {
 		return ""
 	}
-	runes := []rune(s)
+	chars := clusters(s)
 	room := w - cond.StringWidth(ellipsis)
-	i := len(runes)
+	i := len(chars)
 	used := 0
 	for i > 0 {
-		cw := cond.RuneWidth(runes[i-1])
+		cw := cond.StringWidth(chars[i-1])
 		if used+cw > room {
 			break
 		}
 		used += cw
 		i--
 	}
-	// do not start on a combining mark whose base was cut off
-	joins := joined(runes)
-	for i > 0 && i < len(runes) && joins[i] {
-		i++
-	}
-	return ellipsis + string(runes[i:])
+	return ellipsis + strings.Join(chars[i:], "")
 }
 
 // PivotColumn is the cell column, counted from 0, where the pivot letter starts in
