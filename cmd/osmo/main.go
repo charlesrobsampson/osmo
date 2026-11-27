@@ -186,6 +186,8 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
+	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
+	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
 	err = env.start(tui.New(d, engine, topts), input)
 	return switchTo, err
 }

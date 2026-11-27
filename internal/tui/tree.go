@@ -108,6 +108,15 @@ func (m *Model) syncTree() {
 	}
 }
 
+// openTreeItem reads on from the selected entry, paused.
+func (m *Model) openTreeItem() {
+	if it, ok := m.tree.Selected(); ok {
+		m.stop()
+		m.endHold()
+		m.engine.Seek(it.Value)
+	}
+}
+
 // treeKey handles a key while the tree has the keys. handled is false for keys
 // the reader should still see (play, quit, speed).
 func (m Model) treeKey(name string) (Model, bool) {
@@ -117,11 +126,7 @@ func (m Model) treeKey(name string) (Model, bool) {
 	case "k", "up":
 		m.tree = m.tree.Move(-1)
 	case "enter":
-		if it, ok := m.tree.Selected(); ok {
-			m.stop()
-			m.endHold()
-			m.engine.Seek(it.Value)
-		}
+		m.openTreeItem()
 	case "esc":
 		m.closeTree()
 	default:

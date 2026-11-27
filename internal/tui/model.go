@@ -83,6 +83,14 @@ type Options struct {
 	Caps        caps.Caps
 	ImageOpener block.Opener
 
+	// Mouse asks the terminal to report clicks and the wheel. A terminal that
+	// reports them selects text with Shift held.
+	Mouse bool
+
+	// ClickPlay lets a click on the reader play and pause. Clicks on the tree
+	// and the wheel work whenever Mouse is on.
+	ClickPlay bool
+
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
 }
@@ -221,6 +229,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m.key(msg)
+	case tea.MouseMsg:
+		return m.mouse(msg)
 	case tea.PasteMsg:
 		if m.search.prompting {
 			m.setQuery(m.search.query + strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(msg.Content))
