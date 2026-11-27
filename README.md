@@ -2,7 +2,7 @@
 
 A terminal reader that shows text one word at a time in a fixed spot, at a speed you choose, so your eyes never have to track across lines.
 
-Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen; `--follow` is not wired yet.
+Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `--follow` is not wired yet.
 
 ## Usage
 
@@ -27,6 +27,7 @@ Flags go before the path. A path cannot be combined with `-c`.
 
 - `osmo path` reads a file.
 - `pbpaste | osmo` (or `osmo < file`, or `osmo -`) reads standard input as plain text. A path on the command line wins over piped input. The keys are read from the controlling terminal, so the reader still works while the text comes through the pipe.
+- `osmo` with no path, nothing piped and a terminal lists the files under the current directory (see Explorer). Without a terminal it does nothing.
 - `osmo -c` continues the last file you opened, at its saved place and speed. It says so if there is none yet, or if that file is gone. Piped text has no name to remember it by, so it is never saved and `-c` never reopens it.
 
 An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
@@ -352,6 +353,35 @@ The dim parts of the screen (guide marks, the words around the current one, the
 status rows, the title, comments, line numbers and table rules) used to be the
 terminal's faint attribute. They are now gray 244 by default, which reads on
 light and dark backgrounds; set the keys to change it.
+
+## Explorer
+
+Bare `osmo` shows the files under the current directory, a level at a time,
+directories first. Each file that osmo can read shows its word count and how far
+you have read it (nothing for a file you have not opened, a percentage once you
+have, `done` at the end). Dot files are left out, and so are symlinked
+directories. The counts are made for the rows on the screen only. Choosing a
+text file opens the reader on it, at its saved place; quitting the reader brings
+you back to the list.
+
+The list has three states, cycled with `a` and named in the title row: `text`
+(the default: Markdown, plain text and empty files), `supported` (Markdown only)
+and `all` (every file). A file that is not text (binary, an image, a PDF, or
+over 64 MiB) is only listed in `all`, and Enter opens it in the system viewer
+(`xdg-open`, `open` or `termux-open`), or says there is none. The explorer
+draws plain text without color unless color is on, so it works in Termux.
+
+| Key | Does |
+|---|---|
+| j, k, down, up | move the cursor |
+| g, G | first row, last row |
+| l, right | open the directory |
+| h, left | close the directory, or go up to the one holding this row |
+| enter | open or close a directory; read a text file; open any other file in the system viewer |
+| a | cycle what is listed: text, all, supported |
+| q, ctrl+c | quit |
+
+These keys are fixed; they are not part of the keymap that can be changed.
 
 ## Resume
 

@@ -289,6 +289,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 
 func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
+       osmo                 list the files under this directory and pick one
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
        osmo keys            list the keys in use and any clash

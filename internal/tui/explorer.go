@@ -178,7 +178,7 @@ func (e Explorer) Render() string {
 	}
 	lines := make([]string, 0, e.height)
 	if e.height >= 3 {
-		lines = append(lines, "osmo  show: "+e.tree.Show().String())
+		lines = append(lines, padCells("osmo  show: "+e.tree.Show().String(), e.width))
 	}
 	rows := e.tree.Rows()
 	for i := e.top; i < e.top+e.listRows(); i++ {
@@ -186,9 +186,9 @@ func (e Explorer) Render() string {
 		case i < len(rows):
 			lines = append(lines, e.row(i, rows[i]))
 		case i == 0:
-			lines = append(lines, "  nothing to show: press a to show more kinds of file")
+			lines = append(lines, padCells("  nothing to show: press a to show more kinds of file", e.width))
 		default:
-			lines = append(lines, "")
+			lines = append(lines, padCells("", e.width))
 		}
 	}
 	if e.height >= 2 {
@@ -196,14 +196,13 @@ func (e Explorer) Render() string {
 		if footer == "" {
 			footer = "j/k move  enter open  h/l fold  a show  q quit"
 		}
-		lines = append(lines, footer)
-	}
-	for i, l := range lines {
-		lines[i] = padCells(l, e.width)
+		lines = append(lines, padCells(footer, e.width))
 	}
 	return strings.Join(lines, "\n")
 }
 
+// row is exactly the width of the screen. Styling comes after the padding: the
+// cell counting would take the escape codes for text.
 func (e Explorer) row(i int, r explorer.Row) string {
 	name := strings.Repeat("  ", r.Depth) + r.Name
 	if r.Dir {
@@ -217,7 +216,7 @@ func (e Explorer) row(i int, r explorer.Row) string {
 	left := padCells(mark+name, max(e.width-cellWidth(info)-1, 0))
 	line := left + " " + info
 	if !e.opts.Color {
-		return line
+		return padCells(line, e.width)
 	}
 	style := fg(244)
 	switch {

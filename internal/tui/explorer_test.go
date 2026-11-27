@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
@@ -288,5 +289,23 @@ func TestExplorerPlainAndColor(t *testing.T) {
 	colored = colored.settle(t, colored.Init()).size(t, 50, 10)
 	if !strings.Contains(colored.screen(), "\x1b") {
 		t.Error("the colored explorer has no escape codes")
+	}
+}
+
+func TestExplorerColoredCursorRowKeepsItsCounts(t *testing.T) {
+	r, _ := newExplorerRig(t, explorerFiles)
+	e := NewExplorer(ExplorerOptions{Root: r.root, Store: r.store, Color: true})
+	e = e.settle(t, e.Init()).size(t, 60, 8).key(t, "j", "j", "j", "j") // docs, blank, data, empty, notes
+	var row string
+	for _, l := range strings.Split(e.screen(), "\n") {
+		if strings.Contains(l, "notes.txt") {
+			row = l
+		}
+	}
+	if !strings.HasSuffix(row, "\x1b[m") {
+		t.Errorf("the cursor row is not closed with a reset: %q", row)
+	}
+	if plain := ansi.Strip(row); !strings.Contains(plain, "50 words") || cellWidth(plain) != 60 {
+		t.Errorf("cursor row is %q (%d cells)", plain, cellWidth(plain))
 	}
 }
