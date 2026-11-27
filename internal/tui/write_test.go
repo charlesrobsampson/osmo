@@ -63,7 +63,7 @@ func (f *fileSettings) Revert() ([]Change, Applied, error) {
 func writeModel(t *testing.T) (Model, *fileSettings) {
 	t.Helper()
 	fs := newFileSettings()
-	return titled(t, 60, 9, Options{Settings: fs}), fs
+	return titled(t, 60, 10, Options{Settings: fs}), fs
 }
 
 func TestWriteFlags(t *testing.T) {
@@ -201,7 +201,7 @@ func TestWriteWithoutAConfigFile(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := titled(t, 60, 9, tt.opts())
+			m := titled(t, 60, 10, tt.opts())
 			for _, line := range []string{"w", "e!"} {
 				m, _ = command(t, m, line)
 				if got := message(m); !strings.Contains(got, tt.say) {

@@ -55,8 +55,8 @@ func TestTitleModeNoneAndNoTitleGiveTheRowBack(t *testing.T) {
 			if m.title() != "" || strings.Contains(m.Render(), "essay.md") {
 				t.Error("title shown")
 			}
-			if m.paneRows() != 22 {
-				t.Errorf("pane rows %d, want 22", m.paneRows())
+			if m.paneRows() != 21 {
+				t.Errorf("pane rows %d, want 21", m.paneRows())
 			}
 		})
 	}
@@ -88,14 +88,14 @@ func TestTitleCutKeepsTheEndOfTheName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := titled(t, tt.width, 9, Options{Title: "chapter-one-draft.md"})
+			m := titled(t, tt.width, 10, Options{Title: "chapter-one-draft.md"})
 			if got := strings.TrimSpace(firstRow(m)); got != tt.want {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
 	}
 	t.Run("wide characters", func(t *testing.T) {
-		m := titled(t, 6, 9, Options{Title: "日本語の本.md"})
+		m := titled(t, 6, 10, Options{Title: "日本語の本.md"})
 		if got := firstRow(m); got != "…本.md" {
 			t.Errorf("got %q", got)
 		}
@@ -106,7 +106,7 @@ func TestTitleCutProperty(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		name := rapid.StringMatching(`[a-z日本 ._-]{1,40}`).Draw(t, "name")
 		width := rapid.IntRange(1, 50).Draw(t, "width")
-		got := titled(t, width, 9, Options{Title: name}).title()
+		got := titled(t, width, 10, Options{Title: name}).title()
 		if cellWidth(got) > width {
 			t.Fatalf("%q is %d cells, over %d", got, cellWidth(got), width)
 		}
@@ -117,10 +117,10 @@ func TestTitleCutProperty(t *testing.T) {
 }
 
 func TestTitleIsPlainWithoutColor(t *testing.T) {
-	if got := firstRow(titled(t, 40, 9, Options{Title: "essay.md"})); strings.Contains(got, "\x1b") {
+	if got := firstRow(titled(t, 40, 10, Options{Title: "essay.md"})); strings.Contains(got, "\x1b") {
 		t.Errorf("escape sequence in %q", got)
 	}
-	if got := firstRow(titled(t, 40, 9, Options{Title: "essay.md", Color: true})); !strings.Contains(got, "\x1b") || !strings.Contains(got, "essay.md") {
+	if got := firstRow(titled(t, 40, 10, Options{Title: "essay.md", Color: true})); !strings.Contains(got, "\x1b") || !strings.Contains(got, "essay.md") {
 		t.Errorf("colored title %q lacks style or name", got)
 	}
 }
@@ -171,11 +171,11 @@ func TestTitleRowCostsTheListsOneRow(t *testing.T) {
 }
 
 func TestTitleDropsControlCharacters(t *testing.T) {
-	m := titled(t, 40, 9, Options{Title: "a\x1b[31mb\n\tc.md"})
+	m := titled(t, 40, 10, Options{Title: "a\x1b[31mb\n\tc.md"})
 	if got, want := firstRow(m), "a[31mbc.md"; strings.TrimSpace(got) != want {
 		t.Errorf("first row %q, want %q", got, want)
 	}
-	if n := len(strings.Split(m.Render(), "\n")); n != 9 {
-		t.Errorf("%d lines, want 9", n)
+	if n := len(strings.Split(m.Render(), "\n")); n != 10 {
+		t.Errorf("%d lines, want 10", n)
 	}
 }

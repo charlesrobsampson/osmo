@@ -9,6 +9,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 1
 
 
@@ -19,6 +20,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 2
 
 
@@ -29,6 +31,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 3
 
 
@@ -39,6 +42,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 4
 
 
@@ -49,6 +53,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 5
 
 
@@ -59,6 +64,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 -- part 6
 
 
@@ -69,6 +75,7 @@ split @40 color=false
 
 
 60 wpm · 33% · 0:09 left
+
 split @40 color=true
 -- start
 
@@ -80,6 +87,7 @@ split @40 color=true
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 1
 
 
@@ -90,6 +98,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 2
 
 
@@ -100,6 +109,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 3
 
 
@@ -110,6 +120,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 4
 
 
@@ -120,6 +131,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 5
 
 
@@ -130,6 +142,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 -- part 6
 
 
@@ -140,6 +153,7 @@ ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 
 
 ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
+
 split @21 color=false
 -- start
 
@@ -151,6 +165,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 1
 
 
@@ -161,6 +176,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 2
 
 
@@ -171,6 +187,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 3
 
 
@@ -181,6 +198,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 4
 
 
@@ -191,6 +209,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 5
 
 
@@ -201,6 +220,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 -- part 6
 
 
@@ -211,6 +231,7 @@ split @21 color=false
 
 
 60 wpm · 33%
+
 split @21 color=true
 -- start
 
@@ -222,6 +243,7 @@ split @21 color=true
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 1
 
 
@@ -232,6 +254,7 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 2
 
 
@@ -242,6 +265,7 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 3
 
 
@@ -252,6 +276,7 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 4
 
 
@@ -262,6 +287,7 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 5
 
 
@@ -272,6 +298,7 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+
 -- part 6
 
 
@@ -282,3 +309,4 @@ ESC[38;5;244m60 wpm · 33%ESC[m
 
 
 ESC[38;5;244m60 wpm · 33%ESC[m
+

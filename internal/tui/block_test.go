@@ -33,7 +33,7 @@ func newBlockTest(t *testing.T, text string, opts ...Options) Model {
 		o = opts[0]
 		o.Clock = clk
 	}
-	m, _ := New(d, e, o).Update(tea.WindowSizeMsg{Width: 80, Height: 9})
+	m, _ := New(d, e, o).Update(tea.WindowSizeMsg{Width: 80, Height: 10})
 	return m.(Model)
 }
 
@@ -54,11 +54,6 @@ func key(t *testing.T, m Model, msg tea.Msg) Model {
 	t.Helper()
 	m, cmd := send(t, m, msg)
 	return run(t, m, cmd)
-}
-
-func lastRow(m Model) string {
-	lines := strings.Split(m.Render(), "\n")
-	return lines[len(lines)-1]
 }
 
 func TestBlockPauseFlow(t *testing.T) {
@@ -144,7 +139,7 @@ func TestBlockMarkers(t *testing.T) {
 func TestBlockPlainMarkerIsASCII(t *testing.T) {
 	m := newBlockTest(t, blockText)
 	rows := strings.Split(m.Render(), "\n")
-	for _, r := range strings.Join(rows[:len(rows)-1], "\n") {
+	for _, r := range strings.Join(rows[:len(rows)-m.statusRows()], "\n") {
 		if r > 127 {
 			t.Fatalf("non-ASCII %q in the plain text view:\n%s", r, m.Render())
 		}
@@ -166,13 +161,13 @@ func TestBlockBackToBack(t *testing.T) {
 		if m.engine.Pos() != 1 || !strings.Contains(m.Render(), marker) {
 			t.Fatalf("stop %d: want %s at 1, pos %d:\n%s", i, marker, m.engine.Pos(), m.Render())
 		}
-		if got, wantN := lastRow(m), fmt.Sprintf("+ %d block", len(want)-i); !strings.Contains(got, wantN) {
+		if got, wantN := progressLine(m), fmt.Sprintf("+ %d block", len(want)-i); !strings.Contains(got, wantN) {
 			t.Errorf("stop %d: status %q lacks %q", i, got, wantN)
 		}
 	}
 	m = key(t, m, space)
 	m = key(t, m, space)
-	if m.engine.Pos() != 2 || strings.Contains(m.Render(), "[") || strings.Contains(lastRow(m), "block") {
+	if m.engine.Pos() != 2 || strings.Contains(m.Render(), "[") || strings.Contains(progressLine(m), "block") {
 		t.Errorf("after both blocks the reader should be at the end with none left:\n%s", m.Render())
 	}
 }
@@ -180,13 +175,13 @@ func TestBlockBackToBack(t *testing.T) {
 func TestBlockCountsFall(t *testing.T) {
 	m := newBlockTest(t, blockText)
 	for _, want := range []string{"+ 3 blocks left", "+ 2 blocks left", "+ 1 block left"} {
-		if got := lastRow(m); !strings.Contains(got, want) {
+		if got := progressLine(m); !strings.Contains(got, want) {
 			t.Errorf("status %q lacks %q", got, want)
 		}
 		m = key(t, m, space)
 		m = key(t, m, space)
 	}
-	if got := lastRow(m); strings.Contains(got, "block") {
+	if got := progressLine(m); strings.Contains(got, "block") {
 		t.Errorf("no block should be left: %q", got)
 	}
 }
@@ -194,7 +189,7 @@ func TestBlockCountsFall(t *testing.T) {
 func TestBlockTimeLeftIsWordsPlusCount(t *testing.T) {
 	m := newBlockTest(t, "one two three.\n\n```\na\n```\n")
 	var words string
-	for _, f := range strings.Split(lastRow(m), " · ") {
+	for _, f := range strings.Split(progressLine(m), " · ") {
 		if strings.HasSuffix(f, " left") {
 			words, _, _ = strings.Cut(f, " +")
 		}
@@ -209,11 +204,11 @@ func TestBlockTimeLeftIsWordsPlusCount(t *testing.T) {
 
 func TestBlockSkip(t *testing.T) {
 	m := newBlockTest(t, blockText).WithBlocks(BlockSettings{doc.BlockCode: BlockSkip, doc.BlockImage: BlockSkip})
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
 	if got := m.Render(); strings.Contains(got, "[code") || !strings.Contains(got, "alpha") {
 		t.Fatalf("a skipped block at the start should be passed silently:\n%s", got)
 	}
-	if got := lastRow(m); !strings.Contains(got, "+ 1 block left") {
+	if got := progressLine(m); !strings.Contains(got, "+ 1 block left") {
 		t.Errorf("only the table is counted: %q", got)
 	}
 	m = key(t, m, space)
@@ -232,7 +227,7 @@ func TestBlockSkip(t *testing.T) {
 
 func TestBlockSkipOnlyDocument(t *testing.T) {
 	m := newBlockTest(t, "```\na\n```\n").WithBlocks(BlockSettings{doc.BlockCode: BlockSkip})
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
 	if strings.Contains(m.Render(), "[code") {
 		t.Errorf("skipped:\n%s", m.Render())
 	}
@@ -256,7 +251,7 @@ func TestBlockJumps(t *testing.T) {
 		if m.engine.Pos() != s.pos || strings.Contains(m.Render(), "[code 1 line]") != s.marker {
 			t.Fatalf("step %d: pos %d marker %v:\n%s", i, m.engine.Pos(), !s.marker, m.Render())
 		}
-		if got := lastRow(m); s.blocks == "" && strings.Contains(got, "block") || !strings.Contains(got, s.blocks) {
+		if got := progressLine(m); s.blocks == "" && strings.Contains(got, "block") || !strings.Contains(got, s.blocks) {
 			t.Errorf("step %d: status %q, want %q", i, got, s.blocks)
 		}
 	}
@@ -335,7 +330,7 @@ func TestBlockOnlyDocument(t *testing.T) {
 
 func TestBlockNoneInPlainText(t *testing.T) {
 	m, _, _ := newTest(t, "alpha beta.")
-	if got := m.Render(); strings.Contains(got, "[") || strings.Contains(lastRow(m), "block") {
+	if got := m.Render(); strings.Contains(got, "[") || strings.Contains(progressLine(m), "block") {
 		t.Errorf("no blocks, nothing to show:\n%s", got)
 	}
 }
@@ -408,7 +403,7 @@ func TestBlockEnterStepsSpacePlays(t *testing.T) {
 }
 
 func TestBlockHintSaysWhatKeysDo(t *testing.T) {
-	m := resize(t, newBlockTest(t, blockText), 80, 9)
+	m := resize(t, newBlockTest(t, blockText), 80, 10)
 	m = key(t, m, space)
 	row := strings.Split(m.Render(), "\n")[0]
 	for _, want := range []string{"space resumes", "enter next word", "esc closes"} {

@@ -57,7 +57,7 @@ func TestOpenTableScrolls(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newBlockTest(t, tc.text)
-			m = resize(t, m, 30, 9)
+			m = resize(t, m, 30, 10)
 			m = key(t, m, space)
 			for _, r := range tc.keys {
 				m, _ = send(t, m, press(r))
@@ -74,7 +74,7 @@ func TestOpenTableScrolls(t *testing.T) {
 }
 
 func TestOpenCodeShowsNumbersAndCutsLongLines(t *testing.T) {
-	m := resize(t, newBlockTest(t, longCode()), 30, 9)
+	m := resize(t, newBlockTest(t, longCode()), 30, 10)
 	m = key(t, m, space)
 	got := m.Render()
 	if !strings.Contains(got, "1 | func main() {") || !strings.Contains(got, "3 | }") {
@@ -105,11 +105,11 @@ func TestHLKeepJumpingSentencesWhenNothingIsOpen(t *testing.T) {
 
 func TestOpenBlockLabelSaysWhatScrolls(t *testing.T) {
 	wide := "| " + strings.Repeat(strings.Repeat("x", 20)+" | ", 11) + "z |\n|" + strings.Repeat("---|", 12) + "\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n"
-	m := resize(t, newBlockTest(t, wide), 70, 9)
+	m := resize(t, newBlockTest(t, wide), 70, 10)
 	if got := key(t, m, space).Render(); !strings.Contains(got, "hjkl") {
 		t.Errorf("a table wider than the screen should say how to scroll:\n%s", got)
 	}
-	m = resize(t, newBlockTest(t, "| a |\n|---|\n| 1 |\n"), 60, 9)
+	m = resize(t, newBlockTest(t, "| a |\n|---|\n| 1 |\n"), 60, 10)
 	if got := key(t, m, space).Render(); strings.Contains(got, "hjkl") {
 		t.Errorf("a table that fits has nothing to scroll:\n%s", got)
 	}
@@ -117,7 +117,7 @@ func TestOpenBlockLabelSaysWhatScrolls(t *testing.T) {
 
 func TestOpenBlockColors(t *testing.T) {
 	m := newBlockTest(t, "```go\nreturn 1 // x\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", Options{Color: true})
-	m = resize(t, m, 40, 9)
+	m = resize(t, m, 40, 10)
 	m = key(t, m, space)
 	got := m.Render()
 	if !strings.Contains(got, "\x1b[") || stripSGR(got) == got {
@@ -139,7 +139,7 @@ func TestOpenBlockColors(t *testing.T) {
 
 func TestOpenBlockPlainIsASCIIAndUnstyled(t *testing.T) {
 	for _, src := range []string{longCode(), wideTable} {
-		m := key(t, resize(t, newBlockTest(t, src), 30, 9), space)
+		m := key(t, resize(t, newBlockTest(t, src), 30, 10), space)
 		got := m.Render()
 		if strings.Contains(got, "\x1b") {
 			t.Errorf("plain output has escapes:\n%q", got)

@@ -289,7 +289,7 @@ func TestLongDiagramScrollsBelowItsNote(t *testing.T) {
 		src.WriteString("node" + string(rune('a'+i%26)) + string(rune('a'+i/26)) + " --> x\n")
 	}
 	m := newImageTest(t, "```mermaid\n"+src.String()+"```\n", Options{})
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
 	m, _ = pressKey(t, m, space)
 	for i := 0; i < 60; i++ {
 		m, _ = pressKey(t, m, press('j'))

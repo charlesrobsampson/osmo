@@ -20,7 +20,7 @@ func newSearch(t *testing.T, width int) (Model, *timing.Engine, *[]jump) {
 		t.Fatal(err)
 	}
 	m, e, jumps := newJumpTest(t, d)
-	return resize(t, m, width, 9), e, jumps
+	return resize(t, m, width, 10), e, jumps
 }
 
 func typed(t *testing.T, m Model, s string) Model {
@@ -35,8 +35,8 @@ func TestSearchPromptAndResults(t *testing.T) {
 	m, e, _ := newSearch(t, 80)
 	m = typed(t, m, "/cat")
 	out := m.Render()
-	if got := lines(m); len(got) != 9 {
-		t.Fatalf("%d lines, want 9", len(got))
+	if got := lines(m); len(got) != 10 {
+		t.Fatalf("%d lines, want 10", len(got))
 	}
 	for _, want := range []string{"/cat", "1/3", "> the cat sat."} {
 		if !strings.Contains(out, want) {
@@ -46,8 +46,8 @@ func TestSearchPromptAndResults(t *testing.T) {
 	if e.Pos() != 0 {
 		t.Errorf("typing moved the reader to %d", e.Pos())
 	}
-	if strings.Contains(out, "wpm") {
-		t.Errorf("status line still shows the speed while prompting:\n%s", out)
+	if _, progress, prompt := statusLines(m); !strings.Contains(progress, "wpm") || !strings.HasPrefix(prompt, "/cat") {
+		t.Errorf("prompting should leave the progress row and fill the message row: %q / %q", progress, prompt)
 	}
 }
 

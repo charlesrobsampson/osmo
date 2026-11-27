@@ -95,7 +95,7 @@ func cmdModel(t *testing.T, opts Options) (Model, *fakeSettings) {
 	t.Helper()
 	fs := newFakeSettings()
 	opts.Settings = fs
-	return titled(t, 60, 9, opts), fs
+	return titled(t, 60, 10, opts), fs
 }
 
 // command types ":" and the line, and returns the model before Enter is
@@ -440,7 +440,7 @@ func TestMessageClearsAtTheNextKey(t *testing.T) {
 }
 
 func TestWithoutSettings(t *testing.T) {
-	m := titled(t, 60, 9, Options{})
+	m := titled(t, 60, 10, Options{})
 	m, _ = command(t, m, "set wpm=400")
 	if !strings.Contains(message(m), "settings are not available here") {
 		t.Errorf("status %q", message(m))
@@ -458,7 +458,7 @@ func TestWithoutSettings(t *testing.T) {
 
 func TestPromptFitsTheWidth(t *testing.T) {
 	m, _ := cmdModel(t, Options{})
-	m = resize(t, m, 12, 9)
+	m = resize(t, m, 12, 10)
 	m = typeLine(t, m, "set title=a very long line indeed")
 	for i, l := range screenLines(m) {
 		if cellWidth(l) > 12 {
@@ -474,7 +474,7 @@ func TestPromptFitsTheWidth(t *testing.T) {
 }
 
 func TestSettingsErrorFromTheHostIsShown(t *testing.T) {
-	m := titled(t, 60, 9, Options{Settings: failingSettings{newFakeSettings()}})
+	m := titled(t, 60, 10, Options{Settings: failingSettings{newFakeSettings()}})
 	m, _ = command(t, m, "set wpm=1")
 	if !strings.Contains(message(m), "disk gone") {
 		t.Errorf("status %q", message(m))

@@ -73,7 +73,7 @@ func TestTableLongCellReachable(t *testing.T) {
 	for _, w := range []int{20, 40, 80} {
 		for _, tree := range []bool{false, true} {
 			t.Run(fmt.Sprintf("w=%d tree=%v", w, tree), func(t *testing.T) {
-				m := resize(t, newBlockTest(t, src+"\nword.\n"), w, 9)
+				m := resize(t, newBlockTest(t, src+"\nword.\n"), w, 10)
 				m.treeOpen = tree
 				m = key(t, m, space)
 				got := ""

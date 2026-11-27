@@ -173,14 +173,14 @@ func TestTreeFollowsReading500(t *testing.T) {
 		fmt.Fprintf(&sb, "# H%d\n\nword%d.\n\n", i, i)
 	}
 	m, e, _ := newTestMD(t, sb.String())
-	m = tsize(t, m, 80, 12)
+	m = tsize(t, m, 80, 13)
 	m = tkey(t, m, "G")
 	m = tkey(t, m, "t")
 	if m.tree.hi != 499 || m.tree.sel != 499 || m.tree.top != 500-9 {
 		t.Errorf("at end: hi=%d sel=%d top=%d", m.tree.hi, m.tree.sel, m.tree.top)
 	}
 	e.Seek(0)
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 12})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 13})
 	m = tkey(t, m, "o")
 	m = tkey(t, m, "t")
 	if m.tree.top != 0 {

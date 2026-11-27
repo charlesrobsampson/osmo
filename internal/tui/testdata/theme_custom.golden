@@ -8,6 +8,7 @@ pivot
 ||
 |ESC[38;5;22mOneESC[m|
 |ESC[38;5;22m300 wpm · 0% · 0:05 leftESC[m|
+||
 ticker
 |ESC[38;5;23messay.mdESC[m|
 ||
@@ -17,6 +18,7 @@ ticker
 ||
 ||
 |ESC[38;5;22mOneESC[m|
+|ESC[38;5;22m300 wpm · 0% · 0:05 leftESC[m|
 |mode: ticker|
 scroll
 |ESC[38;5;23messay.mdESC[m|
@@ -27,6 +29,7 @@ scroll
 |                   ESC[38;5;21mbESC[0mESC[38;5;21meESC[0mESC[38;5;21mtaESC[0m                 |
 |                   ESC[38;5;21mgESC[0mESC[38;5;21maESC[0mESC[38;5;21mmmaESC[0m                |
 |ESC[38;5;22mOneESC[m|
+|ESC[38;5;22m300 wpm · 0% · 0:05 leftESC[m|
 |mode: scroll|
 page
 |ESC[38;5;23messay.mdESC[m|
@@ -37,6 +40,7 @@ page
 | alpha beta gamma delta.                |
 |                                        |
 |ESC[38;5;22mOneESC[m|
+|ESC[38;5;22m300 wpm · 0% · 0:05 leftESC[m|
 |mode: page|
 code
 |▣ code go 3 lines · space resumes · ent…|
@@ -48,3 +52,4 @@ code
 ||
 ||
 |ESC[38;5;22m60 wpm · 0% · 0:00 + 1 block leftESC[m|
+||

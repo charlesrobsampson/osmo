@@ -26,15 +26,26 @@ const (
 	titleMinRows = 5
 )
 
-// statusRowsMinHeight is the shortest screen that has the section row above the
-// progress row; below it the reader keeps the rows.
-const statusRowsMinHeight = 5
+const (
+	// sectionRowMinHeight is the shortest screen that has the section row above
+	// the progress row; below it the reader keeps the rows.
+	sectionRowMinHeight = 5
 
-// statusRows is the rows the status takes at the bottom: the section and the
-// progress, or the progress alone on a screen too short to spare the section.
-// The same in every preset, so switching presets cannot move the reader.
+	// messageRowMinHeight is the shortest screen that reserves the bottom row for
+	// messages and the prompt. Below it there is no row to spare, so a message
+	// takes the place of the progress row.
+	messageRowMinHeight = 6
+)
+
+// statusRows is the rows the status takes at the bottom: the section, the
+// progress and the message, fewer on a screen too short to spare them. The same
+// in every preset, so switching presets cannot move the reader, and the same
+// with or without a message, so a message cannot either.
 func (m Model) statusRows() int {
-	if m.height >= statusRowsMinHeight {
+	switch {
+	case m.height >= messageRowMinHeight:
+		return 3
+	case m.height >= sectionRowMinHeight:
 		return 2
 	}
 	return 1

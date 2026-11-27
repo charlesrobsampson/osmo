@@ -34,7 +34,7 @@ func newLong(t testing.TB, text string, opts Options) (Model, *timing.Engine, *t
 	cfg.WPM = 60
 	e := timing.New(d, cfg, clk)
 	opts.Clock = clk
-	next, _ := New(d, e, opts).Update(tea.WindowSizeMsg{Width: 40, Height: 9})
+	next, _ := New(d, e, opts).Update(tea.WindowSizeMsg{Width: 40, Height: 10})
 	return next.(Model), e, clk
 }
 
@@ -54,7 +54,7 @@ func playSteps(t *testing.T, m Model, clk *timing.FakeClock, n int) (Model, []st
 
 func TestLongTickerShowsTheWholeTokenAndMarksThePart(t *testing.T) {
 	m, e, clk := newLong(t, longText, Options{})
-	m = resize(t, seek(t, m, longPath), 80, 9) // wide enough for the whole token either side of the pivot
+	m = resize(t, seek(t, m, longPath), 80, 10) // wide enough for the whole token either side of the pivot
 	if row := screenLines(m)[wordRow(8)]; !strings.Contains(row, "[/usr/]local/share/doc/osmo/readme.txt") {
 		t.Fatalf("first part: %q", row)
 	}
@@ -138,9 +138,9 @@ func TestLongWholeWindowResetsOnTheNextWord(t *testing.T) {
 	m = seek(t, m, longPath)
 	m, _ = send(t, m, press('>'))
 	e.Seek(0)
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 10})
 	e.Seek(1)
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 10})
 	if got := screenLines(m)[wordRow(8)]; !strings.Contains(got, "usr/local") {
 		t.Errorf("the window kept its shift on a new visit: %q", got)
 	}
@@ -260,7 +260,7 @@ func TestLongGolden(t *testing.T) {
 			for _, color := range []bool{false, true} {
 				m, e, clk := newLong(t, longText, Options{Long: mode, Color: color})
 				m = seek(t, m, longPath)
-				m = resize(t, m, width, 9)
+				m = resize(t, m, width, 10)
 				fmt.Fprintf(&b, "%s @%d color=%v\n", mode, width, color)
 				frame := func(label string) {
 					fmt.Fprintf(&b, "-- %s\n%s\n", label, strings.ReplaceAll(m.Render(), "\x1b", "ESC"))
@@ -297,7 +297,7 @@ func TestLongKeyNamesTheNewSettingOnTheStatusRow(t *testing.T) {
 	for _, tt := range tests {
 		for _, color := range []bool{false, true} {
 			m, _, _ := newLong(t, longText, Options{Long: tt.start, Color: color})
-			m = resize(t, m, 120, 9)
+			m = resize(t, m, 120, 10)
 			m, _ = send(t, m, press('L'))
 			if got := sgr.ReplaceAllString(statusRow(m), ""); got != tt.want {
 				t.Errorf("from %v, color %v: status %q, want %q", tt.start, color, got, tt.want)
@@ -308,7 +308,7 @@ func TestLongKeyNamesTheNewSettingOnTheStatusRow(t *testing.T) {
 
 func TestLongNoteClearsOnTheNextKey(t *testing.T) {
 	m, _, _ := newLong(t, longText, Options{})
-	m = resize(t, m, 120, 9)
+	m = resize(t, m, 120, 10)
 	m, _ = send(t, m, press('L'))
 	m, _ = send(t, m, press('x'))
 	if got := statusRow(m); strings.Contains(got, "long words") {
@@ -319,7 +319,7 @@ func TestLongNoteClearsOnTheNextKey(t *testing.T) {
 func TestLongNoteIsCutToTheWidth(t *testing.T) {
 	for _, width := range []int{10, 20, 40, 60} {
 		m, _, _ := newLong(t, longText, Options{})
-		m = resize(t, m, width, 9)
+		m = resize(t, m, width, 10)
 		m, _ = send(t, m, press('L'))
 		got := statusRow(m)
 		if w := cond.StringWidth(got); w > width || !strings.HasSuffix(got, "…") {

@@ -87,7 +87,7 @@ func TestMarkdownVersusTextParser(t *testing.T) {
 	// The Markdown parser drops the "#" and gives a heading for the section row.
 	sectionRow := func(m tea.Model) string {
 		lines := strings.Split(viewOf(t, m), "\n")
-		return strings.TrimSpace(lines[len(lines)-2])
+		return strings.TrimSpace(lines[len(lines)-3])
 	}
 	if got := sectionRow(md.started); got != "Title" {
 		t.Errorf("md section row is %q, want the heading", got)
