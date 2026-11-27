@@ -59,7 +59,7 @@ func TestRulesSitBetweenStackedRows(t *testing.T) {
 	}
 }
 
-func TestRulesStayWhenARevealedPaneIsHidden(t *testing.T) {
+func TestRulesAreRevealedWithTheirPanes(t *testing.T) {
 	dims := Dims{Tree: 12, Stats: 10, Keys: 2, Rows: 4, Rule: 1}
 	pop := Preset{Shown: allShown, Reveal: true}
 	flowing, err := Compute(pop.Arranged(allShown, false, dims, Natural()), 40, 20)
@@ -67,8 +67,12 @@ func TestRulesStayWhenARevealedPaneIsHidden(t *testing.T) {
 		t.Fatal(err)
 	}
 	paused, _ := Compute(pop.Arranged(allShown, true, dims, Natural()), 40, 20)
-	if !slices.Equal(rulesAt(flowing), rulesAt(paused)) || len(rulesAt(paused)) != 1 {
-		t.Errorf("rules flowing %v, paused %v; want the same single rule", rulesAt(flowing), rulesAt(paused))
+	if len(rulesAt(flowing)) != 0 || !slices.Equal(rulesAt(paused), []int{17}) {
+		t.Errorf("rules flowing %v, paused %v; want none, then one at row 17", rulesAt(flowing), rulesAt(paused))
+	}
+	reader := func(l Layout) Rect { return l[slices.IndexFunc(l, func(p Placement) bool { return p.Slot == SlotReader })].Rect }
+	if reader(flowing) != reader(paused) {
+		t.Errorf("the reader moved from %v to %v when the panes were revealed", reader(flowing), reader(paused))
 	}
 }
 

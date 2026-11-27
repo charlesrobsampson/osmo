@@ -116,7 +116,7 @@ func TestWideTreeShowsWholeHeadings(t *testing.T) {
 }
 
 func TestShortWideTreeRowFollowsTheSelection(t *testing.T) {
-	m := wideModel(t, 160, 9, false, "move tree row top")
+	m := wideModel(t, 160, 7, false, "move tree row top")
 	if h := rectOf(m, layout.SlotTree).H; h < 2 || h > 4 {
 		t.Fatalf("tree row is %d high, the test wants a short one", h)
 	}

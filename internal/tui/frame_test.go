@@ -23,7 +23,15 @@ func frameModel(t *testing.T, preset string, w, h int, color bool) Model {
 
 // asBars maps every divider glyph of every form to |, so renders of the
 // forms can be compared cell for cell.
-var asBars = strings.NewReplacer("│", "|", "╷", "|", "╵", "|", "┴", "|", "┃", "|", "╻", "|", "╹", "|", "┻", "|", "+", "|", "#", "|")
+var asBars = barReplacer()
+
+func barReplacer() *strings.Replacer {
+	pairs := []string{"│", "|", "╷", "|", "╵", "|", "┃", "|", "╻", "|", "╹", "|", "+", "|", "#", "|", "─", "-", "━", "-", "=", "-"}
+	for _, r := range upGlyphs + downGlyphs {
+		pairs = append(pairs, string(r), "|")
+	}
+	return strings.NewReplacer(pairs...)
+}
 
 func TestFrameNeverChangesTheLayout(t *testing.T) {
 	for _, p := range layout.Presets() {
@@ -69,7 +77,8 @@ func TestFrameJoinsWithoutGaps(t *testing.T) {
 					for _, pl := range m.place(m.paused()) {
 						keys = keys || pl.Slot == layout.SlotKeys && pl.Rect.W > 0 && pl.Rect.H > 0
 					}
-					for _, pl := range m.place(m.paused()) {
+					placed := m.place(m.paused())
+					for _, pl := range placed {
 						r := pl.Rect
 						col := -1
 						switch {
@@ -81,23 +90,43 @@ func TestFrameJoinsWithoutGaps(t *testing.T) {
 						if col < 0 {
 							continue
 						}
+						ruleAbove, ruleBelow := false, false
+						for _, rule := range placed {
+							if rule.Slot == layout.SlotRule && rule.Rect.H > 0 {
+								ruleAbove = ruleAbove || rule.Rect.Y+rule.Rect.H == r.Y
+								ruleBelow = ruleBelow || rule.Rect.Y == r.Y+r.H
+							}
+						}
 						for y := 0; y < r.H; y++ {
 							cell := []rune(lines[top+r.Y+y])[col]
-							last := y == r.H-1
 							ok := strings.ContainsRune("│┃", cell)
 							switch {
-							case r.H == 1:
-								ok = strings.ContainsRune("│┃┴┻", cell)
-							case y == 0:
+							case r.H == 1 && !ruleAbove && !ruleBelow:
+								ok = strings.ContainsRune("│┃", cell)
+							case y == 0 && !ruleAbove && r.H > 1:
 								ok = strings.ContainsRune("╷╻", cell)
-							case last && keys:
-								ok = strings.ContainsRune("┴┻", cell)
-							case last:
+							case y == r.H-1 && !ruleBelow && r.H > 1:
 								ok = strings.ContainsRune("╵╹", cell)
 							}
 							if !ok {
-								t.Errorf("%s divider row %d/%d is %q, want a joined line (keys below: %v)\n%s", pl.Slot, y, r.H, cell, keys, strings.Join(lines, "\n"))
+								t.Errorf("%s divider row %d/%d is %q, want a joined line\n%s", pl.Slot, y, r.H, cell, strings.Join(lines, "\n"))
 								break
+							}
+						}
+						// Against a rule the junction is in the rule's row.
+						for _, rule := range placed {
+							if rule.Slot != layout.SlotRule || rule.Rect.H == 0 {
+								continue
+							}
+							y := -1
+							switch {
+							case rule.Rect.Y+rule.Rect.H == r.Y:
+								y = rule.Rect.Y
+							case rule.Rect.Y == r.Y+r.H:
+								y = rule.Rect.Y
+							}
+							if y >= 0 && !strings.ContainsRune(upGlyphs+downGlyphs, []rune(lines[top+y])[col]) {
+								t.Errorf("%s bar meets the rule at row %d with %q", pl.Slot, y, []rune(lines[top+y])[col])
 							}
 						}
 					}
@@ -111,16 +140,16 @@ func TestFrameMarksTheFocusedPane(t *testing.T) {
 	tests := []struct {
 		name        string
 		color, tree bool
-		keys, want  string // want: the tree's divider from the top row down, then the stats divider's
+		keys, want  string // want: the tree's divider from the top row down, then where it meets the rule, then the stats divider's
 	}{
-		{"box, reader has the keys", true, false, "", "╻│┻╻│┻"},
-		{"box, tree has the keys", true, true, "", "╻┃┻╷│┴"},
-		{"box, search open", true, false, "/", "╻┃┻╷│┴"},
-		{"box, marks open", true, false, "M", "╻┃┻╷│┴"},
-		{"plain, reader has the keys", false, false, "", "||+||+"},
-		{"plain, tree has the keys", false, true, "", "#|#||+"},
-		{"plain, search open", false, false, "/", "#|#||+"},
-		{"plain, marks open", false, false, "M", "#|#||+"},
+		{"box, reader has the keys", true, false, "", "╻││┶╻││┵"},
+		{"box, tree has the keys", true, true, "", "╻┃┃┹╷││┴"},
+		{"box, search open", true, false, "/", "╻┃┃┹╷││┴"},
+		{"box, marks open", true, false, "M", "╻┃┃┹╷││┴"},
+		{"plain, reader has the keys", false, false, "", "|||+|||+"},
+		{"plain, tree has the keys", false, true, "", "#||#|||+"},
+		{"plain, search open", false, false, "/", "#||#|||+"},
+		{"plain, marks open", false, false, "M", "#||#|||+"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -136,7 +165,7 @@ func TestFrameMarksTheFocusedPane(t *testing.T) {
 			var treeBar, statsBar []rune
 			for _, pl := range m.place(m.paused()) {
 				r := pl.Rect
-				for _, y := range []int{0, 1, r.H - 1} {
+				for _, y := range []int{0, 1, r.H - 1, r.H} {
 					row := []rune(lines[top+r.Y+y])
 					switch pl.Slot {
 					case layout.SlotTree:
@@ -148,7 +177,7 @@ func TestFrameMarksTheFocusedPane(t *testing.T) {
 			}
 			got := string(treeBar) + string(statsBar)
 			if got != tt.want {
-				t.Errorf("tree then stats divider (top, second, bottom row; the keys row is under both) = %q, want %q\n%s", got, tt.want, strings.Join(lines, "\n"))
+				t.Errorf("tree then stats divider (top, second and bottom row, then the rule under both) = %q, want %q\n%s", got, tt.want, strings.Join(lines, "\n"))
 			}
 		})
 	}
@@ -198,7 +227,7 @@ func TestFrameDimsOnlyTheLightBody(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{"reader has the keys", false, []string{faint + "│", bright + "╻", bright + "┻"}, []string{faint + "╻", faint + "┻"}},
+		{"reader has the keys", false, []string{faint + "│", bright + "╻", bright + "┶"}, []string{faint + "╻", faint + "┶"}},
 		{"tree has the keys", true, []string{faint + "│", bright + "┃", bright + "╻"}, []string{faint + "┃"}},
 	}
 	for _, tt := range tests {

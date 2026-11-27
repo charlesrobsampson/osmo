@@ -100,7 +100,7 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 			continue
 		}
 		if d.Rule > 0 && len(root.Children) > 0 {
-			root.Children = append(root.Children, Node{Slot: SlotRule, Size: Size{Fixed: d.Rule}})
+			root.Children = append(root.Children, Node{Slot: SlotRule, Hidden: hide, Size: Size{Fixed: d.Rule}})
 		}
 		alone := len(present) == 1
 		row := Node{Axis: Row}
