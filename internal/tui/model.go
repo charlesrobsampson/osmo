@@ -56,6 +56,8 @@ type Model struct {
 	treeItems []listItem // its items, from the document's headings or paragraphs
 	treeCur   int        // item last synced to, so a section change is noticed
 
+	treeLabelCells int // cells of the longest item, for the column's width
+
 	presetAt int  // index in layout.Presets
 	stats    bool // the stats pane, or the slot holding the tabs, is shown
 	keysOpen bool // the keys row is shown
@@ -91,6 +93,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
+	m.treeLabelCells = widestLabel(m.treeItems)
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2
 	m.syncTree()

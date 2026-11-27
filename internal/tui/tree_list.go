@@ -31,6 +31,17 @@ type list struct {
 	rows  int // height of the window
 }
 
+// label is the text of the row: the dashes for its level, then the text.
+func (it listItem) label() string {
+	if it.Level > 0 {
+		return strings.Repeat("-", it.Level) + " " + it.Text
+	}
+	return it.Text
+}
+
+// listMarkCells is the room the selection and highlight markers take before a label.
+const listMarkCells = 2
+
 // newList is a list of items with the selection on the first.
 func newList(items []listItem) list { return list{items: items, hi: -1} }
 
@@ -125,11 +136,7 @@ func (l list) View(width, rows int, color bool) []string {
 		if i == l.hi {
 			mark[1] = '*'
 		}
-		text := it.Text
-		if it.Level > 0 {
-			text = strings.Repeat("-", it.Level) + " " + text
-		}
-		line := padCells(string(mark)+text, width)
+		line := padCells(string(mark)+it.label(), width)
 		if color {
 			switch {
 			case i == l.sel:

@@ -21,7 +21,8 @@ const (
 	// reader keeps the whole width.
 	treeMinWidth = 60
 
-	// treeMaxCols is the widest the tree column gets.
+	// treeMaxCols is the widest the tree column gets before the headings ask
+	// for more; it never takes more than a third of the screen.
 	treeMaxCols = 30
 )
 
@@ -56,6 +57,15 @@ func treeItems(d *doc.Document) []listItem {
 	return items
 }
 
+// widestLabel is the cells of the longest row of items, markers not counted.
+func widestLabel(items []listItem) int {
+	widest := 0
+	for _, it := range items {
+		widest = max(widest, cellWidth(it.label()))
+	}
+	return widest
+}
+
 // currentItem is the last item at or before pos, or -1 before the first.
 func currentItem(items []listItem, pos int) int {
 	return sort.Search(len(items), func(i int) bool { return items[i].Value > pos }) - 1
@@ -82,8 +92,11 @@ func (m Model) slotCols() int {
 	return 0
 }
 
-// treeBase is the width the preset gives the tree pane, bar included.
-func (m Model) treeBase() int { return min(m.width/3, treeMaxCols) + barWidth }
+// treeBase is the width the preset gives the tree pane, bar included: wide
+// enough for the longest heading when the screen has the room.
+func (m Model) treeBase() int {
+	return min(m.width/3, max(treeMaxCols, m.treeLabelCells+listMarkCells)) + barWidth
+}
 
 // treeShown reports whether the tree is on screen and has the keys: a tree a
 // preset shows leaves j and k to the reader until t asks for it. Search
