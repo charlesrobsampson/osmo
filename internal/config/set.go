@@ -8,13 +8,7 @@ import (
 	"strings"
 )
 
-// aliases are names a setting is also known by.
-var aliases = map[string]string{"layout": "preset"}
-
 func find(key string) (option, error) {
-	if to, ok := aliases[key]; ok {
-		key = to
-	}
 	if i := slices.IndexFunc(options, func(o option) bool { return o.key == key }); i >= 0 {
 		return options[i], nil
 	}
@@ -59,17 +53,12 @@ func distance(a, b string) int {
 	return prev[len(b)]
 }
 
-// Names lists every setting that can be set by name, the file's keys in their
-// order, then the alias.
+// Names lists every setting that can be set by name, in the order of the file.
 func Names() []string {
-	names := make([]string, 0, len(options)+len(aliases))
-	for _, o := range options {
-		names = append(names, o.key)
+	names := make([]string, len(options))
+	for i, o := range options {
+		names[i] = o.key
 	}
-	for a := range aliases {
-		names = append(names, a)
-	}
-	slices.Sort(names[len(options):])
 	return names
 }
 
@@ -81,6 +70,18 @@ func Set(cfg Config, key, value string) (Config, error) {
 	if err != nil {
 		return cfg, err
 	}
+	switch {
+	case key == "layout" && value == "":
+		cfg.Layout = ""
+		return cfg, nil
+	case key == "theme" && value == "":
+		cfg.Theme = ""
+		return cfg, nil
+	case key == "layout":
+		return cfg.UseLayout(value)
+	case key == "theme":
+		return cfg.UseTheme(value)
+	}
 	next := cfg
 	raw := json.RawMessage(value)
 	if _, text := o.ptr(&next).(*string); text {
@@ -88,6 +89,12 @@ func Set(cfg Config, key, value string) (Config, error) {
 	}
 	if msg := o.set(&next, raw); msg != "" {
 		return cfg, fmt.Errorf("%s: %s", key, msg)
+	}
+	switch {
+	case key == "preset":
+		next.Layout = ""
+	case strings.HasPrefix(key, colorsGroup+"."):
+		next.Theme = ""
 	}
 	return next, nil
 }
@@ -97,6 +104,9 @@ func Get(cfg Config, key string) (string, error) {
 	o, err := find(key)
 	if err != nil {
 		return "", err
+	}
+	if key == "layout" && cfg.Layout == "" {
+		return cfg.Preset, nil
 	}
 	switch p := o.ptr(&cfg).(type) {
 	case *string:

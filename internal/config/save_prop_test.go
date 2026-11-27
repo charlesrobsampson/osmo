@@ -19,7 +19,9 @@ func drawConfig(t *rapid.T, label string) Config {
 		hi := math.Min(o.max, 1e6)
 		switch p := o.ptr(&cfg).(type) {
 		case *string:
-			*p = rapid.SampledFrom(o.enum).Draw(t, label+o.key)
+			if o.enum != nil { // layout and theme name saved sections, and are drawn with those
+				*p = rapid.SampledFrom(o.enum).Draw(t, label+o.key)
+			}
 		case *int:
 			*p = rapid.IntRange(int(o.min), int(hi)).Draw(t, label+o.key)
 		case *float64:

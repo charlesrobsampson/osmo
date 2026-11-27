@@ -22,6 +22,8 @@ type Config struct {
 	LongLen   int
 	Mode      string
 	Preset    string
+	Layout    string // a layout saved by name, or empty
+	Theme     string // a theme saved by name, or empty
 	Title     string
 	Color     string
 	AltScreen string
@@ -122,6 +124,10 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.Mode }, 0, 0, []string{"pivot", "ticker", "scroll", "page"}},
 	{"preset", "The layout to start in: bare, quiet, guided, dash, cockpit or pop.",
 		func(c *Config) any { return &c.Preset }, 0, 0, []string{"bare", "quiet", "guided", "dash", "cockpit", "pop"}},
+	{"layout", "A layout to start in: a preset, or one saved with :w -l -n name. Beats preset. Empty means the preset.",
+		func(c *Config) any { return &c.Layout }, 0, 0, nil},
+	{"theme", "Colors saved with :w -c -n name to start with. Beats colors. Empty means the colors given here.",
+		func(c *Config) any { return &c.Theme }, 0, 0, nil},
 	{"title", "What the first row shows: name (the file name) or none.",
 		func(c *Config) any { return &c.Title }, 0, 0, []string{"name", "none"}},
 	{"color", "Colors: auto (on unless NO_COLOR is set or the terminal is dumb), always or never.",

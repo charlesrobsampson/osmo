@@ -27,9 +27,9 @@ const (
 
 func partOf(o option) Part {
 	switch {
-	case o.key == "preset":
+	case o.key == "preset", o.key == "layout":
 		return PartLayout
-	case strings.HasPrefix(o.key, colorsGroup+"."):
+	case o.key == "theme", strings.HasPrefix(o.key, colorsGroup+"."):
 		return PartColors
 	}
 	return PartSettings
@@ -233,6 +233,9 @@ func checked(o option, cfg *Config) ([]byte, error) {
 
 func planNamed(cur Config, snap Snapshot, parts Part, name string) ([]edit, error) {
 	if parts == PartLayout {
+		if slices.Contains(Presets(), name) {
+			return nil, fmt.Errorf("%q is a preset: a saved layout needs another name, or %s could never select it", name, name)
+		}
 		o, _ := find("preset")
 		preset, err := checked(o, &snap.Config)
 		if err != nil {
