@@ -12,6 +12,7 @@ osmo [flags] [path]
   -c           continue: resume the last document
   --follow     keep reading as the input grows
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
+  --no-config  ignore the config file
   --version    print the version and exit
   --help       show this help
 ```
@@ -223,6 +224,21 @@ the tree has them. The first row of the pane says which side has the keys:
 `[Tree]` when the tree does and `[Reader]` when the reader does (also bold and
 underlined when color is on).
 
+## Mouse
+
+| Mouse | Does |
+|---|---|
+| click a tree entry | jump there and pause, whoever has the keys |
+| click the reader | play or pause, only with `OSMO_CLICK_PLAY=1` |
+| wheel over the reader | one word back (up) or forward (down) |
+| wheel over the tree | move the selection one entry |
+
+Mouse reporting is on whenever the terminal is not plain (`TERM` unset or
+`dumb`); `OSMO_MOUSE=0` turns it off. While it is on, the terminal passes
+clicks and the wheel to osmo, so **hold Shift to select text** with the mouse.
+Everything the mouse does has a key, and the mouse does nothing while the help,
+search, marks or peek views are open.
+
 ## Presets and panes
 
 | Key | Does |
@@ -287,6 +303,21 @@ directory, and a web address (osmo never goes to the network) show a short
 error in the block instead; space still goes on. Diagrams (`mermaid`,
 `plantuml` and `dot` fences) are not drawn: they open as source with a note of
 the tool that would draw them.
+
+## Config file
+
+The reader reads `$XDG_CONFIG_HOME/osmo/config.json` (default
+`~/.config/osmo/config.json`) when it starts. `osmo init` writes it with every
+setting at its default, and `osmo config check` checks it. A setting comes from
+the command line if a flag gives it (today only `--long`), else from the file,
+else from the built-in default. A saved speed for a document still beats `wpm`,
+and `mode` and `preset` only choose where the reader starts: the keys change
+them from there.
+
+A file that is broken stops the reader before it starts, with the message
+`osmo config check` gives: the file, the line and the key. `--no-config` starts
+without reading the file. With no home directory and no `XDG_CONFIG_HOME` the
+reader runs on the defaults.
 
 ## Resume
 
