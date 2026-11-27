@@ -1,0 +1,129 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// ErrExists is returned by Init when the file is already there. Init never
+// overwrites: the file may hold a person's edits.
+var ErrExists = errors.New("config file already exists")
+
+const templateHead = `// osmo configuration. This file is JSON with comments: // and /* */ work.
+// Every setting is shown at its default; delete a line to get the default
+// again. Check the file with: osmo config check
+`
+
+// Template is the text osmo init writes: every option at its default, each with
+// a comment saying what it does.
+func Template() string {
+	cfg := Default()
+	var b strings.Builder
+	b.WriteString(templateHead + "{\n")
+	inBlocks := false
+	for i, o := range options {
+		indent := "  "
+		if strings.HasPrefix(o.key, blocksGroup+".") {
+			if !inBlocks {
+				b.WriteString("\n  // What the reader does when it comes to each kind of block.\n  \"" + blocksGroup + "\": {\n")
+				inBlocks = true
+			}
+			indent = "    "
+		}
+		b.WriteString("\n")
+		line := indent + "//"
+		for _, w := range strings.Fields(o.doc) {
+			if len(line)+1+len(w) > 78 {
+				b.WriteString(line + "\n")
+				line = indent + "//"
+			}
+			line += " " + w
+		}
+		b.WriteString(line + "\n")
+		value, _ := json.Marshal(o.ptr(&cfg))
+		leaf := o.key[strings.LastIndex(o.key, ".")+1:]
+		fmt.Fprintf(&b, "%s%q: %s", indent, leaf, value)
+		if i < len(options)-1 {
+			b.WriteString(",")
+		}
+		b.WriteString("\n")
+	}
+	b.WriteString("  }\n}\n")
+	return b.String()
+}
+
+// Init writes the template at path, creating the directory. It publishes the
+// file with a hard link of a finished temporary file, so a reader never sees a
+// half-written config and a file that appeared in the meantime is never
+// replaced. Where links are not supported it falls back to creating the file
+// exclusively.
+func Init(path string) error { return initFile(path, Template(), osFiles()) }
+
+// files is the part of the file system initFile fails in tests.
+type files struct {
+	link func(oldname, newname string) error
+	sync func(*os.File) error
+}
+
+func osFiles() files {
+	return files{link: os.Link, sync: (*os.File).Sync}
+}
+
+func initFile(path, text string, fsys files) error {
+	if _, err := os.Lstat(path); err == nil {
+		return fmt.Errorf("%s: %w", path, ErrExists)
+	}
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("init config %s: %w", path, err)
+	}
+	tmp, err := os.CreateTemp(dir, ".config-*")
+	if err != nil {
+		return fmt.Errorf("init config %s: %w", path, err)
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(text)
+	if err == nil {
+		err = fsys.sync(tmp)
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Chmod(tmp.Name(), 0o644)
+	}
+	if err != nil {
+		return fmt.Errorf("init config %s: %w", path, err)
+	}
+	switch err := fsys.link(tmp.Name(), path); {
+	case err == nil:
+		return nil
+	case errors.Is(err, fs.ErrExist):
+		return fmt.Errorf("%s: %w", path, ErrExists)
+	default:
+		// Not atomic, unlike the link: a crash mid-write leaves a partial file
+		// that init then refuses to replace. Only reached where links fail.
+		linkErr := err
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s: %w", path, ErrExists)
+		}
+		if err != nil {
+			return fmt.Errorf("init config %s: %w", path, errors.Join(linkErr, err))
+		}
+		_, err = f.WriteString(text)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(path)
+			return fmt.Errorf("init config %s: %w", path, err)
+		}
+		return nil
+	}
+}
