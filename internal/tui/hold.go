@@ -142,6 +142,12 @@ func (m Model) holdTick(msg holdTickMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if !m.clock.Now().Before(m.nextStep) {
+		if _, atBlock := m.blockStop(); atBlock {
+			// The detector keeps the key as held, so its repeats do not start
+			// another hold; only a new press steps off the block.
+			m.holdGen++
+			return m, nil
+		}
 		dir, _ := m.hold.Direction()
 		if !m.stepWord(dir) {
 			// at the first or last word: nothing more to read
