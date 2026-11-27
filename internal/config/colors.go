@@ -9,13 +9,13 @@ const colorsGroup = "colors"
 // the terminal's own color. Bold, underline and reverse video are not here:
 // they work on every terminal and stay as the reader draws them.
 type Colors struct {
-	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment int
+	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
 }
 
 func defaultColors() Colors {
 	return Colors{
 		Word: -1, Pivot: 1,
-		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244,
+		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244, Frame: 244,
 		Keyword: 5, String: 2, Number: 6,
 	}
 }
@@ -57,4 +57,6 @@ var colorOptions = []option{
 		func(c *Config) any { return &c.Colors.Number }, 0, 255, nil},
 	{"colors.comment", "Comments in a code block, its line numbers, and the rules of a table.",
 		func(c *Config) any { return &c.Colors.Comment }, 0, 255, nil},
+	{"colors.frame", "The lines between panes, and the mark of the pane that has the keys.",
+		func(c *Config) any { return &c.Colors.Frame }, 0, 255, nil},
 }
