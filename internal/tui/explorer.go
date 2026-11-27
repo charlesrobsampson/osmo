@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,7 +14,10 @@ import (
 
 // ExplorerOptions is what the explorer screen needs from outside.
 type ExplorerOptions struct {
-	Root  string
+	Root string // where the tree's files are on disk: what the reader and the state know them by
+	// Tree is what is listed. Giving the same one again keeps what was open,
+	// where the cursor was and the show state.
+	Tree  *explorer.Tree
 	Store *state.Store // where the reader left off in each file; nil means nowhere
 	// Opener opens a file that is not text in the system viewer; nil means
 	// there is none.
@@ -49,7 +53,7 @@ type explorerViewedMsg struct{ err error }
 func NewExplorer(opts ExplorerOptions) Explorer {
 	return Explorer{
 		opts:     opts,
-		tree:     explorer.New(opts.Root, explorer.ShowText),
+		tree:     opts.Tree,
 		progress: map[string]explorerProgressMsg{},
 	}
 }
@@ -105,6 +109,10 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 	return e, nil
 }
 
+func (e Explorer) onDisk(rel string) string {
+	return filepath.Join(e.opts.Root, filepath.FromSlash(rel))
+}
+
 func (e Explorer) done(path string) tea.Cmd {
 	if e.opts.Done == nil {
 		return tea.Quit
@@ -124,11 +132,11 @@ func (e Explorer) open() (Explorer, tea.Cmd) {
 	case row.Dir:
 		e.tree.Expand()
 	case row.Kind.Readable():
-		return e, e.done(row.Path)
+		return e, e.done(e.onDisk(row.Path))
 	case e.opts.Opener == nil:
 		e.message = "no system viewer found to open " + row.Name
 	default:
-		return e, tea.ExecProcess(e.opts.Opener(row.Path), func(err error) tea.Msg { return explorerViewedMsg{err} })
+		return e, tea.ExecProcess(e.opts.Opener(e.onDisk(row.Path)), func(err error) tea.Msg { return explorerViewedMsg{err} })
 	}
 	return e, nil
 }
@@ -165,7 +173,7 @@ func (e Explorer) measureVisible() tea.Cmd {
 		}
 		e.progress[r.Path] = explorerProgressMsg{path: r.Path}
 		cmds = append(cmds, func() tea.Msg {
-			p, err := explorer.Measure(e.opts.Store, r.Path)
+			p, err := explorer.Measure(e.opts.Store, e.tree.FS(), r.Path, e.onDisk(r.Path))
 			return explorerProgressMsg{r.Path, p, err, true}
 		})
 	}
@@ -240,7 +248,7 @@ func (e Explorer) info(r explorer.Row) string {
 	case !r.Kind.Readable():
 		return "not text"
 	case r.Kind == explorer.Empty:
-		return "0 words"
+		return words(0)
 	}
 	p, ok := e.progress[r.Path]
 	switch {
@@ -249,9 +257,16 @@ func (e Explorer) info(r explorer.Row) string {
 	case p.err != nil:
 		return "unreadable"
 	case p.Finished():
-		return fmt.Sprintf("%d words  done", p.Words)
+		return words(p.Words) + "  done"
 	case p.Pos > 0:
-		return fmt.Sprintf("%d words  %d%%", p.Words, p.Percent())
+		return fmt.Sprintf("%s  %d%%", words(p.Words), p.Percent())
 	}
-	return fmt.Sprintf("%d words", p.Words)
+	return words(p.Words)
+}
+
+func words(n int) string {
+	if n == 1 {
+		return "1 word"
+	}
+	return fmt.Sprintf("%d words", n)
 }

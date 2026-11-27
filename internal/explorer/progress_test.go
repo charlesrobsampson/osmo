@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,7 +40,7 @@ func TestMeasure(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			got, err := Measure(store, path)
+			got, err := Measure(store, os.DirFS(root), tt.file, path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -56,7 +57,7 @@ func TestMeasure(t *testing.T) {
 func TestMeasureWithoutAStore(t *testing.T) {
 	root := fixture(t, map[string]string{"a.txt": "one two"})
 	for _, store := range []*state.Store{nil, {}} {
-		got, err := Measure(store, filepath.Join(root, "a.txt"))
+		got, err := Measure(store, os.DirFS(root), "a.txt", filepath.Join(root, "a.txt"))
 		if err != nil || got != (Progress{Words: 2}) {
 			t.Errorf("got %+v, %v", got, err)
 		}
@@ -64,7 +65,7 @@ func TestMeasureWithoutAStore(t *testing.T) {
 }
 
 func TestMeasureMissingFile(t *testing.T) {
-	if _, err := Measure(nil, filepath.Join(t.TempDir(), "gone.txt")); err == nil {
+	if _, err := Measure(nil, os.DirFS(t.TempDir()), "gone.txt", "gone.txt"); err == nil {
 		t.Error("no error for a missing file")
 	}
 }

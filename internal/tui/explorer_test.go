@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 
@@ -39,6 +40,7 @@ func (r *explorerRig) explorer(t *testing.T) Explorer {
 	t.Helper()
 	e := NewExplorer(ExplorerOptions{
 		Root:  r.root,
+		Tree:  explorer.New(os.DirFS(r.root), explorer.ShowText),
 		Store: r.store,
 		Opener: func(path string) *exec.Cmd {
 			r.opened = append(r.opened, filepath.Base(path))
@@ -82,6 +84,16 @@ func (e Explorer) settle(t *testing.T, cmd tea.Cmd) Explorer {
 func (e Explorer) key(t *testing.T, keys ...string) Explorer {
 	t.Helper()
 	for _, k := range keys {
+		if name, ok := strings.CutPrefix(k, "->"); ok {
+			// move the cursor to a row by name, as a user would by looking
+			for r, _ := e.tree.Selected(); r.Name != name; r, _ = e.tree.Selected() {
+				if cur := e.tree.Cursor(); cur == len(e.tree.Rows())-1 {
+					t.Fatalf("no row %q in:\n%s", name, e.screen())
+				}
+				e = e.key(t, "j")
+			}
+			continue
+		}
 		var msg tea.KeyPressMsg
 		switch k {
 		case "enter":
@@ -109,6 +121,7 @@ var explorerFiles = map[string]string{
 	"story.md":   "# Story\n\n" + strings.Repeat("word ", 99),
 	"notes.txt":  strings.Repeat("word ", 50),
 	"data.json":  `{"a": 1}`,
+	"one.txt":    "single",
 	"photo.bin":  "ab\x00cd",
 	"empty.txt":  "",
 	"blank.txt":  "  \n\n",
@@ -142,6 +155,7 @@ func TestExplorerListsFilesWithWordsAndProgress(t *testing.T) {
 		{"data.json", "2 words"},
 		{"empty.txt", "0 words"},
 		{"blank.txt", "0 words"},
+		{"one.txt", "1 word"},
 		{"docs/", ""},
 	} {
 		if l := line(c.name); !strings.Contains(l, c.want) {
@@ -192,10 +206,10 @@ func TestExplorerOpening(t *testing.T) {
 		wantViewer []string
 		wantScreen string
 	}{
-		{"markdown opens in the reader", []string{"j", "j", "j", "j", "j", "enter"}, []string{"story.md"}, nil, ""},
-		{"text opens in the reader", []string{"j", "j", "enter"}, []string{"data.json"}, nil, ""},
+		{"markdown opens in the reader", []string{"->story.md", "enter"}, []string{"story.md"}, nil, ""},
+		{"text opens in the reader", []string{"->data.json", "enter"}, []string{"data.json"}, nil, ""},
 		{"a directory opens in place", []string{"enter"}, nil, nil, "in.md"},
-		{"a binary file goes to the system viewer", []string{"a", "j", "j", "j", "j", "j", "enter"}, nil, []string{"photo.bin"}, ""},
+		{"a binary file goes to the system viewer", []string{"a", "->photo.bin", "enter"}, nil, []string{"photo.bin"}, ""},
 		{"q quits", []string{"q"}, []string{""}, nil, ""},
 		{"ctrl+c quits", []string{"ctrl+c"}, []string{""}, nil, ""},
 	}
@@ -218,8 +232,8 @@ func TestExplorerOpening(t *testing.T) {
 
 func TestExplorerWithoutASystemViewer(t *testing.T) {
 	r, _ := newExplorerRig(t, explorerFiles)
-	e := NewExplorer(ExplorerOptions{Root: r.root, Store: r.store})
-	e = e.settle(t, e.Init()).size(t, 50, 10).key(t, "a", "j", "j", "j", "j", "j", "enter")
+	e := NewExplorer(ExplorerOptions{Root: r.root, Tree: explorer.New(os.DirFS(r.root), explorer.ShowText), Store: r.store})
+	e = e.settle(t, e.Init()).size(t, 50, 10).key(t, "a", "->photo.bin", "enter")
 	if s := e.screen(); !strings.Contains(s, "no system viewer") {
 		t.Errorf("no message about the missing viewer:\n%s", s)
 	}
@@ -285,7 +299,7 @@ func TestExplorerPlainAndColor(t *testing.T) {
 	if strings.Contains(plain.screen(), "\x1b") {
 		t.Error("the plain explorer has escape codes")
 	}
-	colored := NewExplorer(ExplorerOptions{Root: r.root, Store: r.store, Color: true})
+	colored := NewExplorer(ExplorerOptions{Root: r.root, Tree: explorer.New(os.DirFS(r.root), explorer.ShowText), Store: r.store, Color: true})
 	colored = colored.settle(t, colored.Init()).size(t, 50, 10)
 	if !strings.Contains(colored.screen(), "\x1b") {
 		t.Error("the colored explorer has no escape codes")
@@ -294,8 +308,8 @@ func TestExplorerPlainAndColor(t *testing.T) {
 
 func TestExplorerColoredCursorRowKeepsItsCounts(t *testing.T) {
 	r, _ := newExplorerRig(t, explorerFiles)
-	e := NewExplorer(ExplorerOptions{Root: r.root, Store: r.store, Color: true})
-	e = e.settle(t, e.Init()).size(t, 60, 8).key(t, "j", "j", "j", "j") // docs, blank, data, empty, notes
+	e := NewExplorer(ExplorerOptions{Root: r.root, Tree: explorer.New(os.DirFS(r.root), explorer.ShowText), Store: r.store, Color: true})
+	e = e.settle(t, e.Init()).size(t, 60, 8).key(t, "->notes.txt")
 	var row string
 	for _, l := range strings.Split(e.screen(), "\n") {
 		if strings.Contains(l, "notes.txt") {

@@ -2,10 +2,12 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
@@ -17,6 +19,9 @@ func openExplorer(cfg config.Config, env environment) error {
 		return fmt.Errorf("cannot find the current directory: %w", err)
 	}
 	color, altScreen := screenCaps(cfg, env.getenv)
+	// One tree for every visit, so coming back from the reader finds the
+	// folders still open and the cursor on the file that was read.
+	tree := explorer.New(os.DirFS(root), explorer.ShowText)
 	for {
 		input, closeInput, err := env.keys()
 		if err != nil {
@@ -25,6 +30,7 @@ func openExplorer(cfg config.Config, env environment) error {
 		var picked string
 		err = env.start(tui.NewExplorer(tui.ExplorerOptions{
 			Root:      root,
+			Tree:      tree,
 			Store:     env.store,
 			Opener:    env.opener,
 			Color:     color,

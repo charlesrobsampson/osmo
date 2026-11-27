@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // fixture writes files (name -> content) under a fresh directory; a name
@@ -67,7 +68,7 @@ func TestListingForEachShow(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.show.String(), func(t *testing.T) {
-			tree := New(root, tt.show)
+			tree := New(os.DirFS(root), tt.show)
 			if got := names(tree.Rows()); got != tt.want {
 				t.Errorf("rows %q, want %q", got, tt.want)
 			}
@@ -76,7 +77,7 @@ func TestListingForEachShow(t *testing.T) {
 }
 
 func TestExpandAndCollapse(t *testing.T) {
-	tree := New(fixture(t, mixed), ShowAll)
+	tree := New(os.DirFS(fixture(t, mixed)), ShowAll)
 	steps := []struct {
 		do   func()
 		want string
@@ -100,7 +101,7 @@ func TestExpandAndCollapse(t *testing.T) {
 }
 
 func TestCursorStaysInRange(t *testing.T) {
-	tree := New(fixture(t, mixed), ShowText)
+	tree := New(os.DirFS(fixture(t, mixed)), ShowText)
 	tree.Move(-5)
 	if tree.Cursor() != 0 {
 		t.Errorf("cursor %d after moving up past the top", tree.Cursor())
@@ -112,7 +113,7 @@ func TestCursorStaysInRange(t *testing.T) {
 }
 
 func TestCycleShowKeepsTheSelectedFile(t *testing.T) {
-	tree := New(fixture(t, mixed), ShowText)
+	tree := New(os.DirFS(fixture(t, mixed)), ShowText)
 	for r, _ := tree.Selected(); r.Name != "b.md"; r, _ = tree.Selected() {
 		tree.Move(1)
 	}
@@ -127,7 +128,7 @@ func TestCycleShowKeepsTheSelectedFile(t *testing.T) {
 }
 
 func TestCycleMovesOffAFileThatGoesAway(t *testing.T) {
-	tree := New(fixture(t, mixed), ShowAll)
+	tree := New(os.DirFS(fixture(t, mixed)), ShowAll)
 	for r, _ := tree.Selected(); r.Name != "blob.bin"; r, _ = tree.Selected() {
 		tree.Move(1)
 	}
@@ -149,7 +150,7 @@ func TestUnreadableDirectoryShowsAnError(t *testing.T) {
 	if _, err := os.ReadDir(filepath.Join(root, "locked")); err == nil {
 		t.Skip("directory permissions are not enforced here (running as root)")
 	}
-	tree := New(root, ShowText)
+	tree := New(os.DirFS(root), ShowText)
 	tree.Expand()
 	rows := tree.Rows()
 	if rows[0].Err == "" {
@@ -162,7 +163,7 @@ func TestUnreadableDirectoryShowsAnError(t *testing.T) {
 
 func TestEmptyAndMissingRoot(t *testing.T) {
 	for _, root := range []string{t.TempDir(), filepath.Join(t.TempDir(), "gone")} {
-		tree := New(root, ShowText)
+		tree := New(os.DirFS(root), ShowText)
 		if len(tree.Rows()) != 0 {
 			t.Errorf("rows for %s: %v", root, tree.Rows())
 		}
@@ -182,7 +183,24 @@ func TestSymlinks(t *testing.T) {
 	}
 	os.Symlink("sub", filepath.Join(root, "linkdir"))
 	os.Symlink("nowhere", filepath.Join(root, "dangling.md"))
-	if got, want := names(New(root, ShowText).Rows()), "sub/ link.md real.md"; got != want {
+	if got, want := names(New(os.DirFS(root), ShowText).Rows()), "sub/ link.md real.md"; got != want {
 		t.Errorf("rows %q, want %q", got, want)
+	}
+}
+
+func TestTreeListsAnyFileSystem(t *testing.T) {
+	fsys := fstest.MapFS{
+		"a.md":       {Data: []byte("# A")},
+		"b.bin":      {Data: []byte("x\x00y")},
+		"sub/c.txt":  {Data: []byte("words")},
+		"sub/.d.txt": {Data: []byte("hidden")},
+	}
+	tree := New(fsys, ShowAll)
+	tree.Expand() // sub/
+	if got, want := names(tree.Rows()), "sub/ -c.txt a.md b.bin"; got != want {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+	if r, _ := tree.Selected(); r.Path != "sub" {
+		t.Errorf("path %q, want sub", r.Path)
 	}
 }

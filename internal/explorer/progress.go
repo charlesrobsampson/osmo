@@ -3,8 +3,8 @@ package explorer
 import (
 	"bytes"
 	"fmt"
-	"os"
-	"path/filepath"
+	"io/fs"
+	"path"
 	"strings"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
@@ -28,21 +28,22 @@ func (p Progress) Percent() int {
 // Finished says the reader stopped at the end.
 func (p Progress) Finished() bool { return p.Words > 0 && p.Pos >= p.Words }
 
-// Measure counts the words of the file at path, as the reader would parse it,
-// and reads where store says the reader left off.
-func Measure(store *state.Store, path string) (Progress, error) {
-	raw, err := os.ReadFile(path)
+// Measure counts the words of the file called name in fsys, as the reader
+// would parse it, and reads where store says the reader left off in the
+// document at key, the file's path on disk.
+func Measure(store *state.Store, fsys fs.FS, name, key string) (Progress, error) {
+	raw, err := fs.ReadFile(fsys, name)
 	if err != nil {
-		return Progress{}, fmt.Errorf("count words in %s: %w", path, err)
+		return Progress{}, fmt.Errorf("count words in %s: %w", name, err)
 	}
 	parse := doc.ParseText
-	if ext := strings.ToLower(filepath.Ext(path)); ext == ".md" || ext == ".markdown" {
+	if ext := strings.ToLower(path.Ext(name)); ext == ".md" || ext == ".markdown" {
 		parse = doc.ParseMarkdown
 	}
 	d, err := parse(bytes.NewReader(raw))
 	if err != nil {
-		return Progress{}, fmt.Errorf("count words in %s: %w", path, err)
+		return Progress{}, fmt.Errorf("count words in %s: %w", name, err)
 	}
 	words := d.WordCount()
-	return Progress{Pos: store.Load(path, words).Pos, Words: words}, nil
+	return Progress{Pos: store.Load(key, words).Pos, Words: words}, nil
 }

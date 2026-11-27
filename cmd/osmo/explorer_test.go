@@ -177,3 +177,35 @@ func TestPipedTextBeatsTheExplorer(t *testing.T) {
 		t.Errorf("started %T, want the reader on the piped text", f.started)
 	}
 }
+
+func TestExplorerKeepsItsPlaceAfterReading(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sub/story.md", "sub/other.md"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("some words here"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := newFakeEnv(nil, true)
+	f.env.getwd = func() (string, error) { return dir, nil }
+	f.env.store = &state.Store{Dir: filepath.Join(t.TempDir(), "osmo")}
+	var back string
+	calls := 0
+	f.env.start = func(m tea.Model, _ io.Reader) error {
+		calls++
+		switch calls {
+		case 1:
+			screen(t, m, enter, tea.KeyPressMsg{Code: 'j', Text: "j"}, tea.KeyPressMsg{Code: 'j', Text: "j"}, enter) // open sub/, pick story.md
+		case 3:
+			_, back = screen(t, m)
+		}
+		return nil
+	}
+	var out, errb bytes.Buffer
+	runWith(nil, &out, &errb, f.env)
+	if calls != 3 || !strings.Contains(back, ">   story.md") || !strings.Contains(back, "other.md") {
+		t.Errorf("after %d runs the explorer came back as:\n%s", calls, back)
+	}
+}

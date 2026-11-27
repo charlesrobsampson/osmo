@@ -2,15 +2,15 @@ package explorer
 
 import (
 	"io"
-	"os"
-	"path/filepath"
+	"io/fs"
+	"path"
 	"slices"
 	"strings"
 )
 
 // Entry is a file or directory in the tree.
 type Entry struct {
-	Path string // under the tree's root, so as usable as the root is
+	Path string // slash-separated, under the tree's root
 	Name string
 	Dir  bool
 	Kind Kind // of a file
@@ -29,7 +29,7 @@ type Row struct {
 // are opened. Dot files are left out, and so are symlinked directories, which
 // could loop.
 type Tree struct {
-	root   string
+	fsys   fs.FS
 	show   Show
 	open   map[string]bool
 	read   map[string]listing
@@ -42,9 +42,10 @@ type listing struct {
 	err     string
 }
 
-// New lists root with the files show lets through.
-func New(root string, show Show) *Tree {
-	t := &Tree{root: root, show: show, open: map[string]bool{}, read: map[string]listing{}}
+// New lists the files in fsys, rooted at the directory to start from, with
+// the ones show lets through.
+func New(fsys fs.FS, show Show) *Tree {
+	t := &Tree{fsys: fsys, show: show, open: map[string]bool{}, read: map[string]listing{}}
 	t.rebuild()
 	return t
 }
@@ -52,6 +53,9 @@ func New(root string, show Show) *Tree {
 func (t *Tree) Rows() []Row { return t.rows }
 func (t *Tree) Cursor() int { return t.cursor }
 func (t *Tree) Show() Show  { return t.show }
+
+// FS is the file system the tree lists, for reading the files in it.
+func (t *Tree) FS() fs.FS { return t.fsys }
 
 // Selected is the row under the cursor; ok is false when there are none.
 func (t *Tree) Selected() (Row, bool) {
@@ -108,7 +112,7 @@ func (t *Tree) rebuild() {
 		path = r.Path
 	}
 	t.rows = t.rows[:0]
-	t.list(t.root, 0)
+	t.list(".", 0)
 	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == path }); i >= 0 {
 		t.cursor = i
 	}
@@ -134,7 +138,7 @@ func (t *Tree) list(dir string, depth int) {
 func (t *Tree) readOf(dir string) listing {
 	l, ok := t.read[dir]
 	if !ok {
-		l = readDir(dir)
+		l = readDir(t.fsys, dir)
 		t.read[dir] = l
 	}
 	return l
@@ -142,8 +146,8 @@ func (t *Tree) readOf(dir string) listing {
 
 // readDir reads one directory and tells each file apart by its first bytes.
 // A file that cannot be read is left out: one bad entry must not hide the rest.
-func readDir(dir string) listing {
-	des, err := os.ReadDir(dir)
+func readDir(fsys fs.FS, dir string) listing {
+	des, err := fs.ReadDir(fsys, dir)
 	if err != nil {
 		return listing{err: "cannot read directory"}
 	}
@@ -153,18 +157,18 @@ func readDir(dir string) listing {
 		if strings.HasPrefix(name, ".") {
 			continue
 		}
-		path := filepath.Join(dir, name)
+		p := path.Join(dir, name)
 		// Stat follows a symlink; a FIFO or device is never opened, as that can block.
-		info, err := os.Stat(path)
-		if err != nil || (info.IsDir() && de.Type()&os.ModeSymlink != 0) {
+		info, err := fs.Stat(fsys, p)
+		if err != nil || (info.IsDir() && de.Type()&fs.ModeSymlink != 0) {
 			continue
 		}
-		e := Entry{Path: path, Name: name, Dir: info.IsDir(), Size: info.Size()}
+		e := Entry{Path: p, Name: name, Dir: info.IsDir(), Size: info.Size()}
 		if !e.Dir {
 			if !info.Mode().IsRegular() {
 				continue
 			}
-			head, err := sniff(path)
+			head, err := sniff(fsys, p)
 			if err != nil {
 				continue
 			}
@@ -184,8 +188,8 @@ func readDir(dir string) listing {
 	return listing{entries: entries}
 }
 
-func sniff(path string) ([]byte, error) {
-	f, err := os.Open(path)
+func sniff(fsys fs.FS, name string) ([]byte, error) {
+	f, err := fsys.Open(name)
 	if err != nil {
 		return nil, err
 	}
