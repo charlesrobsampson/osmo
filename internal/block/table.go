@@ -12,7 +12,7 @@ const (
 	AlignCenter
 )
 
-// maxColumn is the widest a column grows; a longer cell is cut.
+// maxColumn is the widest a column grows; a longer cell wraps onto more lines.
 const maxColumn = 24
 
 // Table is a Markdown table.
@@ -86,16 +86,52 @@ func splitRow(line string) []string {
 	return cells
 }
 
+// wrap breaks s into lines of at most w cells, at spaces where it can and in
+// the middle of a word where it cannot, never inside a wide character.
+func wrap(s string, w int) []string {
+	var lines []string
+	cur, curW := "", 0
+	flush := func() {
+		lines = append(lines, cur)
+		cur, curW = "", 0
+	}
+	for _, word := range strings.Fields(s) {
+		ww := cond.StringWidth(word)
+		if curW > 0 && curW+1+ww > w {
+			flush()
+		}
+		if curW > 0 {
+			cur, curW = cur+" ", curW+1
+		}
+		if ww <= w {
+			cur, curW = cur+word, curW+ww
+			continue
+		}
+		for _, c := range cells(Line{{word, Plain}}) {
+			if curW > 0 && curW+c.w > w {
+				flush()
+			}
+			cur, curW = cur+c.text, curW+c.w
+		}
+	}
+	if cur != "" || len(lines) == 0 {
+		flush()
+	}
+	return lines
+}
+
 // Lines draws the table in the window: the header and its rule stay on top
-// while the rows below scroll, and Col is the first column shown.
+// while the rows below scroll a line at a time, and Col is the first column
+// shown. A cell wider than its column wraps, so the row takes more lines.
 func (t Table) Lines(v View) ([]Line, Max) {
 	widths := make([]int, len(t.Header))
 	for i := range widths {
 		widths[i] = 1
 	}
+	capWidth := min(maxColumn, max(v.Width, 1))
 	for _, row := range append([][]string{t.Header}, t.Rows...) {
 		for i, c := range row {
-			widths[i] = min(max(widths[i], cond.StringWidth(c)), maxColumn)
+			widths[i] = min(max(widths[i], cond.StringWidth(c)), capWidth)
 		}
 	}
 	sep := " " + v.vbar() + " "
@@ -110,16 +146,28 @@ func (t Table) Lines(v View) ([]Line, Max) {
 	if used > v.Width {
 		maxCol = len(widths) - 1
 	}
-	body := max(v.Height-2, 1)
-	limit := Max{Row: max(len(t.Rows)-body, 0), Col: maxCol}
-	col, row := min(max(v.Col, 0), limit.Col), min(max(v.Row, 0), limit.Row)
+	col := min(max(v.Col, 0), maxCol)
 
-	draw := func(cells []string, class Class) Line {
-		parts := make([]string, 0, len(widths)-col)
-		for i := col; i < len(widths); i++ {
-			parts = append(parts, fit(cells[i], widths[i], t.Align[i], v.marker()))
+	draw := func(cells []string, class Class) []Line {
+		wrapped := make([][]string, len(cells))
+		height := 1
+		for i, c := range cells {
+			wrapped[i] = wrap(c, widths[i])
+			height = max(height, len(wrapped[i]))
 		}
-		return clip(Line{{strings.Join(parts, sep), class}}, 0, v.Width, v.marker())
+		out := make([]Line, height)
+		for j := range out {
+			parts := make([]string, 0, len(widths)-col)
+			for i := col; i < len(widths); i++ {
+				part := ""
+				if j < len(wrapped[i]) {
+					part = wrapped[i][j]
+				}
+				parts = append(parts, fit(part, widths[i], t.Align[i], v.marker()))
+			}
+			out[j] = clip(Line{{strings.Join(parts, sep), class}}, 0, v.Width, v.marker())
+		}
+		return out
 	}
 	rule := make([]string, 0, len(widths)-col)
 	dash, cross := "-", "+"
@@ -131,9 +179,13 @@ func (t Table) Lines(v View) ([]Line, Max) {
 	}
 	joint := dash + cross + dash
 
-	out := []Line{draw(t.Header, Header), clip(Line{{strings.Join(rule, joint), Dim}}, 0, v.Width, v.marker())}
-	for _, r := range t.Rows[min(row, len(t.Rows)):] {
-		out = append(out, draw(r, Plain))
+	out := append(draw(t.Header, Header), clip(Line{{strings.Join(rule, joint), Dim}}, 0, v.Width, v.marker()))
+	var rows []Line
+	for _, r := range t.Rows {
+		rows = append(rows, draw(r, Plain)...)
 	}
+	body := max(v.Height-len(out), 1)
+	limit := Max{Row: max(len(rows)-body, 0), Col: maxCol}
+	out = append(out, rows[min(max(v.Row, 0), limit.Row):]...)
 	return out[:min(len(out), max(v.Height, 0))], limit
 }

@@ -37,10 +37,18 @@ func TestTableLines(t *testing.T) {
 			"a | b\n--+--"},
 		{"wide characters pad by cells", "| 名前 | b |\n|---|---|\n| a | 日本語 |", View{Width: 20, Height: 5},
 			"名前 | b     \n-----+-------\na    | 日本語"},
-		{"cell cut with the marker", "| a |\n|---|\n| " + strings.Repeat("x", 30) + " |", View{Width: 40, Height: 5},
-			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("-", 24) + "\n" + strings.Repeat("x", 23) + "~"},
-		{"wide character is not split by a cut", "| a |\n|---|\n| " + strings.Repeat("日", 20) + " |", View{Width: 40, Height: 5, Unicode: true},
-			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("─", 24) + "\n" + strings.Repeat("日", 11) + "…" + " "},
+		{"long cell wraps", "| a |\n|---|\n| " + strings.Repeat("x", 30) + " |", View{Width: 40, Height: 6},
+			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("-", 24) + "\n" + strings.Repeat("x", 24) + "\n" + "xxxxxx" + strings.Repeat(" ", 18)},
+		{"wrap at spaces, other cells stay on the first line", "| a | b |\n|---|---|\n| one two three four five six seven | z |", View{Width: 40, Height: 8},
+			"a                        | b\n-------------------------+--\none two three four five  | z\nsix seven                |  "},
+		{"wide characters wrap without being split", "| a |\n|---|\n| " + strings.Repeat("日", 20) + " |", View{Width: 40, Height: 6, Unicode: true},
+			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("─", 24) + "\n" + strings.Repeat("日", 12) + "\n" + strings.Repeat("日", 8) + strings.Repeat(" ", 8)},
+		{"wide character in a column of odd width", "| 日日日 |\n|---|\n| 1 |", View{Width: 5, Height: 6},
+			"日日 \n日   \n-----\n1    "},
+		{"a long header wraps and stays", "| " + strings.Repeat("h", 30) + " |\n|---|\n| 1 |\n| 2 |\n| 3 |", View{Width: 40, Height: 5, Row: 1},
+			strings.Repeat("h", 24) + "\nhhhhhh" + strings.Repeat(" ", 18) + "\n" + strings.Repeat("-", 24) + "\n2" + strings.Repeat(" ", 23) + "\n3" + strings.Repeat(" ", 23)},
+		{"rows scroll a line at a time through a wrapped cell", "| a |\n|---|\n| " + strings.Repeat("x", 30) + " |\n| 2 |", View{Width: 40, Height: 4, Row: 1},
+			"a" + strings.Repeat(" ", 23) + "\n" + strings.Repeat("-", 24) + "\nxxxxxx" + strings.Repeat(" ", 18) + "\n2" + strings.Repeat(" ", 23)},
 		{"line cut at the window", "| aaaa | bbbb | cccc |\n|---|---|---|\n| 1 | 2 | 3 |", View{Width: 12, Height: 5},
 			"aaaa | bbbb~\n-----+-----~\n1    | 2   ~"},
 		{"scrolled a column", "| aaaa | bbbb | cccc |\n|---|---|---|\n| 1 | 2 | 3 |", View{Width: 12, Height: 5, Col: 1},
@@ -52,8 +60,8 @@ func TestTableLines(t *testing.T) {
 		{"too short for the rows", "| h |\n|---|\n| 1 |\n| 2 |", View{Width: 10, Height: 3},
 			"h\n-\n1"},
 		{"one row high", "| h |\n|---|\n| 1 |", View{Width: 10, Height: 1}, "h"},
-		{"too narrow for a column", "| abcdef |\n|---|\n| 1 |", View{Width: 3, Height: 3},
-			"ab~\n--~\n1 ~"},
+		{"too narrow for a column it wraps to the width", "| abcdef |\n|---|\n| 1 |", View{Width: 3, Height: 5},
+			"abc\ndef\n---\n1  "},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -80,6 +88,10 @@ func TestTableMax(t *testing.T) {
 		{"tall", View{Width: 40, Height: 10}, Max{12, 0}},
 		{"wide", View{Width: 10, Height: 30}, Max{0, 2}},
 		{"two columns fit", View{Width: 14, Height: 30}, Max{0, 1}},
+	}
+	long := "| a |\n|---|\n| " + strings.Repeat("word ", 20) + " |\n| 2 |"
+	if _, got := ParseTable(long).Lines(View{Width: 40, Height: 4}); got.Row != 3 {
+		t.Errorf("a wrapped row counts all its lines: max row %d, want 3", got.Row)
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

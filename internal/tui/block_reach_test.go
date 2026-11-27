@@ -67,3 +67,24 @@ func TestTableEveryCellReachable(t *testing.T) {
 		}
 	}
 }
+func TestTableLongCellReachable(t *testing.T) {
+	tail := "TAILEND"
+	src := "| name | note |\n|---|---|\n| a | " + strings.Repeat("word ", 12) + tail + " |\n| b | short |\n"
+	for _, w := range []int{20, 40, 80} {
+		for _, tree := range []bool{false, true} {
+			t.Run(fmt.Sprintf("w=%d tree=%v", w, tree), func(t *testing.T) {
+				m := resize(t, newBlockTest(t, src+"\nword.\n"), w, 9)
+				m.treeOpen = tree
+				m = key(t, m, space)
+				got := ""
+				for i := 0; i < 8; i++ {
+					got += m.Render()
+					m, _ = send(t, m, press('l'))
+				}
+				if !strings.Contains(got, tail) {
+					t.Errorf("end of the long cell never shown:\n%s", m.Render())
+				}
+			})
+		}
+	}
+}
