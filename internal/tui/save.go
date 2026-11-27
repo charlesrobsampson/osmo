@@ -248,7 +248,7 @@ func (m Model) saver() (Saver, error) {
 
 // write is :w. A failure is only a message: the reader goes on.
 func (m *Model) write(args []string) string {
-	parts, name, err := parseWriteArgs(args)
+	parts, name, err := parseWriteArgs("w", args)
 	if err != nil {
 		return err.Error()
 	}
@@ -304,8 +304,9 @@ func (m *Model) discard() string {
 	return "dropped the changes since the last save"
 }
 
-// parseWriteArgs reads the words after :w: part flags, --all, and -n name.
-func parseWriteArgs(args []string) (parts SaveParts, name string, err error) {
+// parseWriteArgs reads the words after :w, or after :wq and :x, which are named
+// in the messages and do not take -n: part flags, --all, and -n name.
+func parseWriteArgs(cmd string, args []string) (parts SaveParts, name string, err error) {
 	all := false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -320,13 +321,16 @@ func parseWriteArgs(args []string) (parts SaveParts, name string, err error) {
 		case "--all":
 			all = true
 		case "-n":
+			if cmd != "w" {
+				return parts, "", fmt.Errorf("-n saves a named layout or theme and does not quit: use :w -l -n name, then :q")
+			}
 			if i+1 >= len(args) {
 				return parts, "", errors.New("-n wants a name: :w -l -n work")
 			}
 			i++
 			name = args[i]
 		default:
-			return parts, "", fmt.Errorf("unknown flag %q; :w takes -l (layout) -c (colors) -k (keys) -s (settings) --all and -n name", args[i])
+			return parts, "", fmt.Errorf("unknown flag %q; :%s takes -l (layout) -c (colors) -k (keys) -s (settings) --all%s", args[i], cmd, map[bool]string{true: " and -n name"}[cmd == "w"])
 		}
 	}
 	switch {

@@ -38,6 +38,9 @@ func (m Model) quitKeyName() string {
 			names = append(names, name)
 		}
 	}
+	if len(names) == 0 {
+		return "the quit key"
+	}
 	slices.SortFunc(names, func(a, b string) int {
 		if len(a) != len(b) {
 			return len(a) - len(b)
@@ -82,26 +85,14 @@ func (m *Model) forceQuit(_ []string) (tea.Cmd, string) {
 	return tea.Quit, ""
 }
 
-// writeQuit is :wq and :wqa.
-func (m *Model) writeQuit(args []string) (tea.Cmd, string) {
-	return m.saveAndQuit(args, false)
-}
-
-// writeQuitIfChanged is :x: like :wq, but it only writes when a part asked
-// for has unsaved changes.
-func (m *Model) writeQuitIfChanged(args []string) (tea.Cmd, string) {
-	return m.saveAndQuit(args, true)
-}
-
-func (m *Model) saveAndQuit(args []string, onlyIfChanged bool) (tea.Cmd, string) {
-	parts, name, err := parseWriteArgs(args)
-	switch {
-	case err != nil:
+// saveAndQuit is :wq and :x. :x writes only when a part
+// asked for has unsaved changes.
+func (m *Model) saveAndQuit(cmd string, args []string) (tea.Cmd, string) {
+	parts, _, err := parseWriteArgs(cmd, args)
+	if err != nil {
 		return nil, err.Error()
-	case name != "":
-		return nil, "-n saves a named layout or theme and does not quit: use :w -l -n name, then :q"
 	}
-	if onlyIfChanged && parts.without(ext[saveState](*m, saveExt).unsaved) == parts {
+	if cmd == "x" && parts.without(ext[saveState](*m, saveExt).unsaved) == parts {
 		return m.quit(), ""
 	}
 	if _, err := m.writeParts(parts, ""); err != nil {

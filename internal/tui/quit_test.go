@@ -118,8 +118,8 @@ func TestWriteQuitCommands(t *testing.T) {
 		{"x with nothing changed does not write", nil, "x", true, nil, ""},
 		{"x with a part that is clean does not write", []string{"set wpm=400"}, "x -c", true, nil, ""},
 		{"x with the part that changed writes it", []string{"set colors.pivot=2"}, "x -c", true, []SaveParts{{Colors: true}}, ""},
-		{"wq unknown flag", []string{"set wpm=400"}, "wq -z", false, nil, `unknown flag "-z"`},
-		{"x unknown flag", nil, "x -z", false, nil, `unknown flag "-z"`},
+		{"wq unknown flag", []string{"set wpm=400"}, "wq -z", false, nil, `unknown flag "-z"; :wq takes`},
+		{"x unknown flag", nil, "x -z", false, nil, `unknown flag "-z"; :x takes`},
 		{"wq with a name", nil, "wq -l -n work", false, nil, "-n"},
 		{"x with a name", nil, "x -c -n night", false, nil, "-n"},
 		{"qa quits when nothing is unsaved", nil, "qa", true, nil, ""},
@@ -232,5 +232,32 @@ func TestHelpAndUnknownCommandListTheQuitCommands(t *testing.T) {
 		if !strings.Contains(unknownCommand("nope"), name) {
 			t.Errorf("unknown-command message lacks %q", name)
 		}
+	}
+}
+
+func TestCtrlCOffersToQuitFromEveryScreen(t *testing.T) {
+	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	tests := []struct {
+		name   string
+		open   func(*testing.T, Model) Model
+		second tea.KeyPressMsg
+	}{
+		{"the prompt", func(t *testing.T, m Model) Model { return typeLine(t, m, "se") }, press('q')},
+		{"the marks list", func(t *testing.T, m Model) Model { return typed(t, m, "M") }, press('q')},
+		{"the search prompt", func(t *testing.T, m Model) Model { return typed(t, m, "/") }, ctrlC}, // q is text there
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, _, _ := quitModel(t)
+			m, _ = command(t, m, "set wpm=400")
+			m = tt.open(t, m)
+			m, cmd := send(t, m, ctrlC)
+			if quits(t, cmd) || !strings.HasPrefix(message(m), "unsaved ") {
+				t.Fatalf("ctrl+c quit or did not warn: %q", message(m))
+			}
+			if _, cmd = send(t, m, tt.second); !quits(t, cmd) {
+				t.Error("the quit key right after ctrl+c did not quit")
+			}
+		})
 	}
 }
