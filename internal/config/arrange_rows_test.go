@@ -24,6 +24,12 @@ func TestParseArrangeRows(t *testing.T) {
 		{"an empty row", `{"arrange": {"rows": [["reader", "tree", "stats", "keys"], []]}}`, nil, "empty row"},
 		{"rows with the old row", `{"arrange": {"rows": [["reader", "tree", "stats", "keys"]], "row": ["tree", "reader", "stats"]}}`, nil, "rows replaces row"},
 		{"rows with the old keys_top", `{"arrange": {"rows": [["reader", "tree", "stats", "keys"]], "keys_top": true}}`, nil, "rows replaces row"},
+		{"a row's height", `{"arrange": {"height": {"reader": 12, "tree": 5}}}`,
+			&Arrangement{Height: map[string]int{"reader": 12, "tree": 5}}, ""},
+		{"a row of no height", `{"arrange": {"height": {"tree": 0}}}`, nil, "height.tree: 0 is out of range"},
+		{"a height for no pane", `{"arrange": {"height": {"rule": 3}}}`, nil, `height: "rule" is not one of`},
+		{"a row under one row", `{"arrange": {"height": {"tree": -2}}}`, nil, "height.tree: -2 is out of range"},
+		{"a row over the most", `{"arrange": {"height": {"tree": 1001}}}`, nil, "height.tree: 1001 is out of range"},
 		{"the reader has no height", `{"arrange": {"tall": {"reader": 3}}}`, nil, `tall: "reader" is not one of`},
 		{"height out of range", `{"arrange": {"tall": {"tree": 5000}}}`, nil, "tall.tree: 5000 is out of range"},
 	}
@@ -48,14 +54,14 @@ func TestParseArrangeRows(t *testing.T) {
 
 func TestSaveWritesRowsAndLoadsThemBack(t *testing.T) {
 	text := arrangeFile
-	rows := &Arrangement{Rows: [][]string{{"keys"}, {"reader", "tree"}, {"stats"}}, Grow: map[string]int{"tree": 3}, Tall: map[string]int{"stats": -2}}
+	rows := &Arrangement{Rows: [][]string{{"keys"}, {"reader", "tree"}, {"stats"}}, Grow: map[string]int{"tree": 3}, Tall: map[string]int{"stats": -2}, Height: map[string]int{"reader": 9}}
 	cfg := Default()
 	cfg.Preset, cfg.Arrange = "cockpit", rows
 	text, err := saveText(t, &text, Snapshot{Config: cfg}, PartLayout, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"rows": [["keys"], ["reader", "tree"], ["stats"]]`, `"grow": {"tree": 3}`, `"tall": {"stats": -2}`} {
+	for _, want := range []string{`"rows": [["keys"], ["reader", "tree"], ["stats"]]`, `"grow": {"tree": 3}`, `"tall": {"stats": -2}`, `"height": {"reader": 9}`} {
 		if !strings.Contains(text, want) {
 			t.Errorf("file lacks %s:\n%s", want, text)
 		}
@@ -81,7 +87,8 @@ func TestPropRowsSurviveSaveAndLoad(t *testing.T) {
 			rows = naturalRows
 		}
 		sizes := rapid.MapOf(rapid.SampledFrom(growPanes), rapid.IntRange(-maxGrow, maxGrow))
-		a := &Arrangement{Rows: rows, Grow: sizes.Draw(t, "grow"), Tall: sizes.Draw(t, "tall")}
+		heights := rapid.MapOf(rapid.SampledFrom(heightPanes), rapid.IntRange(1, maxGrow))
+		a := &Arrangement{Rows: rows, Grow: sizes.Draw(t, "grow"), Tall: sizes.Draw(t, "tall"), Height: heights.Draw(t, "height")}
 		name := rapid.SampledFrom([]string{"", "mine"}).Draw(t, "name")
 		cfg := Default()
 		cfg.Preset, cfg.Arrange = "cockpit", a

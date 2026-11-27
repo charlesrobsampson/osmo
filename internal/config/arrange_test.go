@@ -166,6 +166,7 @@ func TestSaveRefusesAnArrangementTheLoaderWouldRefuse(t *testing.T) {
 		"row":        {Row: []string{"reader", "tree"}},
 		"grow pane":  {Grow: map[string]int{"reader": 1}},
 		"grow range": {Grow: map[string]int{"tree": -2000}},
+		"height":     {Height: map[string]int{"tree": 0, "stats": 2000}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			text := arrangeFile
