@@ -43,6 +43,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	if code, ok := runConfigCommand(args, stdout, stderr, env); ok {
 		return code
 	}
+	if code, ok := runKeysCommand(args, stdout, stderr, env); ok {
+		return code
+	}
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -238,6 +241,7 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
+       osmo keys            list the keys in use and any clash
 
 flags:
   -c           continue: resume the last document
