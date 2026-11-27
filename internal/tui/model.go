@@ -161,8 +161,12 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return m.mouse(msg)
 	case tea.PasteMsg:
-		if m.search.prompting {
-			m.setQuery(m.search.query + strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(msg.Content))
+		text := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(msg.Content)
+		if c := ext[cmdState](m, cmdExt); c.open {
+			c.line += text
+			setExt(&m, cmdExt, c)
+		} else if m.search.prompting {
+			m.setQuery(m.search.query + text)
 		}
 	case tea.KeyReleaseMsg:
 		return m.keyRelease(msg)

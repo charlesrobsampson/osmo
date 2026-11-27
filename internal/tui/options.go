@@ -100,6 +100,10 @@ type Options struct {
 	// Blocks is what the reader does at each kind of block; a kind left out
 	// pauses.
 	Blocks BlockSettings
+
+	// Settings backs the :set command. nil answers that settings are not
+	// available here, which is how a host without a config leaves them off.
+	Settings Settings
 }
 
 // DefaultSaveEvery is the time between saves when Options.SaveEvery is zero.
