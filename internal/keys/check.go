@@ -46,8 +46,13 @@ func Bindings(km Keymap) []Binding {
 }
 
 // Check lists every clash among bs, ordered by sequence. The matcher lets a
-// complete binding win over a longer one, so a prefix clash hides the longer.
+// complete binding win over a longer one, so a prefix clash hides the longer,
+// unless the longer one is a chord a feature reads itself.
 func Check(bs []Binding) []Clash {
+	var chords []Action
+	for _, f := range features {
+		chords = append(chords, f.Chords...)
+	}
 	sorted := slices.Clone(bs)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Seq < sorted[j].Seq })
 	var out []Clash
@@ -59,6 +64,9 @@ func Check(bs []Binding) []Clash {
 		for _, o := range sorted[i+1:] {
 			if !strings.HasPrefix(o.Seq, b.Seq+" ") {
 				break
+			}
+			if slices.Contains(chords, o.Action) {
+				continue
 			}
 			out = append(out, Clash{Prefix, b.Seq, b.Action, o.Seq, o.Action})
 		}

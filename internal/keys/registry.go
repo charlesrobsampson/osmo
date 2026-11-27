@@ -16,6 +16,9 @@ type Binding struct {
 type Feature struct {
 	Name     string
 	Bindings []Binding
+	// Chords are actions the reader looks up itself after the key of another
+	// binding, so Check does not count them as hidden by it.
+	Chords []Action
 }
 
 var features []Feature
