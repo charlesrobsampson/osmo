@@ -1,0 +1,122 @@
+package config
+
+import "math"
+
+// Config is every setting the file can hold. Values are plain numbers and
+// names so the package stays below the reader; the program turns them into the
+// reader's own types.
+type Config struct {
+	WPM           int
+	CommaMult     float64
+	SentenceMult  float64
+	ParagraphMult float64
+	LongWordLen   int
+	LongWordMult  float64
+	PartLen       int
+	BlockSeconds  float64
+
+	Long      string
+	LongLen   int
+	Mode      string
+	Preset    string
+	Title     string
+	Color     string
+	AltScreen string
+
+	SaveSeconds float64
+
+	BlockTable   string
+	BlockCode    string
+	BlockImage   string
+	BlockDiagram string
+}
+
+// Default is the config of a user with no file.
+func Default() Config {
+	return Config{
+		WPM:           300,
+		CommaMult:     1.5,
+		SentenceMult:  2,
+		ParagraphMult: 3,
+		LongWordLen:   9,
+		LongWordMult:  1.3,
+		PartLen:       0,
+		BlockSeconds:  10,
+		Long:          "ticker",
+		LongLen:       14,
+		Mode:          "pivot",
+		Preset:        "quiet",
+		Title:         "name",
+		Color:         "auto",
+		AltScreen:     "auto",
+		SaveSeconds:   30,
+		BlockTable:    "pause",
+		BlockCode:     "pause",
+		BlockImage:    "pause",
+		BlockDiagram:  "pause",
+	}
+}
+
+// option is one setting. The table below is the only place a key, its
+// comment and its limits are written, so the file, the checks and the
+// template cannot drift apart.
+type option struct {
+	key  string
+	doc  string
+	ptr  func(*Config) any // *int, *float64 or *string
+	min  float64
+	max  float64
+	enum []string
+}
+
+var (
+	autoValues  = []string{"auto", "always", "never"}
+	blockValues = []string{"pause", "skip"}
+	noMax       = math.Inf(1)
+)
+
+// blocksGroup is the key of the object that holds the per-kind block options.
+const blocksGroup = "blocks"
+
+var options = []option{
+	{"wpm", "Words per minute to start at. A saved speed for a document wins.",
+		func(c *Config) any { return &c.WPM }, 1, 2000, nil},
+	{"comma_mult", "How many times longer a word is shown after a comma, semicolon, colon or dash. 1 means no pause.",
+		func(c *Config) any { return &c.CommaMult }, 1, 100, nil},
+	{"sentence_mult", "The same for the last word of a sentence.",
+		func(c *Config) any { return &c.SentenceMult }, 1, 100, nil},
+	{"paragraph_mult", "The same for the last word of a paragraph.",
+		func(c *Config) any { return &c.ParagraphMult }, 1, 100, nil},
+	{"long_word_len", "Letters and digits from which a word counts as long and is shown longer. 0 turns it off.",
+		func(c *Config) any { return &c.LongWordLen }, 0, noMax, nil},
+	{"long_word_mult", "How many times longer a long word is shown.",
+		func(c *Config) any { return &c.LongWordMult }, 1, 100, nil},
+	{"part_len", "Width in cells at which a long token is split into parts shown one after the other. 0 shows every token whole.",
+		func(c *Config) any { return &c.PartLen }, 0, noMax, nil},
+	{"block_seconds", "Seconds allowed for each table, code, image or diagram block in the time left.",
+		func(c *Config) any { return &c.BlockSeconds }, 0, noMax, nil},
+	{"long", "How a long token such as a path or URL is shown: ticker (whole, part marked), split (part by part) or whole (one flash).",
+		func(c *Config) any { return &c.Long }, 0, 0, []string{"ticker", "split", "whole"}},
+	{"long_len", "Width in cells over which a token counts as long.",
+		func(c *Config) any { return &c.LongLen }, 1, noMax, nil},
+	{"mode", "How the reader draws the word: pivot, ticker, scroll or page.",
+		func(c *Config) any { return &c.Mode }, 0, 0, []string{"pivot", "ticker", "scroll", "page"}},
+	{"preset", "The layout to start in: bare, quiet, guided, dash, cockpit or pop.",
+		func(c *Config) any { return &c.Preset }, 0, 0, []string{"bare", "quiet", "guided", "dash", "cockpit", "pop"}},
+	{"title", "What the first row shows: name (the file name) or none.",
+		func(c *Config) any { return &c.Title }, 0, 0, []string{"name", "none"}},
+	{"color", "Colors: auto (on unless NO_COLOR is set or the terminal is dumb), always or never.",
+		func(c *Config) any { return &c.Color }, 0, 0, autoValues},
+	{"alt_screen", "Draw on the alternate screen so the scrollback is left as it was: auto, always or never.",
+		func(c *Config) any { return &c.AltScreen }, 0, 0, autoValues},
+	{"save_seconds", "Seconds between saves of the place in a document. It is also saved on quit.",
+		func(c *Config) any { return &c.SaveSeconds }, 1, noMax, nil},
+	{"blocks.table", "What the reader does at a table: pause (stop before it) or skip (pass it).",
+		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
+	{"blocks.code", "The same for a code block.",
+		func(c *Config) any { return &c.BlockCode }, 0, 0, blockValues},
+	{"blocks.image", "The same for an image.",
+		func(c *Config) any { return &c.BlockImage }, 0, 0, blockValues},
+	{"blocks.diagram", "The same for a diagram (a fenced mermaid, plantuml or dot block).",
+		func(c *Config) any { return &c.BlockDiagram }, 0, 0, blockValues},
+}

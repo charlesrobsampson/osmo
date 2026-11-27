@@ -1,0 +1,119 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestLoadDefaults(t *testing.T) {
+	tests := []struct {
+		name string
+		file *string // nil means no file
+		want func(*Config)
+	}{
+		{"missing file", nil, func(*Config) {}},
+		{"empty file", ptr(""), func(*Config) {}},
+		{"empty object", ptr("{}"), func(*Config) {}},
+		{"only comments", ptr("// nothing\n/* here */\n"), func(*Config) {}},
+		{"comments around an empty object", ptr("// a\n{ /* b */ }\n// c"), func(*Config) {}},
+		{"one key", ptr(`{"wpm": 450}`), func(c *Config) { c.WPM = 450 }},
+		{"keys and comments", ptr("{\n// speed\n\"wpm\": 120, /* x */ \"long\": \"split\"\n}"), func(c *Config) { c.WPM, c.Long = 120, "split" }},
+		{"block kinds", ptr(`{"blocks": {"image": "skip"}}`), func(c *Config) { c.BlockImage = "skip" }},
+		{"float option", ptr(`{"comma_mult": 2.5}`), func(c *Config) { c.CommaMult = 2.5 }},
+		{"url in a string is not a comment", ptr(`{"title": "name"} // "http://x"`), func(*Config) {}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if tt.file != nil {
+				if err := os.WriteFile(path, []byte(*tt.file), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want := Default()
+			tt.want(&want)
+			got, err := Load(path)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if got != want {
+				t.Errorf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+func TestLoadErrors(t *testing.T) {
+	tests := []struct {
+		name, text string
+		want       string // the whole message after the file name
+	}{
+		{"syntax", "{\n  \"wpm\": 300,\n  \"long\" \"split\"\n}", ":3:"},
+		{"missing value at the end", "{\n\"wpm\": 300,\n", ":3:"},
+		{"not an object", "[1]", ":1: want an object"},
+		{"text after the object", "{}\n\n{}", ":3: unexpected text"},
+		{"wrong type", "{\n\"wpm\": \"fast\"\n}", ":2: wpm: want a whole number"},
+		{"fraction for a whole number", `{"wpm": 1.5}`, ":1: wpm: want a whole number"},
+		{"text for a float", `{"comma_mult": true}`, ":1: comma_mult: want a number"},
+		{"number for text", `{"long": 3}`, ":1: long: want text, one of ticker, split, whole"},
+		{"unknown key", "{\n\"wpm\": 300,\n\"speed\": 5\n}", ":3: speed: unknown key"},
+		{"unknown key after a block comment", "{\n/* one\ntwo\nthree */\n\"speed\": 5\n}", ":5: speed: unknown key"},
+		{"unknown block kind", "{\"blocks\": {\n\"audio\": \"skip\"}}", ":2: blocks.audio: unknown key"},
+		{"blocks is not an object", `{"blocks": "skip"}`, ":1: blocks: want an object"},
+		{"bad block mode", "{\"blocks\": {\n\"code\": \"hide\"}}", `:2: blocks.code: "hide" is not one of pause, skip`},
+		{"below range", `{"wpm": 0}`, ":1: wpm: 0 is out of range: must be from 1 to 2000"},
+		{"above range", `{"wpm": 5000}`, ":1: wpm: 5000 is out of range: must be from 1 to 2000"},
+		{"too small, no top", `{"long_len": 0}`, ":1: long_len: 0 is too small: must be at least 1"},
+		{"bad enum", "\n\n{\"preset\": \"huge\"}", `:3: preset: "huge" is not one of bare, quiet`},
+		{"duplicate key", "{\"wpm\": 1,\n\"wpm\": 2}", ":2: wpm: key given twice"},
+		{"unterminated comment", "{}\n/* never", ":2: comment is never closed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if err := os.WriteFile(path, []byte(tt.text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Load(path)
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if want := path + tt.want; !strings.HasPrefix(err.Error(), want) {
+				t.Errorf("error %q does not start with %q", err, want)
+			}
+		})
+	}
+}
+
+func TestPath(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		home string
+		want string
+		err  bool
+	}{
+		{"xdg", map[string]string{"XDG_CONFIG_HOME": "/x"}, "/h", "/x/osmo/config.json", false},
+		{"xdg relative is ignored", map[string]string{"XDG_CONFIG_HOME": "rel"}, "/h", "/h/.config/osmo/config.json", false},
+		{"xdg empty", map[string]string{"XDG_CONFIG_HOME": ""}, "/h", "/h/.config/osmo/config.json", false},
+		{"home only", nil, "/home/u", "/home/u/.config/osmo/config.json", false},
+		{"macOS home keeps .config", nil, "/Users/u", "/Users/u/.config/osmo/config.json", false},
+		{"termux home", nil, "/data/data/com.termux/files/home", "/data/data/com.termux/files/home/.config/osmo/config.json", false},
+		{"no home", nil, "", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Path(func(k string) string { return tt.env[k] }, func() (string, error) { return tt.home, nil })
+			if (err != nil) != tt.err {
+				t.Fatalf("err %v, want error %v", err, tt.err)
+			}
+			if filepath.ToSlash(got) != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func ptr(s string) *string { return &s }
