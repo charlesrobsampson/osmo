@@ -81,20 +81,18 @@ func TestMove(t *testing.T) {
 				e Dir
 			}{{SlotStats, Left}},
 			want: []Slot{SlotStats, SlotReader}},
-		{name: "the tree does not go below", shown: all,
+		{name: "the tree goes to a row of its own below", shown: all,
 			moves: []struct {
 				s Slot
 				e Dir
 			}{{SlotTree, Down}},
-			want:    []Slot{SlotTree, SlotReader, SlotStats, SlotKeys},
-			wantErr: "beside the reader"},
-		{name: "the keys do not go left", shown: all,
+			want: []Slot{SlotReader, SlotStats, SlotKeys, SlotTree}},
+		{name: "the keys join the row above at its left end", shown: all,
 			moves: []struct {
 				s Slot
 				e Dir
 			}{{SlotKeys, Left}},
-			want:    []Slot{SlotTree, SlotReader, SlotStats, SlotKeys},
-			wantErr: "above or below"},
+			want: []Slot{SlotKeys, SlotTree, SlotReader, SlotStats}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

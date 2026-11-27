@@ -6,9 +6,30 @@ import "slices"
 // shown.
 type Shown struct{ Tree, Stats, Keys bool }
 
-// Dims are the sizes of the optional panes: the width of the tree and stats
-// columns and the height of the keys row, in cells.
-type Dims struct{ Tree, Stats, Keys int }
+// Dims are the sizes of the optional panes in cells: the width of the tree and
+// stats, the height of the keys row, and the height a pane other than the keys
+// has when it is alone in its row and has been resized. The keys are as wide as
+// the stats when they share a row.
+type Dims struct{ Tree, Stats, Keys, Rows int }
+
+// Wide is the width the preset gives the pane s in a row it shares.
+func (d Dims) Wide(s Slot) int {
+	switch s {
+	case SlotTree:
+		return d.Tree
+	case SlotStats, SlotKeys:
+		return d.Stats
+	}
+	return 0
+}
+
+// Tall is the height the preset gives the pane s in a row of its own.
+func (d Dims) Tall(s Slot) int {
+	if s == SlotKeys {
+		return d.Keys
+	}
+	return d.Rows
+}
 
 // Preset is a named arrangement of panes. The table in Presets is the one
 // place that says what each preset holds.
@@ -61,27 +82,52 @@ func (p Preset) Tree(s Shown, paused bool, d Dims) Tree {
 	return p.Arranged(s, paused, d, Natural())
 }
 
-// Arranged is Tree with the panes moved and resized as a says.
+// Arranged is Tree with the panes moved and resized as a says. Rows with no
+// shown pane take no space.
 func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 	hide := p.Reveal && !paused
-	row := Node{Axis: Row}
-	for _, slot := range a.Row {
-		switch {
-		case slot == SlotReader:
-			row.Children = append(row.Children, Node{Slot: SlotReader})
-		case slot == SlotTree && s.Tree:
-			row.Children = append(row.Children, Node{Slot: SlotTree, Size: Size{Fixed: a.Size(slot, d.Tree)}, Hidden: hide})
-		case slot == SlotStats && s.Stats:
-			row.Children = append(row.Children, Node{Slot: SlotStats, Size: Size{Fixed: a.Size(slot, d.Stats)}, Hidden: hide})
+	shown := map[Slot]bool{SlotReader: true, SlotTree: s.Tree, SlotStats: s.Stats, SlotKeys: s.Keys && !p.Tabbed}
+	root := Node{Axis: Column}
+	for _, slots := range a.Rows {
+		var present []Slot
+		for _, slot := range slots {
+			if shown[slot] {
+				present = append(present, slot)
+			}
 		}
-	}
-	root := row
-	if s.Keys && !p.Tabbed {
-		keys := Node{Slot: SlotKeys, Size: Size{Fixed: a.Size(SlotKeys, d.Keys)}, Hidden: hide}
-		root = Node{Axis: Column, Children: []Node{row, keys}}
-		if a.KeysTop {
-			root.Children[0], root.Children[1] = keys, row
+		if len(present) == 0 {
+			continue
 		}
+		alone := len(present) == 1
+		row := Node{Axis: Row}
+		for _, slot := range present {
+			pane := Node{Slot: slot, Hidden: hide && slot != SlotReader}
+			if slot != SlotReader && !alone {
+				pane.Size.Fixed = a.size(slot, d.Wide(slot), false)
+			}
+			row.Children = append(row.Children, pane)
+		}
+		switch only := present[0]; {
+		case !alone || only == SlotReader:
+		case only == SlotKeys:
+			row.Size.Fixed = a.size(only, d.Keys, true)
+		case a.Tall[only] != 0:
+			row.Size.Fixed = a.size(only, d.Tall(only), true)
+		}
+		root.Children = append(root.Children, row)
 	}
 	return Tree{Root: root, Reserve: p.Reveal}
+}
+
+// Squeezed says whether the layout leaves a pane without room: a shown pane
+// narrower than minPane cells or without a row, or a reader smaller than min.
+// The panes of such a layout are not worth drawing.
+func Squeezed(l Layout, minPane int, min Rect) bool {
+	for _, p := range l {
+		r := p.Rect
+		if r.W < minPane || r.H < 1 || p.Slot == SlotReader && (r.W < min.W || r.H < min.H) {
+			return true
+		}
+	}
+	return false
 }

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
@@ -57,7 +58,7 @@ func (m *Model) movePane(s layout.Slot, d layout.Dir) string {
 	if s == layout.SlotKeys && m.preset().Tabbed {
 		return "keys is a tab of the stats pane in this layout"
 	}
-	next, err := m.arrange.Move(s, d)
+	next, err := m.arrange.MoveShown(s, d, m.paneShown(m.treeWanted()))
 	if err != nil {
 		return err.Error()
 	}
@@ -65,33 +66,69 @@ func (m *Model) movePane(s layout.Slot, d layout.Dir) string {
 	return fmt.Sprintf("moved %s %s", s, d)
 }
 
-// resizePane is Ctrl-w + -, and :resize. It returns what to tell the reader.
+// resizePane is Ctrl-w + -, and :resize. It returns what to tell the reader:
+// the pane gets wider in a row it shares and taller in a row of its own.
 func (m *Model) resizePane(s layout.Slot, delta int) string {
-	dims := m.dims()
-	base, limit := dims.Tree, m.width-min(readerMinCols, m.width/2)
-	switch {
-	case s == layout.SlotStats:
-		base = dims.Stats
-	case s == layout.SlotKeys && m.preset().Tabbed:
+	if s == layout.SlotKeys && m.preset().Tabbed {
 		return "keys is a tab of the stats pane in this layout"
-	case s == layout.SlotKeys:
-		base, limit = dims.Keys, m.paneRows()-readerMinRows
 	}
-	if s != layout.SlotKeys {
-		for _, p := range m.place(true) {
-			if p.Slot != s && p.Slot != layout.SlotReader && p.Slot != layout.SlotKeys {
-				limit -= p.Rect.W
-			}
+	dims, placed := m.dims(), m.place(true)
+	shown := m.paneShown(m.treeWanted())
+	alone := m.arrange.AloneShown(s, shown)
+	base, limit := dims.Wide(s), m.width
+	if alone {
+		base, limit = dims.Tall(s), m.paneRows()
+	}
+	// The reader keeps what it needs, and so do the other panes in the way.
+	var current layout.Rect
+	for _, p := range placed {
+		switch {
+		case p.Slot == s:
+			current = p.Rect
+		case alone && p.Slot == layout.SlotReader:
+			limit -= readerMinRows
+		case alone && !sameRow(m.arrange, layout.SlotReader, p.Slot) && firstOfRow(m.arrange, placed, p.Slot):
+			limit -= p.Rect.H
+		case !alone && sameRow(m.arrange, s, p.Slot) && p.Slot == layout.SlotReader:
+			limit -= min(readerMinCols, m.width/2)
+		case !alone && sameRow(m.arrange, s, p.Slot):
+			limit -= p.Rect.W
 		}
 	}
 	// A pane already past the limit, on a small screen, is not shrunk by growing.
-	limit = max(limit, m.arrange.Size(s, base))
-	next, err := m.arrange.Resize(s, delta, base, limit)
+	limit = max(limit, m.arrange.SizeShown(s, base, shown))
+	// A pane alone with no set height shares what the others leave, so the
+	// change counts from the height it has now.
+	if alone && current.H > 0 {
+		delta += current.H - m.arrange.SizeShown(s, base, shown)
+	}
+	next, err := m.arrange.ResizeShown(s, delta, base, limit, shown)
 	if err != nil {
 		return err.Error()
 	}
 	m.arrange = next
 	return fmt.Sprintf("%s is now %d", s, next.Size(s, base))
+}
+
+// sameRow says whether the panes a and b are in one row of a.
+func sameRow(a layout.Arrangement, x, y layout.Slot) bool {
+	for _, row := range a.Rows {
+		if slices.Contains(row, x) {
+			return slices.Contains(row, y)
+		}
+	}
+	return false
+}
+
+// firstOfRow says whether s is the first of its row among the placed panes, so
+// that a row's height is counted once.
+func firstOfRow(a layout.Arrangement, placed layout.Layout, s layout.Slot) bool {
+	for _, p := range placed {
+		if sameRow(a, s, p.Slot) {
+			return p.Slot == s
+		}
+	}
+	return false
 }
 
 // paneNamed finds the pane a command names.
@@ -104,10 +141,17 @@ func paneNamed(name string) (layout.Slot, error) {
 	return 0, fmt.Errorf("no pane %q; the panes are reader, tree, stats and keys", name)
 }
 
-// movePanes is :move pane edge.
+// movePanes is :move pane edge, or :move pane row top|bottom to say that the
+// pane gets a row of its own.
 func (m *Model) movePanes(args []string) string {
+	if len(args) == 3 && args[1] == "row" {
+		if d := paneDirs[args[2]]; d != layout.Up && d != layout.Down {
+			return fmt.Sprintf("no place %q for a row; use top or bottom", args[2])
+		}
+		args = []string{args[0], args[2]}
+	}
 	if len(args) != 2 {
-		return "move which pane where? Try :move tree right"
+		return "move which pane where? Try :move tree right or :move tree row top"
 	}
 	s, err := paneNamed(args[0])
 	if err != nil {
@@ -115,7 +159,7 @@ func (m *Model) movePanes(args []string) string {
 	}
 	d, ok := paneDirs[args[1]]
 	if !ok {
-		return fmt.Sprintf("no edge %q; use left, right, up or down", args[1])
+		return fmt.Sprintf("no edge %q; use left, right, up, down, top or bottom", args[1])
 	}
 	return m.movePane(s, d)
 }

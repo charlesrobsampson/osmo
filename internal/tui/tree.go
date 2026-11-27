@@ -61,13 +61,25 @@ func currentItem(items []listItem, pos int) int {
 	return sort.Search(len(items), func(i int) bool { return items[i].Value > pos }) - 1
 }
 
+// treeWanted is whether a column is wanted for the tree, the search results or
+// the marks: one of them is open and the screen is wide enough.
+func (m Model) treeWanted() bool {
+	return (m.treeOpen || m.search.open || m.marks.open) && m.width >= treeMinWidth
+}
+
 // slotCols is the width of the side column, or 0 when the screen is too narrow
-// or none of the tree, the search results and the marks list are open.
+// or none of the tree, the search results and the marks list are open. It is
+// what the tree's rectangle leaves after the bar.
 func (m Model) slotCols() int {
-	if !(m.treeOpen || m.search.open || m.marks.open) || m.width < treeMinWidth {
+	if !m.treeWanted() {
 		return 0
 	}
-	return m.arrange.Size(layout.SlotTree, m.treeBase()) - barWidth
+	for _, p := range m.placeTree(true, m.treeBase(), true) {
+		if p.Slot == layout.SlotTree {
+			return max(p.Rect.W-barWidth, 0)
+		}
+	}
+	return 0
 }
 
 // treeBase is the width the preset gives the tree pane, bar included.

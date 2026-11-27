@@ -375,7 +375,7 @@ A line that is wrong changes nothing and says why on the message row.
 | `:map action keys` | move an action to `keys` (`:map quit x "Z Z"`); `none` unbinds it; a clash is refused |
 | `:map action` | show the keys of an action |
 | `:map` | open the full list of keys |
-| `:move pane edge` | move a pane to an edge, see Moving panes |
+| `:move pane edge` | move a pane to an edge or its own row, see Moving panes |
 | `:resize pane +n` | make a pane bigger or smaller, see Moving panes |
 | `:w` | save everything to the config file (the same as `:w --all`) |
 | `:w -l -c -k -s` | save only the layout, the colors, the keys, or the other settings; flags can be combined |
@@ -402,20 +402,27 @@ the next start.
 | Key | Does |
 |---|---|
 | ctrl+wh, ctrl+wj, ctrl+wk, ctrl+wl | focus the pane left, below, above, right of the focused one (press ctrl+w, then the letter) |
-| ctrl+wH, ctrl+wL | move the focused pane to the left or right edge of the row: it swaps with the pane there |
-| ctrl+wJ, ctrl+wK | move the keys row below or above the panes |
-| ctrl+w+, ctrl+w- | make the focused pane one cell bigger or smaller; a count typed before ctrl+w (`5` ctrl+w +) sets the step |
+| ctrl+wK, ctrl+wJ | give the focused pane a full-width row of its own at the top or bottom |
+| ctrl+wH, ctrl+wL | put the focused pane at the left or right end of its row: it swaps with the pane there; a pane alone in its row joins the row above it (below it, for the top row) at that end |
+| ctrl+w+, ctrl+w- | make the focused pane one cell bigger or smaller, wider in a row it shares and taller in a row of its own; a count typed before ctrl+w (`5` ctrl+w +) sets the step |
 
-The tree, the stats and the reader share a row, and the keys row sits above or
-below it. A pane that is hidden has its place too: when it is shown it appears
-where it was put. The reader always stays in the row and takes what the other
-panes leave, so it cannot be resized, and the tree and stats cannot go above
-or below it. Focusing the tree gives it the keys, as `t` does; the other panes
-only take the focus, which the message row names. The commands do the same by name:
+The screen is rows of panes, from top to bottom. Any of the reader, tree,
+stats and keys can be alone in a full-width row, share a row with others, or
+be stacked over them. A pane alone in a row takes the whole width, and the
+rows without a fixed height (the keys row has one) share the height. A pane
+that is hidden has its place too: when it is shown it appears where it was
+put. The reader takes what the other panes leave, so it cannot be resized and
+is always on the screen. If an arrangement leaves a pane or the reader without
+room on a small terminal, the screen shows the layout's own places until the
+terminal is big enough again, and the arrangement is kept. In the tabbed
+layout the keys are a tab of the stats, so they do not move. Focusing the tree
+gives it the keys, as `t` does; the other panes only take the focus, which
+the message row names. The commands do the same by name:
 
 | Command | Does |
 |---|---|
-| `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` or `down` |
+| `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` (`top`) or `down` (`bottom`) |
+| `:move tree row top` | the same as `up`: give the pane a row of its own at the top (`row bottom` for the bottom) |
 | `:resize tree +5` | make a pane 5 cells bigger (a bare `5` too); `-3` makes it smaller, never under 1 cell; a pane never takes the room the reader needs |
 
 Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
@@ -442,12 +449,17 @@ osmo accepts and checks the entries when the file is read.
 
 `:w -l` also saves how panes were moved and resized (see Moving panes), in an
 `arrange` object that is only there when the panes are not as the layout has
-them: `"arrange": {"row": ["stats", "reader", "tree"], "keys_top": true, "grow": {"tree": 5}}`.
-`row` lists the reader, tree and stats once each, left to right; `keys_top`
-puts the keys row above the panes; `grow` is the cells a pane (`tree`, `stats`
-or `keys`) was made bigger or smaller by, from -1000 to 1000. The reader starts
-with them, and choosing another layout forgets them. A named layout takes the
-same `arrange` member. Files saved before this have none and load as they did.
+them: `"arrange": {"rows": [["tree"], ["reader", "stats"], ["keys"]], "grow": {"stats": 3}, "tall": {"tree": 4}}`.
+`rows` lists the panes (`reader`, `tree`, `stats`, `keys`, each once) of each
+row, from top to bottom and left to right; `grow` is the cells a pane in a
+shared row was made wider or narrower by, `tall` the same for the height of a
+pane alone in its row, each from -1000 to 1000. The reader starts with them,
+and choosing another layout forgets them. A named layout takes the same
+`arrange` member. Panes that are one row of the tree, reader and stats with the
+keys row above or below it are still written as before, with `row`, `keys_top`
+and `grow` (where `grow.keys` is the height of the keys row), so that older
+files and older versions of osmo read them; files saved before rows load as
+they did.
 
 `:e!` goes back to the settings, keys, mode and layout of the start, or of the last
 save. Quitting warns only for what `:set` and `:map` changed, not for a layout

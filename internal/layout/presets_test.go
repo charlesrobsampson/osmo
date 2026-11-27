@@ -87,7 +87,7 @@ func TestPresetTreesHoldProperties(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		p := rapid.SampledFrom(Presets()).Draw(t, "preset")
 		s := Shown{rapid.Bool().Draw(t, "tree"), rapid.Bool().Draw(t, "stats"), rapid.Bool().Draw(t, "keys")}
-		d := Dims{rapid.IntRange(1, 40).Draw(t, "t"), rapid.IntRange(1, 40).Draw(t, "s"), rapid.IntRange(1, 5).Draw(t, "k")}
+		d := Dims{Tree: rapid.IntRange(1, 40).Draw(t, "t"), Stats: rapid.IntRange(1, 40).Draw(t, "s"), Keys: rapid.IntRange(1, 5).Draw(t, "k")}
 		w, h := rapid.IntRange(1, 200).Draw(t, "w"), rapid.IntRange(1, 60).Draw(t, "h")
 		flowing, err := Compute(p.Tree(s, false, d), w, h)
 		if err != nil {
