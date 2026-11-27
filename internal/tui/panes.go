@@ -81,26 +81,51 @@ func (m *Model) resizePane(s layout.Slot, delta int, wide bool) string {
 		}
 	}
 	if wide {
+		var row []layout.Slot
+		for _, p := range placed {
+			if sameRow(m.arrange, s, p.Slot) {
+				row = append(row, p.Slot)
+			}
+		}
+		// Without the reader the last pane takes what the others leave, so
+		// growing it narrows the pane before it, as in vim.
+		takesRest := len(row) > 1 && row[len(row)-1] == s && !slices.Contains(row, layout.SlotReader)
+		target := s
+		if takesRest {
+			target, delta = row[len(row)-2], -delta
+			for _, p := range placed {
+				if p.Slot == target {
+					delta = max(delta, paneMinCols-p.Rect.W)
+				}
+			}
+		}
 		// The reader keeps what it needs, and so do the other panes in the way.
 		limit := m.width
 		for _, p := range placed {
 			switch {
-			case p.Slot == s || !sameRow(m.arrange, s, p.Slot):
+			case p.Slot == target || !sameRow(m.arrange, s, p.Slot):
 			case p.Slot == layout.SlotReader:
 				limit -= min(readerMinCols, m.width/2)
+			case p.Slot == row[len(row)-1] && !slices.Contains(row, layout.SlotReader):
+				limit -= paneMinCols
 			default:
 				limit -= p.Rect.W
 			}
 		}
 		// A pane already past the limit, on a small screen, is not shrunk by growing.
-		base := dims.Wide(s)
-		limit = max(limit, m.arrange.SizeShown(s, base, shown))
-		next, err := m.arrange.ResizeWidth(s, delta, base, limit, shown)
+		base := dims.Wide(target)
+		limit = max(limit, m.arrange.SizeShown(target, base, shown))
+		next, err := m.arrange.ResizeWidth(target, delta, base, limit, shown)
 		if err != nil {
 			return err.Error()
 		}
 		m.arrange = next
-		return fmt.Sprintf("%s is now %d wide", s, next.Size(s, base))
+		for _, p := range m.place(true) {
+			if p.Slot == s {
+				return fmt.Sprintf("%s is now %d wide", s, p.Rect.W)
+			}
+		}
+		return fmt.Sprintf("%s is now %d wide", s, next.Size(s, dims.Wide(s)))
 	}
 	// The other rows keep their height if they have one, else a row (the
 	// reader's row what the reader needs), and so do the rules between them.
