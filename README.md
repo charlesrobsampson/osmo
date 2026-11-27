@@ -360,4 +360,4 @@ which the longer could never be reached through. `osmo keys` prints every key
 by feature, then every clash on standard error, and exits 1 when there is one.
 The reader builds its keys from the same section when it starts. With a clash,
 an unknown preset or action, or a key osmo cannot read, it prints the message
-and does not start; `--no-config` ignores the section along with the rest of the file.
+and does not start; `osmo config check` reports the same errors; `--no-config` ignores the section along with the rest of the file.

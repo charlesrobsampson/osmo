@@ -1,6 +1,7 @@
 package keys
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -101,7 +102,7 @@ func FromConfig(preset string, bind map[string][]string) (Keymap, error) {
 func Rebind(km Keymap, a Action, seqs ...string) (Keymap, error) {
 	bs, err := override(Bindings(km), a, seqs)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("rebind %s: %w", a, err)
 	}
 	return keymapOf(bs)
 }
@@ -152,11 +153,11 @@ func override(bs []Binding, a Action, seqs []string) ([]Binding, error) {
 	for _, s := range seqs {
 		keys := strings.Fields(s)
 		if len(keys) == 0 {
-			return nil, fmt.Errorf("%s: a key cannot be empty (write a space as space)", a)
+			return nil, errors.New("a key cannot be empty (write a space as space)")
 		}
 		for _, k := range keys {
 			if !validKey(k) {
-				return nil, fmt.Errorf("%s: %q is not a key osmo reads: write one character, or a name like ctrl+q (lower case), alt+x, space, enter, esc, tab, up, pgdown, f5", a, k)
+				return nil, fmt.Errorf("%q is not a key osmo reads: write one character, or a name like ctrl+q (lower case), alt+x, space, enter, esc, tab, up, pgdown, f5", k)
 			}
 		}
 		out = append(out, Binding{strings.Join(keys, " "), a})

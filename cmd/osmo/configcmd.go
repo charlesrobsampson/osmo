@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
 // runConfigCommand runs the first argument as a subcommand. handled is false
@@ -41,8 +42,13 @@ func runConfigCommand(args []string, stdout, stderr io.Writer, env environment) 
 		fmt.Fprintf(stdout, "no config file at %s; the defaults are in use (osmo init writes one)\n", path)
 		return 0, true
 	}
-	if _, err := config.Load(path); err != nil {
+	cfg, err := config.Load(path)
+	if err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
+		return 1, true
+	}
+	if _, err := keys.FromConfig(cfg.KeyBindings()); err != nil {
+		fmt.Fprintf(stderr, "osmo: %s: keys: %v\n", path, err)
 		return 1, true
 	}
 	fmt.Fprintf(stdout, "%s: ok\n", path)
