@@ -42,6 +42,7 @@ func readerOptions(c config.Config) tui.Options {
 			Context: c.Colors.Context, Status: c.Colors.Status, Title: c.Colors.Title,
 			Keyword: c.Colors.Keyword, String: c.Colors.String, Number: c.Colors.Number,
 			Comment: c.Colors.Comment, Frame: c.Colors.Frame,
+			TreeNumbers: c.Colors.TreeNumbers, TreeNumberCurrent: c.Colors.TreeNumberCurrent,
 		},
 	}
 	opts.Arrangement = arrangementOf(c.Arrange)

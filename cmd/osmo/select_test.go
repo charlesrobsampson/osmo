@@ -140,7 +140,7 @@ func TestEveryColorRoleOfAThemeReachesTheReader(t *testing.T) {
 		t.Fatalf("the reader has %d colors and the file %d roles", v.NumField(), len(roles))
 	}
 	for i := 0; i < v.NumField(); i++ {
-		if got := v.Field(i).Int(); got < 10 || got > 20 {
+		if got := v.Field(i).Int(); got < 10 || got >= int64(10+len(roles)) {
 			t.Errorf("%s is %d: not from the theme", reflect.TypeOf(theme).Field(i).Name, got)
 		}
 	}

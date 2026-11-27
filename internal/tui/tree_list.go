@@ -32,7 +32,8 @@ type list struct {
 	top   int // first item in the window
 	rows  int // height of the window
 
-	numbers bool // each row shows its distance from the selection
+	numbers                   bool // each row shows its distance from the selection
+	numberColor, currentColor int  // 256-color numbers of the distances and of the selected row's 0
 }
 
 // label is the text of the row: the dashes for its level, then the text.
@@ -103,6 +104,13 @@ func (l list) Numbered(on bool) list {
 	return l
 }
 
+// NumberColors sets the colors of the distances, and of the 0 on the selected
+// row, drawn when the list is viewed with color.
+func (l list) NumberColors(distance, selected int) list {
+	l.numberColor, l.currentColor = distance, selected
+	return l
+}
+
 // Highlight marks item i as the current one; -1 clears it.
 func (l list) Highlight(i int) list {
 	l.hi = i
@@ -162,11 +170,26 @@ func (l list) View(width, rows int, color bool) []string {
 		}
 		line := padCells(cond.Truncate(string(mark)+text, width, ellipsis), width)
 		if color {
+			style := lipgloss.NewStyle()
 			switch {
 			case i == l.sel:
-				line = lipgloss.NewStyle().Reverse(true).Render(line)
+				style = style.Reverse(true)
 			case i == l.hi:
-				line = lipgloss.NewStyle().Bold(true).Render(line)
+				style = style.Bold(true)
+			}
+			if l.numbers {
+				// The row's own style must run across the number, so each part carries it.
+				numberColor := l.numberColor
+				if i == l.sel {
+					numberColor = l.currentColor
+				}
+				numEnd := min(listMarkCells+l.numberCells()-1, len(line))
+				markEnd := min(listMarkCells, numEnd)
+				line = style.Render(line[:markEnd]) +
+					style.Foreground(lipgloss.Color(strconv.Itoa(numberColor))).Render(line[markEnd:numEnd]) +
+					style.Render(line[numEnd:])
+			} else {
+				line = style.Render(line)
 			}
 		}
 		out[r] = line

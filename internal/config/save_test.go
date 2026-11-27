@@ -191,6 +191,7 @@ const allParts = `{
 func TestEachPartWritesOnlyItsPart(t *testing.T) {
 	changed := func(c *Config) {
 		c.WPM, c.Preset, c.Colors.Pivot = 400, "guided", 33
+		c.Colors.TreeNumbers, c.Colors.TreeNumberCurrent = 99, 34
 		c.Keys = &Keys{Preset: "home", Bind: map[string][]string{"quit": {"z"}}}
 	}
 	// each part, and the fields of the loaded file it may change
@@ -200,7 +201,9 @@ func TestEachPartWritesOnlyItsPart(t *testing.T) {
 		want  func(*Config)
 	}{
 		{"layout", PartLayout, func(c *Config) { c.Preset = "guided" }},
-		{"colors", PartColors, func(c *Config) { c.Colors.Pivot = 33 }},
+		{"colors", PartColors, func(c *Config) {
+			c.Colors.Pivot, c.Colors.TreeNumbers, c.Colors.TreeNumberCurrent = 33, 99, 34
+		}},
 		{"keys", PartKeys, func(c *Config) { c.Keys = &Keys{Preset: "home", Bind: map[string][]string{"quit": {"z"}}} }},
 		{"settings", PartSettings, func(c *Config) { c.WPM = 400 }},
 		{"all", PartAll, changed},
