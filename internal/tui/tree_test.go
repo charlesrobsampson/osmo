@@ -317,8 +317,15 @@ func TestTreeTitleShowsTheOwner(t *testing.T) {
 				}
 				// The frame's end cap on this row is colored whatever the focus.
 				title := lines[0]
-				if cap := strings.IndexAny(title, "╷╻"); cap >= 0 {
-					title = title[:strings.LastIndex(title[:cap], "\x1b[")]
+				if end := strings.IndexAny(title, "╷╻"); end >= 0 {
+					title = title[:end]
+					if color {
+						start := strings.LastIndex(title, "\x1b[")
+						if start < 0 {
+							t.Fatalf("end cap has no color: %q", lines[0])
+						}
+						title = title[:start]
+					}
 				}
 				if styled := strings.Contains(title, "\x1b["); styled != (color && st.focus) {
 					t.Errorf("color=%v focus=%v but title text is %q", color, st.focus, title)

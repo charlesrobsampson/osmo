@@ -189,3 +189,35 @@ func TestFrameUsesTheFrameColor(t *testing.T) {
 		t.Error("the plain form has color")
 	}
 }
+
+func TestFrameDimsOnlyTheLightBody(t *testing.T) {
+	const faint, bright = "\x1b[2;38;5;244m", "\x1b[38;5;244m"
+	tests := []struct {
+		name string
+		tree bool
+		want []string
+		not  []string
+	}{
+		{"reader has the keys", false, []string{faint + "│", bright + "╻", bright + "┻"}, []string{faint + "╻", faint + "┻"}},
+		{"tree has the keys", true, []string{faint + "│", bright + "┃", bright + "╻"}, []string{faint + "┃"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := frameModel(t, "cockpit", 100, 30, true)
+			if tt.tree {
+				m = tkey(t, m, "t")
+			}
+			out := m.Render()
+			for _, w := range tt.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("render lacks %q", w)
+				}
+			}
+			for _, n := range tt.not {
+				if strings.Contains(out, n) {
+					t.Errorf("render has %q", n)
+				}
+			}
+		})
+	}
+}

@@ -4,14 +4,18 @@ import "github.com/charlesrobsampson/osmo/internal/layout"
 
 // glyphs are the cells of one divider: the body, its two ends, and the end
 // that meets the keys row. They are drawn as a set so a line never has a gap.
-type glyphs struct{ body, top, bottom, join string }
+// faintBody dims the body so the marked ends and a focused line stand out.
+type glyphs struct {
+	body, top, bottom, join string
+	faintBody               bool
+}
 
 var (
-	boxLight  = glyphs{"│", "╷", "╵", "┴"}
-	boxHeavy  = glyphs{"┃", "╻", "╹", "┻"}
-	boxCaps   = glyphs{"│", "╻", "╹", "┻"}
-	plainLine = glyphs{"|", "|", "|", "+"}
-	plainBold = glyphs{"|", "#", "#", "#"}
+	boxLight  = glyphs{"│", "╷", "╵", "┴", true}
+	boxHeavy  = glyphs{"┃", "╻", "╹", "┻", false}
+	boxCaps   = glyphs{"│", "╻", "╹", "┻", true}
+	plainLine = glyphs{"|", "|", "|", "+", false}
+	plainBold = glyphs{"|", "#", "#", "#", false}
 )
 
 // divider draws the bar cell of each of rows rows of a side column. The tree's
@@ -41,16 +45,17 @@ func (m Model) divider(rows int, treeEdge bool) []string {
 	out := make([]string, rows)
 	for i := range out {
 		out[i] = g.body
+		faint := g.faintBody
 		switch {
 		case i == rows-1 && keysBelow:
-			out[i] = g.join
+			out[i], faint = g.join, false
 		case i == rows-1 && rows > 1:
-			out[i] = g.bottom
+			out[i], faint = g.bottom, false
 		case i == 0 && rows > 1:
-			out[i] = g.top
+			out[i], faint = g.top, false
 		}
 		if m.opts.Color {
-			style := fg(m.opts.Theme.Frame).Faint(out[i] == "│")
+			style := fg(m.opts.Theme.Frame).Faint(faint)
 			out[i] = style.Render(out[i])
 		}
 	}
