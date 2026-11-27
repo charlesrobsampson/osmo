@@ -202,15 +202,11 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 			return tea.Quit, nil
 		}
 	}
-	var input io.Reader
-	if env.keyboard != nil {
-		if input, err = env.keyboard(); err != nil {
-			return nil, err
-		}
-		if c, ok := input.(io.Closer); ok {
-			defer c.Close()
-		}
+	input, closeInput, err := env.keys()
+	if err != nil {
+		return nil, err
 	}
+	defer closeInput()
 	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
 		// Only a document that is about to be shown becomes the last one.
 		// Best effort: not knowing it costs only -c.
@@ -301,4 +297,20 @@ flags:
   --version    print the version and exit
   --help       show this help
 `)
+}
+
+// keys is where the keyboard comes from (nil means standard input) and how to
+// let it go.
+func (env environment) keys() (io.Reader, func(), error) {
+	if env.keyboard == nil {
+		return nil, func() {}, nil
+	}
+	input, err := env.keyboard()
+	if err != nil {
+		return nil, nil, err
+	}
+	if c, ok := input.(io.Closer); ok {
+		return input, func() { c.Close() }, nil
+	}
+	return input, func() {}, nil
 }
