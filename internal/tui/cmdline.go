@@ -90,7 +90,9 @@ func (m Model) commandKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		setExt(&m, cmdExt, s)
 		cmd, note := m.runCommand(line)
 		s = ext[cmdState](m, cmdExt)
-		s.note = note
+		if note != "" { // a command that said something itself, such as quit, keeps it
+			s.note = note
+		}
 		setExt(&m, cmdExt, s)
 		return m, cmd
 	case "backspace":
@@ -136,12 +138,23 @@ func (m *Model) runCommand(line string) (tea.Cmd, string) {
 		return tea.Quit, ""
 	case name == "set":
 		return nil, m.set(args)
+	case name == "w":
+		return nil, m.write(args)
+	case name == "e!":
+		return nil, m.discard()
 	case name == "map":
 		return nil, m.mapKeys(args)
 	case name == "help":
 		return nil, m.commandHelp(args)
 	}
-	return nil, fmt.Sprintf("unknown command %q; try set, map, q, q! or help", name)
+	return nil, fmt.Sprintf("unknown command %q; try set, map, w, e!, q, q! or help", name)
+}
+
+// say is the message under the reader, for what a command or key has to tell.
+func (m *Model) say(text string) {
+	s := ext[cmdState](*m, cmdExt)
+	s.note = text
+	setExt(m, cmdExt, s)
 }
 
 // setting is the value of a setting now. Speed, mode and layout are the
@@ -164,6 +177,8 @@ func (m *Model) set(args []string) string {
 	if m.opts.Settings == nil {
 		return errNoSettings.Error()
 	}
+	write := slices.Contains(args, "-w")
+	args = slices.DeleteFunc(slices.Clone(args), func(a string) bool { return a == "-w" })
 	items, err := parseSetArgs(args)
 	if err != nil {
 		return err.Error()
@@ -176,6 +191,9 @@ func (m *Model) set(args []string) string {
 			return err.Error()
 		}
 	}
+	if write && len(changes) == 0 {
+		return "-w needs a setting to change, as in :set wpm=400 -w"
+	}
 	note := ""
 	if len(changes) > 0 {
 		applied, err := m.opts.Settings.Set(changes)
@@ -183,6 +201,7 @@ func (m *Model) set(args []string) string {
 			return err.Error()
 		}
 		m.apply(changes, applied)
+		m.markChanged(partsOf(changes))
 		note = applied.Note
 	}
 	shown := make([]string, 0, len(items)+1)
@@ -195,6 +214,9 @@ func (m *Model) set(args []string) string {
 	}
 	if note != "" {
 		shown = append(shown, note)
+	}
+	if write {
+		shown = append(shown, m.writeParts(partsOf(changes), ""))
 	}
 	return strings.Join(shown, "  ")
 }
@@ -258,7 +280,8 @@ func (m *Model) mapKeys(args []string) string {
 	if err != nil {
 		return err.Error()
 	}
-	*m = m.WithKeymap(km)
+	*m = m.withKeymap(km)
+	m.markChanged(SaveParts{Keys: true})
 	return fmt.Sprintf("%s: %s", action, strings.Join(append([]string{}, m.keysOf(action)...), " or "))
 }
 
