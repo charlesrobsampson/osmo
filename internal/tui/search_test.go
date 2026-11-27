@@ -161,26 +161,49 @@ func TestSearchNoMatch(t *testing.T) {
 	}
 }
 
-func TestSearchEscRestores(t *testing.T) {
-	for _, enter := range []bool{false, true} {
-		m, e, jumps := newSearch(t, 80)
-		e.Seek(2)
-		m = typed(t, m, "/cat")
-		if enter {
-			m = tkey(t, m, "enter")
+func TestSearchEsc(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		enter   bool
+		wantPos int
+		message string
+	}{
+		{"in the prompt returns", false, 2, "back at the start of the search"},
+		{"after enter stays", true, 4, "search closed, staying here"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, e, jumps := newSearch(t, 80)
+			e.Seek(2)
+			m = typed(t, m, "/cat")
+			if tc.enter {
+				m = tkey(t, m, "enter")
+			}
 			*jumps = nil
-		}
-		m = tkey(t, m, "esc")
-		if e.Pos() != 2 || len(*jumps) != 0 {
-			t.Errorf("enter=%v: pos %d jumps %v, want 2 and none", enter, e.Pos(), *jumps)
-		}
-		if out := m.Render(); strings.Contains(out, "/cat") || strings.Contains(out, "the cat") {
-			t.Errorf("enter=%v: search still shown:\n%s", enter, out)
-		}
-		m = typed(t, m, "n")
-		if e.Pos() != 2 {
-			t.Errorf("enter=%v: n moved after Esc to %d", enter, e.Pos())
-		}
+			m = tkey(t, m, "esc")
+			if e.Pos() != tc.wantPos || len(*jumps) != 0 {
+				t.Errorf("pos %d jumps %v, want %d and none", e.Pos(), *jumps, tc.wantPos)
+			}
+			out := m.Render()
+			if strings.Contains(out, "/cat") || strings.Contains(out, "the cat") || !strings.Contains(out, tc.message) {
+				t.Errorf("want search closed and %q:\n%s", tc.message, out)
+			}
+			m = typed(t, m, "n")
+			if e.Pos() != tc.wantPos {
+				t.Errorf("n moved after Esc to %d", e.Pos())
+			}
+		})
+	}
+}
+
+func TestSearchReturnKeyAfterEsc(t *testing.T) {
+	m, e, _ := newSearch(t, 80)
+	e.Seek(2)
+	m = typed(t, m, "/cat")
+	m = tkey(t, m, "enter")
+	m = tkey(t, m, "esc")
+	m = typed(t, m, ",,")
+	if e.Pos() != 2 {
+		t.Errorf(",, went to %d, want the start of the search at 2", e.Pos())
 	}
 }
 
@@ -236,8 +259,9 @@ func TestSearchKeepsTree(t *testing.T) {
 	before := m.Render()
 	m = typed(t, m, "/cat")
 	m = tkey(t, m, "esc")
-	if m.Render() != before {
-		t.Errorf("tree changed:\nbefore\n%s\nafter\n%s", before, m.Render())
+	before, after := before, strings.TrimSuffix(m.Render(), "back at the start of the search") // only the message row differs
+	if strings.TrimRight(after, " \n") != strings.TrimRight(before, " \n") {
+		t.Errorf("tree changed:\nbefore\n%s\nafter\n%s", before, after)
 	}
 }
 
@@ -281,13 +305,13 @@ func TestSearchRenderBounds(t *testing.T) {
 	}
 }
 
-func TestSearchNarrowEscAfterEnter(t *testing.T) {
+func TestSearchNarrowCloseAfterEnter(t *testing.T) {
 	for _, key := range []string{"esc", "t"} {
 		m, e, _ := newSearch(t, 40)
 		m = typed(t, m, "/cat")
 		m = tkey(t, m, "enter")
 		m = tkey(t, m, key)
-		want := map[string]int{"esc": 0, "t": 1}[key]
+		want := 1 // the first match; esc keeps it like t
 		if e.Pos() != want || strings.Contains(m.Render(), "/cat") {
 			t.Errorf("%s: pos %d, want %d with search cleared:\n%s", key, e.Pos(), want, m.Render())
 		}

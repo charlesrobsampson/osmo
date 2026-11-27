@@ -74,7 +74,9 @@ func (m Model) searchKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case "ctrl+c":
 		return m.act(keys.Quit)
 	case "esc":
-		m.restoreSearch()
+		m.engine.Seek(m.search.from)
+		m.closeSearch()
+		m.say("back at the start of the search")
 	case "enter":
 		m.search.prompting = false
 		sel, ok := m.search.results.Selected()
@@ -100,19 +102,15 @@ func (m Model) searchKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// restoreSearch closes search and goes back to where / was pressed.
-func (m *Model) restoreSearch() {
-	m.engine.Seek(m.search.from)
-	m.closeSearch()
-}
-
 // resultsKey handles a key while a search is kept after Enter, whether or not
-// there is room to show its results: esc returns,
-// t keeps the new place. handled is false for keys the reader should see.
+// there is room to show its results: esc and t both close it and keep the new
+// place, and the jump trail (,,) goes back to where the search started.
+// handled is false for keys the reader should see.
 func (m Model) resultsKey(name string) (Model, bool) {
 	switch name {
 	case "esc":
-		m.restoreSearch()
+		m.closeSearch()
+		m.say("search closed, staying here (,, goes back)")
 	case "t":
 		m.closeSearch()
 	default:
