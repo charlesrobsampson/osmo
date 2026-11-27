@@ -107,6 +107,12 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			}
 			continue
 		}
+		if key == layoutsGroup || key == themesGroup {
+			if err := readNamed(dec, text, key, line, cfg); err != nil {
+				return err
+			}
+			continue
+		}
 		if key == blocksGroup || key == colorsGroup {
 			if open, err := dec.Token(); err != nil {
 				return syntaxError(text, err, key)
