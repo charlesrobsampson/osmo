@@ -87,7 +87,8 @@ type Options struct {
 	SaveEvery time.Duration
 }
 
-const defaultSaveEvery = 30 * time.Second
+// DefaultSaveEvery is the time between saves when Options.SaveEvery is zero.
+const DefaultSaveEvery = 30 * time.Second
 
 // saveTickMsg is the save timer firing.
 type saveTickMsg struct{}
@@ -175,7 +176,7 @@ func (m Model) Init() tea.Cmd {
 func (m Model) saveTick() tea.Cmd {
 	every := m.opts.SaveEvery
 	if every <= 0 {
-		every = defaultSaveEvery
+		every = DefaultSaveEvery
 	}
 	return tea.Tick(every, func(time.Time) tea.Msg { return saveTickMsg{} })
 }

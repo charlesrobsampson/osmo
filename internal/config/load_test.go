@@ -21,6 +21,8 @@ func TestLoadDefaults(t *testing.T) {
 		{"one key", ptr(`{"wpm": 450}`), func(c *Config) { c.WPM = 450 }},
 		{"keys and comments", ptr("{\n// speed\n\"wpm\": 120, /* x */ \"long\": \"split\"\n}"), func(c *Config) { c.WPM, c.Long = 120, "split" }},
 		{"block kinds", ptr(`{"blocks": {"image": "skip"}}`), func(c *Config) { c.BlockImage = "skip" }},
+		{"whole number with a fraction part of zero", ptr(`{"wpm": 450.0}`), func(c *Config) { c.WPM = 450 }},
+		{"exponent", ptr(`{"wpm": 3e2}`), func(*Config) {}},
 		{"float option", ptr(`{"comma_mult": 2.5}`), func(c *Config) { c.CommaMult = 2.5 }},
 		{"url in a string is not a comment", ptr(`{"title": "name"} // "http://x"`), func(*Config) {}},
 	}
@@ -56,6 +58,7 @@ func TestLoadErrors(t *testing.T) {
 		{"text after the object", "{}\n\n{}", ":3: unexpected text"},
 		{"wrong type", "{\n\"wpm\": \"fast\"\n}", ":2: wpm: want a whole number"},
 		{"fraction for a whole number", `{"wpm": 1.5}`, ":1: wpm: want a whole number"},
+		{"huge number", `{"long_len": 1e30}`, ":1: long_len: 1e+30 is too large: must be at most 2147483647"},
 		{"text for a float", `{"comma_mult": true}`, ":1: comma_mult: want a number"},
 		{"number for text", `{"long": 3}`, ":1: long: want text, one of ticker, split, whole"},
 		{"unknown key", "{\n\"wpm\": 300,\n\"speed\": 5\n}", ":3: speed: unknown key"},

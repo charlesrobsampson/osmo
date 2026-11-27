@@ -102,6 +102,9 @@ func TestConfigMatchesTheReader(t *testing.T) {
 	if c.LongLen != tui.DefaultLongLen {
 		t.Errorf("long_len default %d, reader %d", c.LongLen, tui.DefaultLongLen)
 	}
+	if c.SaveSeconds != tui.DefaultSaveEvery.Seconds() {
+		t.Errorf("save_seconds default %v, reader %v", c.SaveSeconds, tui.DefaultSaveEvery)
+	}
 	if layout.PresetIndex(c.Preset) < 0 || c.Preset != layout.DefaultPreset {
 		t.Errorf("preset default %q", c.Preset)
 	}

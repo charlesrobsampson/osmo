@@ -106,27 +106,24 @@ func initFile(path, text string, fsys files) error {
 	case errors.Is(err, fs.ErrExist):
 		return fmt.Errorf("%s: %w", path, ErrExists)
 	default:
-		return createExclusive(path, text, err)
+		// Not atomic, unlike the link: a crash mid-write leaves a partial file
+		// that init then refuses to replace. Only reached where links fail.
+		linkErr := err
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s: %w", path, ErrExists)
+		}
+		if err != nil {
+			return fmt.Errorf("init config %s: %w", path, errors.Join(linkErr, err))
+		}
+		_, err = f.WriteString(text)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(path)
+			return fmt.Errorf("init config %s: %w", path, err)
+		}
+		return nil
 	}
-}
-
-// createExclusive is the way to publish where hard links fail; linkErr is why
-// the link failed, kept in the error if this fails too.
-func createExclusive(path, text string, linkErr error) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, fs.ErrExist) {
-		return fmt.Errorf("%s: %w", path, ErrExists)
-	}
-	if err != nil {
-		return fmt.Errorf("init config %s: %w", path, errors.Join(linkErr, err))
-	}
-	_, err = f.WriteString(text)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		os.Remove(path)
-		return fmt.Errorf("init config %s: %w", path, err)
-	}
-	return nil
 }

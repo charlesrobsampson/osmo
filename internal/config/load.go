@@ -124,6 +124,7 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 // set stores raw in the option's field, or says what is wrong with it.
 func (o option) set(cfg *Config, raw json.RawMessage) string {
 	var n float64
+	var store func()
 	switch p := o.ptr(cfg).(type) {
 	case *string:
 		if json.Unmarshal(raw, p) != nil {
@@ -134,16 +135,18 @@ func (o option) set(cfg *Config, raw json.RawMessage) string {
 		}
 		return ""
 	case *int:
-		var v int
-		if json.Unmarshal(raw, &v) != nil {
+		if json.Unmarshal(raw, &n) != nil || n != math.Trunc(n) {
 			return "want a whole number"
 		}
-		*p, n = v, float64(v)
+		if n > math.MaxInt32 {
+			return fmt.Sprintf("%v is too large: must be at most %d", n, math.MaxInt32)
+		}
+		store = func() { *p = int(n) }
 	case *float64:
-		if json.Unmarshal(raw, p) != nil {
+		if json.Unmarshal(raw, &n) != nil {
 			return "want a number"
 		}
-		n = *p
+		store = func() { *p = n }
 	}
 	switch {
 	case math.IsInf(o.max, 1) && n < o.min:
@@ -151,6 +154,7 @@ func (o option) set(cfg *Config, raw json.RawMessage) string {
 	case n < o.min || n > o.max:
 		return fmt.Sprintf("%v is out of range: must be from %v to %v", n, o.min, o.max)
 	}
+	store()
 	return ""
 }
 
