@@ -56,7 +56,7 @@ func TestMove(t *testing.T) {
 				s Slot
 				e Dir
 			}{{SlotTree, Left}},
-			want: []Slot{SlotTree, SlotReader, SlotStats, SlotKeys}},
+			want: []Slot{SlotTree, SlotReader, SlotStats, SlotKeys}, wantErr: "already at the left edge"},
 		{name: "keys to the top", shown: all,
 			moves: []struct {
 				s Slot
