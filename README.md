@@ -228,6 +228,13 @@ the tree has them. The first row of the pane says which side has the keys:
 `[Tree]` when the tree does and `[Reader]` when the reader does (also bold and
 underlined when color is on).
 
+A heading wider than the pane is cut and ends in `…`. With `tree_numbers` set to
+`relative` (`:set tree_numbers=relative`, saved by `:w -s`, or `"tree_numbers":
+"relative"` in the config) each row shows how many entries it is from the
+selection, and the selected row shows `0`, so `7j` then enter jumps to the entry
+marked 7. The numbers cost a few columns of the pane; a heading that fit before
+is still shown whole when the screen has room. `off` is the default.
+
 ## Mouse
 
 | Mouse | Does |
