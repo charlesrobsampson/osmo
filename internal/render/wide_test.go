@@ -3,6 +3,7 @@ package render
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWideWordsKeepThePivotColumnInEveryMode(t *testing.T) {
@@ -124,5 +125,14 @@ func TestCutsNeverSplitAJoinedCluster(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestLongCJKWordStaysFast(t *testing.T) {
+	word := strings.Repeat("字", 20000)
+	start := time.Now()
+	Window(word, 5, 80, Style{Pivot: "7"})
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("Window of a 20000-rune word took %v", d)
 	}
 }

@@ -56,9 +56,10 @@ func Window(word string, shift, width int, s Style) string {
 	x := PivotColumn(width) - cond.StringWidth(before) - shift
 	for _, piece := range []struct{ text, sgr string }{{before, s.Word}, {pv, s.Pivot}, {after, s.Word}} {
 		runes := []rune(piece.text)
+		joins := joined(runes)
 		for i := 0; i < len(runes); {
 			j := i + 1
-			for j < len(runes) && attaches(runes, j) {
+			for j < len(runes) && joins[j] {
 				j++
 			}
 			c := cell{string(runes[i:j]), piece.sgr, x, cond.StringWidth(string(runes[i:j]))}

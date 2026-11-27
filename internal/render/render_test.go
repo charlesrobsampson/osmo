@@ -210,7 +210,7 @@ func TestPropertyWidthsAndAlignment(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		word := rapid.OneOf(
 			rapid.StringMatching(`[^\s]{0,40}`),
-			rapid.StringMatching("[a가\u1100\u115f\u1160\u11a8\u3164\u200b\u200c\u200d\ufe0f\u0301👨字\U0001F3FB🇸\u0e33\u094d\u0600]{0,12}"),
+			rapid.StringMatching("[a가\u1100\u115f\u1160\u11a8\u3164\u200b\u200c\u200d\ufe0f\u0301👨字\U0001F3FB🇸\u0e33\u094d\u0600\U000e0020\u0b4d\U0001F1FA]{0,12}"),
 		).Draw(t, "word")
 		width := rapid.IntRange(1, 60).Draw(t, "width")
 		st := Style{Pivot: "7"}
