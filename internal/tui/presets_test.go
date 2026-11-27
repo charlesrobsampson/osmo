@@ -272,6 +272,7 @@ func TestCockpitTreeLeavesHoldKeysToTheReader(t *testing.T) {
 
 func TestBareKeepsMessagesAndPrompts(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 24), "bare")
+	m, _ = send(t, m, space) // the key after Tab clears the layout message
 	lines := strings.Split(m.Render(), "\n")
 	if strings.TrimSpace(lines[len(lines)-1]) != "" {
 		t.Errorf("bare status row is %q", lines[len(lines)-1])
@@ -340,9 +341,92 @@ func TestPopResizeAcrossTheSideLimit(t *testing.T) {
 
 func TestTabKeyDoesNothingWithoutTabs(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 24), "cockpit")
+	m, _ = send(t, m, press('T')) // the first key clears the layout message
 	before := m.Render()
 	m, _ = send(t, m, press('T'))
 	if m.Render() != before {
 		t.Error("T changed a screen with no tabbed slot")
+	}
+}
+
+func TestTabNamesTheLayout(t *testing.T) {
+	m := newPresetModel(t, 80, 24)
+	for range 2 {
+		for range layout.Presets() {
+			m, _ = send(t, m, tabKey)
+			if want := "layout: " + m.preset().Name; !strings.Contains(lastRow(m), want) {
+				t.Errorf("after Tab last row is %q, want %q", lastRow(m), want)
+			}
+		}
+	}
+	m, _ = send(t, m, press(' '))
+	if row := lastRow(m); strings.TrimSpace(row) != "" {
+		t.Errorf("the next key left %q on the message row", row)
+	}
+}
+
+func TestSetLayoutNamesTheLayout(t *testing.T) {
+	m, _ := cmdModel(t, Options{})
+	m = resize(t, m, 80, 24)
+	m = typeLine(t, m, "set layout=cockpit")
+	m, _ = send(t, m, enter)
+	if row := lastRow(m); !strings.Contains(row, "cockpit") {
+		t.Errorf("last row %q does not name the layout", row)
+	}
+	m, _ = send(t, m, press(' '))
+	if row := lastRow(m); strings.TrimSpace(row) != "" {
+		t.Errorf("the next key left %q on the message row", row)
+	}
+}
+
+func TestLayoutNameNeverOverflows(t *testing.T) {
+	for h := 1; h <= 30; h++ {
+		for _, w := range []int{12, 40, 80} {
+			m := newPresetModel(t, w, h)
+			for range layout.Presets() {
+				m, _ = send(t, m, tabKey)
+				lines := screenLines(m)
+				cleared, _ := send(t, m, press('T'))
+				if got, want := strings.Count(m.Render(), "wpm ·"), strings.Count(cleared.Render(), "wpm ·"); got != want && strings.TrimSpace(lastRow(cleared)) == "" { // without a message row of its own, any message replaces the progress row
+					t.Fatalf("%dx%d %s: the layout message changed the progress row: %d wpm, %d without it", w, h, m.preset().Name, got, want)
+				}
+				if len(lines) > h {
+					t.Fatalf("%dx%d %s: %d rows", w, h, m.preset().Name, len(lines))
+				}
+				for _, l := range lines {
+					if cellWidth(l) > w {
+						t.Fatalf("%dx%d %s: row %q is wider", w, h, m.preset().Name, l)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestTabbedStatsHeaderNamesTheLayout(t *testing.T) {
+	m := toPreset(t, newPresetModel(t, 100, 24), "dash")
+	if !strings.Contains(m.Render(), "[Stats] Keys  dash") {
+		t.Errorf("tabbed header does not name the layout:\n%s", m.Render())
+	}
+	m = toPreset(t, m, "cockpit")
+	if strings.Contains(m.Render(), "Stats]") || strings.Contains(m.Render(), "Keys  cockpit") {
+		t.Errorf("a preset without tabs got a header:\n%s", m.Render())
+	}
+}
+
+func TestTabNamesTheSavedLayoutItLandsOn(t *testing.T) {
+	m := titled(t, 100, 24, Options{Preset: "dash", Layout: "mine"})
+	for range layout.Presets() {
+		m, _ = send(t, m, tabKey)
+		want := m.preset().Name
+		if want == "dash" {
+			want = "mine"
+		}
+		if row := lastRow(m); !strings.Contains(row, "layout: "+want) {
+			t.Errorf("on %s the last row is %q, want layout: %s", m.preset().Name, row, want)
+		}
+	}
+	if !strings.Contains(m.Render(), "[Stats] Keys  mine") {
+		t.Errorf("the dash header does not name the saved layout:\n%s", m.Render())
 	}
 }

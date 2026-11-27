@@ -17,6 +17,15 @@ var slotTabs = [...]string{tabStats: "Stats", tabKeys: "Keys"}
 
 func (m Model) preset() layout.Preset { return layout.Presets()[m.presetAt] }
 
+// layoutName is what the screen is called: the saved layout it still is, or
+// else the preset.
+func (m Model) layoutName() string {
+	if name := m.chosenLayout(); name != "" {
+		return name
+	}
+	return m.preset().Name
+}
+
 // setPreset makes preset i the screen. The panes start as the preset has them,
 // so what the toggles changed is forgotten, and so is how they were moved.
 func (m *Model) setPreset(i int) {
@@ -47,6 +56,7 @@ func init() {
 	register(feature{name: "presets", actions: map[keys.Action]func(*Model) tea.Cmd{
 		keys.PresetNext: func(m *Model) tea.Cmd {
 			m.setPreset((m.presetAt + 1) % len(layout.Presets()))
+			m.say("layout: " + m.layoutName())
 			return nil
 		},
 		keys.ToggleStats: func(m *Model) tea.Cmd {
