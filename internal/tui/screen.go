@@ -97,22 +97,14 @@ func (m Model) placeTree(tree bool, treeWidth int, paused bool) layout.Layout {
 	rows, shown := m.paneRows(), m.paneShown(tree)
 	preset, dims := m.preset(), m.dims()
 	dims.Tree = treeWidth
-	// Each try gives up something: the moves, then the rules between rows.
-	tries := []struct {
-		arrange layout.Arrangement
-		rule    int
-	}{{m.arrange, dims.Rule}, {layout.Natural(), dims.Rule}, {layout.Natural(), 0}}
-	var placed layout.Layout
-	for _, try := range tries {
-		d := dims
-		d.Rule = try.rule
-		var err error
-		if placed, err = layout.Compute(preset.Arranged(shown, paused, d, try.arrange), m.width, rows); err != nil {
-			return layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
+	placed, err := layout.Compute(preset.Arranged(shown, paused, dims, m.arrange), m.width, rows)
+	if err == nil && layout.Squeezed(placed, paneMinCols, layout.Rect{W: readerMinCols, H: readerMinRows}) {
+		if natural, err := layout.Compute(preset.Arranged(shown, paused, dims, layout.Natural()), m.width, rows); err == nil {
+			placed = natural
 		}
-		if !layout.Squeezed(placed, paneMinCols, layout.Rect{W: readerMinCols, H: readerMinRows}) {
-			break
-		}
+	}
+	if err != nil {
+		return layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
 	}
 	return placed
 }

@@ -156,48 +156,130 @@ func TestRulesMarkTheFocusedPane(t *testing.T) {
 
 func TestPlainRulesUseASCIIAndNoColor(t *testing.T) {
 	for _, s := range stackings {
-		t.Run(s.name, func(t *testing.T) {
-			m := stacked(t, 100, 30, false, s.moves...)
-			out := m.Render()
-			if strings.Contains(out, "\x1b") {
-				t.Error("the plain form has escape codes")
-			}
-			lines := strings.Split(out, "\n")
-			for _, y := range ruleRows(m) {
-				for x, cell := range []rune(lines[y]) {
-					if !strings.ContainsRune("-=+#", cell) {
-						t.Fatalf("rule row cell %d is %q\n%s", x, cell, out)
+		for _, tree := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/tree-keys=%v", s.name, tree), func(t *testing.T) {
+				m := stacked(t, 100, 30, false, s.moves...)
+				if tree {
+					m = tkey(t, m, "t")
+				}
+				out := m.Render()
+				if strings.Contains(out, "\x1b") {
+					t.Error("the plain form has escape codes")
+				}
+				if strings.ContainsFunc(out, func(r rune) bool { return r >= 0x2500 && r <= 0x257f }) {
+					t.Errorf("box drawing in the plain form:\n%s", out)
+				}
+				top := m.height - m.statusRows() - m.paneRows()
+				placed := m.place(m.paused())
+				lines := strings.Split(out, "\n")
+				for _, y := range ruleRows(m) {
+					want := map[int]rune{}
+					for _, p := range placed {
+						r := p.Rect
+						if (p.Slot != layout.SlotTree && p.Slot != layout.SlotStats) || r.W <= 0 || r.H <= 0 || top+r.Y+r.H != y && top+r.Y != y+1 {
+							continue
+						}
+						col := r.X
+						if m.barRight(p.Slot) {
+							col = r.X + r.W - 1
+						}
+						want[col] = '+'
+						if p.Slot == layout.SlotTree && tree {
+							want[col] = '#'
+						}
+					}
+					for x, cell := range []rune(lines[y]) {
+						ok := strings.ContainsRune("-=", cell)
+						if w, bar := want[x]; bar {
+							ok = cell == w
+						}
+						if !ok {
+							t.Fatalf("rule row %d cell %d is %q, want %q\n%s", y-top, x, cell, want[x], out)
+						}
 					}
 				}
-			}
-			if strings.ContainsFunc(out, func(r rune) bool { return r >= 0x2500 && r <= 0x257f }) {
-				t.Errorf("box drawing in the plain form:\n%s", out)
-			}
-		})
+			})
+		}
 	}
 }
 
 func TestRulesKeepTheScreenIntact(t *testing.T) {
-	for _, s := range stackings {
-		for _, size := range [][2]int{{20, 8}, {40, 10}, {60, 12}, {100, 30}, {200, 60}} {
-			for _, color := range []bool{true, false} {
-				t.Run(fmt.Sprintf("%s/%dx%d/color=%v", s.name, size[0], size[1], color), func(t *testing.T) {
-					m := stacked(t, size[0], size[1], color, s.moves...)
-					if r := rectOf(m, layout.SlotReader); r.W < readerMinCols && m.width >= readerMinCols || r.H < 1 {
-						t.Errorf("reader has %v", r)
-					}
-					lines := strings.Split(stripSGR(m.Render()), "\n")
-					if len(lines) != size[1] {
-						t.Fatalf("%d lines, want %d", len(lines), size[1])
-					}
-					for i, l := range lines {
-						if w := cellWidth(l); w > size[0] {
-							t.Errorf("row %d is %d cells wide", i, w)
+	for _, p := range layout.Presets() {
+		for _, s := range stackings {
+			for _, size := range [][2]int{{20, 8}, {40, 10}, {60, 12}, {100, 30}, {200, 60}} {
+				for _, color := range []bool{true, false} {
+					t.Run(fmt.Sprintf("%s/%s/%dx%d/color=%v", p.Name, s.name, size[0], size[1], color), func(t *testing.T) {
+						m := frameModel(t, p.Name, size[0], size[1], color)
+						for _, line := range s.moves {
+							m, _ = command(t, m, line)
 						}
-					}
-				})
+						if r := rectOf(m, layout.SlotReader); r.W < min(readerMinCols, size[0]) || r.H < min(readerMinRows, m.paneRows()) {
+							t.Errorf("reader has %v", r)
+						}
+						lines := strings.Split(stripSGR(m.Render()), "\n")
+						if len(lines) != size[1] {
+							t.Fatalf("%d lines, want %d", len(lines), size[1])
+						}
+						for i, l := range lines {
+							if w := cellWidth(l); w > size[0] {
+								t.Errorf("row %d is %d cells wide", i, w)
+							}
+						}
+					})
+				}
 			}
 		}
+	}
+}
+
+// A screen too short for the rules and keys gets neither, and one too short for
+// a stacking gets the preset's rows, before the reader is squeezed.
+func TestReaderKeepsItsRowsWhenRulesDoNotFit(t *testing.T) {
+	for _, s := range stackings {
+		for _, w := range []int{20, 30, 60, 100} {
+			for h := 4; h <= 20; h++ {
+				m := stacked(t, w, h, false, s.moves...)
+				r := rectOf(m, layout.SlotReader)
+				if r.H < min(readerMinRows, m.paneRows()) || r.W <= 0 {
+					t.Errorf("%s %dx%d: reader %v with %d rows", s.name, w, h, r, m.paneRows())
+				}
+				rows := 0
+				for _, p := range m.place(m.paused()) {
+					if p.Rect.X == 0 {
+						rows += p.Rect.H
+					}
+				}
+				if rows != m.paneRows() {
+					t.Errorf("%s %dx%d: panes cover %d of %d rows", s.name, w, h, rows, m.paneRows())
+				}
+			}
+		}
+	}
+}
+
+func TestResizeKeepsTheReaderBesideRules(t *testing.T) {
+	for _, h := range []int{14, 20, 30} {
+		t.Run(fmt.Sprint(h), func(t *testing.T) {
+			m := stacked(t, 100, h, false, "move tree row top")
+			before := rectOf(m, layout.SlotTree).H
+			m, _ = command(t, m, "resize tree +100")
+			if r := rectOf(m, layout.SlotReader); r.H < min(readerMinRows, m.paneRows()) {
+				t.Errorf("reader has %v", r)
+			}
+			tree := rectOf(m, layout.SlotTree)
+			if tree.W != m.width || tree.H < before {
+				t.Errorf("growing the tree left it %v, was %d rows high; the stacking should stay", tree, before)
+			}
+			rows := 0
+			for _, p := range m.place(m.paused()) {
+				if p.Rect.X == 0 {
+					rows += p.Rect.H
+				}
+			}
+			if rows != m.paneRows() || len(ruleRows(m)) == 0 {
+				t.Errorf("panes cover %d of %d rows with %d rules", rows, m.paneRows(), len(ruleRows(m)))
+			}
+		})
 	}
 }
 
