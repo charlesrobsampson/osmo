@@ -28,7 +28,7 @@ func newSavingErr(t *testing.T, fail *bool) (Model, *timing.Engine, *[]saved) {
 		}
 		return nil
 	}})
-	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 9})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 10})
 	return m, e, &got
 }
 

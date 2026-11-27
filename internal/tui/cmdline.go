@@ -128,30 +128,13 @@ func (m *Model) runCommand(line string) (tea.Cmd, string) {
 		return nil, err.Error()
 	case name == "":
 		return nil, ""
-	case name == "q":
-		next, cmd := m.act(keys.Quit)
-		*m = next
-		return cmd, ""
-	case name == "q!":
-		m.endHold()
-		m.stop()
-		return tea.Quit, ""
-	case name == "set":
-		return nil, m.set(args)
-	case name == "w":
-		return nil, m.write(args)
-	case name == "e!":
-		return nil, m.discard()
-	case name == "map":
-		return nil, m.mapKeys(args)
-	case name == "move":
-		return nil, m.movePanes(args)
-	case name == "resize":
-		return nil, m.resizePanes(args)
-	case name == "help":
-		return nil, m.commandHelp(args)
 	}
-	return nil, fmt.Sprintf("unknown command %q; try set, map, move, resize, w, e!, q, q! or help", name)
+	for _, c := range commands() {
+		if c.name == name {
+			return c.run(m, args)
+		}
+	}
+	return nil, unknownCommand(name)
 }
 
 // say is the message under the reader, for what a command or key has to tell.
@@ -266,7 +249,7 @@ func (m *Model) apply(changes []Change, a Applied) {
 // that action's keys, and with keys after it moves the action to them.
 func (m *Model) mapKeys(args []string) string {
 	if len(args) == 0 {
-		m.openHelp()
+		m.openHelp(false)
 		return ""
 	}
 	action := keys.Action(args[0])
@@ -291,8 +274,8 @@ func (m *Model) mapKeys(args []string) string {
 
 // commandHelp is :help: the full help, or what one setting is.
 func (m *Model) commandHelp(args []string) string {
-	if len(args) == 0 {
-		m.openHelp()
+	if len(args) == 0 || args[0] == "commands" {
+		m.openHelp(len(args) > 0)
 		return ""
 	}
 	if m.opts.Settings == nil {

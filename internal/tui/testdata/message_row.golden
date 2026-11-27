@@ -1,0 +1,80 @@
+rest color=false
+
+                    |                   
+                   One                  
+                    |                   
+
+One
+300 wpm · 0% · 0:05 left
+
+
+toast color=false
+
+                    |                   
+                   One                  
+                    |                   
+
+One
+300 wpm · 0% · 0:05 left
+long words: split (each part as its own…
+
+error color=false
+
+                    |                   
+                   One                  
+                    |                   
+
+One
+300 wpm · 0% · 0:05 left
+unknown setting "nosuch"
+
+prompt color=false
+
+                    |                   
+                   One                  
+                    |                   
+
+One
+300 wpm · 0% · 0:05 left
+:se_
+
+rest color=true
+
+                    [38;5;244m|[0m                   
+                   O[1;31mn[0me                  
+                    [38;5;244m|[0m                   
+
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+
+
+toast color=true
+
+                    [38;5;244m|[0m                   
+                   O[1;31mn[0me                  
+                    [38;5;244m|[0m                   
+
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+long words: split (each part as its own…
+
+error color=true
+
+                    [38;5;244m|[0m                   
+                   O[1;31mn[0me                  
+                    [38;5;244m|[0m                   
+
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+unknown setting "nosuch"
+
+prompt color=true
+
+                    [38;5;244m|[0m                   
+                   O[1;31mn[0me                  
+                    [38;5;244m|[0m                   
+
+[38;5;244mOne[m
+[38;5;244m300 wpm · 0% · 0:05 left[m
+:se_
+

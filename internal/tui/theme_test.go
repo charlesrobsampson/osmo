@@ -17,7 +17,7 @@ const themeCode = "```go\nreturn 1 // x\nname := \"abc\"\nfunc main() {}\n```\n"
 // the title and status, then a code block.
 func themeScreens(t *testing.T, theme Theme) string {
 	var b strings.Builder
-	m := titled(t, 40, 9, Options{Title: "essay.md", Color: true, Theme: theme, Preset: "guided"})
+	m := titled(t, 40, 10, Options{Title: "essay.md", Color: true, Theme: theme, Preset: "guided"})
 	for _, mode := range []string{"pivot", "ticker", "scroll", "page"} {
 		fmt.Fprintf(&b, "%s\n", mode)
 		for _, l := range screenLines(m) {
@@ -25,7 +25,7 @@ func themeScreens(t *testing.T, theme Theme) string {
 		}
 		m, _ = send(t, m, press('r'))
 	}
-	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Color: true, Theme: theme}), 40, 9), space)
+	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Color: true, Theme: theme}), 40, 10), space)
 	b.WriteString("code\n")
 	for _, l := range screenLines(code) {
 		fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
@@ -68,7 +68,7 @@ func TestThemeColorsReachTheScreen(t *testing.T) {
 }
 
 func TestWordInTheTerminalsOwnColor(t *testing.T) {
-	m := titled(t, 40, 9, Options{Color: true, Theme: Theme{Word: -1, Pivot: 33}})
+	m := titled(t, 40, 10, Options{Color: true, Theme: Theme{Word: -1, Pivot: 33}})
 	if got := m.Render(); strings.Contains(got, "38;5;-1") || !strings.Contains(got, "38;5;33") {
 		t.Errorf("word -1 should add no color of its own:\n%q", got)
 	}
@@ -81,7 +81,7 @@ func TestThemeNeverColorsPlainText(t *testing.T) {
 }
 
 func themeScreensPlain(t *testing.T) string {
-	m := titled(t, 40, 9, Options{Title: "essay.md", Theme: customTheme})
-	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Theme: customTheme}), 40, 9), space)
+	m := titled(t, 40, 10, Options{Title: "essay.md", Theme: customTheme})
+	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Theme: customTheme}), 40, 10), space)
 	return m.Render() + code.Render()
 }

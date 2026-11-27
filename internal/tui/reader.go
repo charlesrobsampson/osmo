@@ -130,9 +130,10 @@ func (m Model) word() string {
 	return w.Text
 }
 
-// status is the status rows: the section and the progress, or a message or
-// prompt from a feature in place of the progress. The section row is left out on
-// a screen too short to spare it.
+// status is the status rows: the section, the progress and the message from a
+// feature or the prompt, which is blank when nothing needs it. A screen too short
+// for the message row shows it in place of the progress, and one too short for the
+// section row leaves the section out.
 func (m Model) status() []string {
 	pos := m.engine.Pos()
 	heading := m.headingAt(pos)
@@ -165,13 +166,19 @@ func (m Model) status() []string {
 			progress = quiet.Render(progress)
 		}
 	}
+	switch m.statusRows() {
+	case 3:
+		return []string{section, progress, message}
+	case 2:
+		if message != "" {
+			progress = message
+		}
+		return []string{section, progress}
+	}
 	if message != "" {
 		progress = message
 	}
-	if m.statusRows() == 1 {
-		return []string{progress}
-	}
-	return []string{section, progress}
+	return []string{progress}
 }
 
 // wordRow is the row the reader draws the word on, and so the row peek keeps it on.

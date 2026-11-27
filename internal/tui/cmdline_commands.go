@@ -1,0 +1,72 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/internal/keys"
+)
+
+// commandSpec is one word of the command line: what runs it and what :help commands
+// says about it. The help is built from this table, so a command cannot lack it.
+type commandSpec struct {
+	name    string
+	usage   string
+	about   string
+	example string
+	run     func(m *Model, args []string) (tea.Cmd, string)
+}
+
+// commands lists every command in the order the help and the unknown-command
+// message give them.
+func commands() []commandSpec {
+	return []commandSpec{
+		{"set", ":set key=value ... [-w]", "change a setting; :set key? shows it\n-w also writes the change to the config",
+			":set wpm=400 -w",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.set(args) }},
+		{"map", ":map [action [keys...|none]]", "alone: list the keys\nwith an action: show its keys\nwith keys after it: move the action to them, or none",
+			":map peek p",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.mapKeys(args) }},
+		{"move", ":move pane edge", "move a pane to the left, right, up or down edge\nthe panes are reader, tree, stats and keys",
+			":move tree right",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.movePanes(args) }},
+		{"resize", ":resize pane +n|-n", "grow or shrink a pane by cells",
+			":resize tree +5",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.resizePanes(args) }},
+		{"w", ":w [-l] [-c] [-k] [-s] [--all] [-n name]", "write to the config\n-l layout, -c colors, -k keys, -s settings\n--all everything, which is the default\n-n name saves a layout or theme under a name,\nwith -l or -c",
+			":w -l -n work",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.write(args) }},
+		{"e!", ":e!", "discard changes: back to the settings, keys and\nlayout of the start or the last save",
+			":e!",
+			func(m *Model, _ []string) (tea.Cmd, string) { return nil, m.discard() }},
+		{"q", ":q", "quit, unless there are unsaved changes",
+			":q",
+			func(m *Model, _ []string) (tea.Cmd, string) {
+				next, cmd := m.act(keys.Quit)
+				*m = next
+				return cmd, ""
+			}},
+		{"q!", ":q!", "quit and drop unsaved changes",
+			":q!",
+			func(m *Model, _ []string) (tea.Cmd, string) {
+				m.endHold()
+				m.stop()
+				return tea.Quit, ""
+			}},
+		{"help", ":help [commands|setting]", "show the keys\ncommands explains every command\na setting name says what that setting does",
+			":help commands",
+			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.commandHelp(args) }},
+	}
+}
+
+// unknownCommand is the message for a word that is not a command.
+func unknownCommand(name string) string {
+	names := make([]string, 0, len(commands()))
+	for _, c := range commands() {
+		names = append(names, c.name)
+	}
+	last := len(names) - 1
+	return fmt.Sprintf("unknown command %q; try %s or %s", name, strings.Join(names[:last], ", "), names[last])
+}

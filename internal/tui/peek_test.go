@@ -63,15 +63,15 @@ func TestPeekDoesNotMoveTheWord(t *testing.T) {
 		presses       string
 		wantColumnToo bool
 	}{
-		{"line, plain", "zebra", 40, 9, false, false, "d", true},
-		{"line, color", "zebra", 40, 9, false, true, "d", true},
+		{"line, plain", "zebra", 40, 10, false, false, "d", true},
+		{"line, color", "zebra", 40, 10, false, true, "d", true},
 		{"line, tree open", "zebra", 80, 12, true, false, "d", true},
-		{"line, first word", "The", 40, 9, false, false, "d", true},
-		{"line, last word", "soon.", 40, 9, false, false, "d", true},
-		{"line, narrow", "zebra", 12, 9, false, false, "d", true},
-		{"paragraph", "zebra", 40, 9, false, false, "dd", false},
-		{"paragraph, color", "zebra", 40, 9, false, true, "dd", false},
-		{"section", "zebra", 40, 9, false, false, "ddd", false},
+		{"line, first word", "The", 40, 10, false, false, "d", true},
+		{"line, last word", "soon.", 40, 10, false, false, "d", true},
+		{"line, narrow", "zebra", 12, 10, false, false, "d", true},
+		{"paragraph", "zebra", 40, 10, false, false, "dd", false},
+		{"paragraph, color", "zebra", 40, 10, false, true, "dd", false},
+		{"section", "zebra", 40, 10, false, false, "ddd", false},
 		{"section, tree open", "Second", 80, 15, true, false, "ddd", false},
 		{"paragraph, short pane", "zebra", 40, 4, false, false, "dd", false},
 	}
@@ -402,8 +402,8 @@ func TestPeekAndSearchDoNotOverlap(t *testing.T) {
 		m = typed(t, m, "/cat")
 		m, _ = send(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		m = typed(t, m, "d")
-		if lines := strings.Count(m.Render(), "\n") + 1; lines != 9 {
-			t.Errorf("%d lines, want 9", lines)
+		if lines := strings.Count(m.Render(), "\n") + 1; lines != 10 {
+			t.Errorf("%d lines, want 10", lines)
 		}
 		if !strings.Contains(m.Render(), "[cat]") {
 			t.Errorf("peek not shown:\n%s", m.Render())

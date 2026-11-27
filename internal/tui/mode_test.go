@@ -110,7 +110,7 @@ func TestScrollAtTheEdgesOfTheDocument(t *testing.T) {
 	if !strings.Contains(lines[at], "— soon. —") || !strings.Contains(lines[at-1], "ends") {
 		t.Errorf("end of document:\n%s", m.Render())
 	}
-	for _, l := range lines[at+1 : len(lines)-1] {
+	for _, l := range lines[at+1 : len(lines)-m.statusRows()] {
 		if strings.TrimSpace(l) != "" {
 			t.Errorf("text below the last word: %q", l)
 		}
@@ -164,7 +164,7 @@ func TestPageAtTheEdgesOfTheDocument(t *testing.T) {
 	if !strings.Contains(lines[at], "ends[soon.]") {
 		t.Errorf("end of document:\n%s", m.Render())
 	}
-	for _, l := range lines[at+1 : len(lines)-1] {
+	for _, l := range lines[at+1 : len(lines)-m.statusRows()] {
 		if strings.TrimSpace(l) != "" {
 			t.Errorf("text below the last line: %q", l)
 		}

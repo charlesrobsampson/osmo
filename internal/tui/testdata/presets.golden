@@ -45,9 +45,9 @@
 ||
 ||
 ||
-||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == guided 80x24 paused
 ||
 ||
@@ -68,11 +68,11 @@
 ||
 ||
 ||
-||
 |? for all keys                                                                  |
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == dash 80x24 paused
 |                                                            | [Stats] Keys      |
 |                                                            |word  1 / 13       |
@@ -95,9 +95,9 @@
 |                                                            |                   |
 |                                                            |                   |
 |                                                            |                   |
-|                                                            |                   |
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == cockpit 80x24 paused
 |  Tree  [Reader]          |                                 |word  1 / 13       |
 |>*- One                   |                                 |read  0%           |
@@ -117,12 +117,12 @@
 |                          |                                 |                   |
 |                          |                                 |                   |
 |                          |                                 |                   |
-|                          |                                 |                   |
 |                          +                                 +                   |
 |? for all keys                                                                  |
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == pop 80x24 paused
 |  Tree  [Reader]          |                                 |word  1 / 13       |
 |>*- One                   |                                 |read  0%           |
@@ -142,12 +142,12 @@
 |                          |                                 |                   |
 |                          |                                 |                   |
 |                          |                                 |                   |
-|                          |                                 |                   |
 |                          +                                 +                   |
 |? for all keys                                                                  |
 |                                                                                |
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == pop 80x24 flowing
 |                           |
 |                           |
@@ -168,24 +168,23 @@
 |                           |
 |                           |
 |                           |
-|                           |
 ||
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
-== bare 40x9 paused
 ||
+== bare 40x9 paused
 ||
 |                    |                   |
 |                   One                  |
 |                    |                   |
+||
 ||
 ||
 ||
 ||
 == quiet 40x9 paused
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -193,9 +192,9 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == guided 40x9 paused
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -203,9 +202,9 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == dash 40x9 paused
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -213,9 +212,9 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == cockpit 40x9 paused
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -223,9 +222,9 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == pop 40x9 paused
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -233,9 +232,9 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||
 == pop 40x9 flowing
 ||
-||
 |                    |                   |
 |                   One                  |
 |                    |                   |
@@ -243,3 +242,4 @@
 ||
 |One|
 |60 wpm · 0% · 0:25 left|
+||

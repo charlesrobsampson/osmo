@@ -33,7 +33,7 @@ func newJumpTest(t *testing.T, d *doc.Document) (Model, *timing.Engine, *[]jump)
 	clk := timing.NewFakeClock()
 	e := timing.New(d, timing.DefaultConfig(), clk)
 	m := New(d, e, Options{Clock: clk, Jump: func(from, to int) { jumps = append(jumps, jump{from, to}) }})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 40, Height: 9})
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 40, Height: 10})
 	return next.(Model), e, &jumps
 }
 
@@ -168,8 +168,8 @@ func TestSectionRowFollowsSectionJumps(t *testing.T) {
 	m, _, _ := newJumpTest(t, parseMD(t, sections))
 	for _, tt := range []struct{ keys, want string }{{"e", "One"}, {"e", "Two"}, {"w", "One"}, {"G", "Three"}} {
 		m, _ = typeKeys(t, m, tt.keys)
-		if lines := strings.Split(m.Render(), "\n"); strings.TrimSpace(lines[len(lines)-2]) != tt.want {
-			t.Errorf("after %q the section row is %q, want %q", tt.keys, lines[len(lines)-2], tt.want)
+		if section, _, _ := statusLines(m); strings.TrimSpace(section) != tt.want {
+			t.Errorf("after %q the section row is %q, want %q", tt.keys, section, tt.want)
 		}
 	}
 }

@@ -103,18 +103,17 @@ func TestHeadingAt(t *testing.T) {
 	}
 }
 
-func TestViewHasTwoStatusRows(t *testing.T) {
+func TestViewHasThreeStatusRows(t *testing.T) {
 	m, e, _ := newTestMD(t, "intro\n\n# Title\n\nalpha beta gamma\n")
-	row := func() (string, string) {
-		lines := strings.Split(m.Render(), "\n")
-		return lines[len(lines)-2], lines[len(lines)-1]
-	}
-	section, progress := row()
-	if strings.TrimSpace(section) != "" || !contains(progress, "60 wpm") {
-		t.Errorf("before the first heading: section %q, progress %q", section, progress)
+	section, progress, message := statusLines(m)
+	if strings.TrimSpace(section) != "" || !contains(progress, "60 wpm") || strings.TrimSpace(message) != "" {
+		t.Errorf("before the first heading: section %q, progress %q, message %q", section, progress, message)
 	}
 	e.Seek(2)
-	section, progress = row()
+	section, progress, message = statusLines(m)
+	if strings.TrimSpace(message) != "" {
+		t.Errorf("message row %q, want blank", message)
+	}
 	if section != "Title" {
 		t.Errorf("section row %q, want Title", section)
 	}
@@ -149,12 +148,12 @@ func TestSectionRowNeedsFiveRows(t *testing.T) {
 		height  int
 		section bool
 	}{{3, false}, {4, false}, {5, true}, {6, true}} {
-		lines := strings.Split(resize(t, m, 40, tc.height).Render(), "\n")
-		if len(lines) != tc.height || !contains(lines[len(lines)-1], "wpm") {
-			t.Fatalf("height %d: %d lines, last %q", tc.height, len(lines), lines[len(lines)-1])
+		sized := resize(t, m, 40, tc.height)
+		if lines := screenLines(sized); len(lines) != tc.height || !contains(progressLine(sized), "wpm") {
+			t.Fatalf("height %d: %d lines, progress %q", tc.height, len(lines), progressLine(sized))
 		}
-		if got := strings.TrimSpace(lines[len(lines)-2]) == "Title"; got != tc.section {
-			t.Errorf("height %d: section row shown %v, want %v", tc.height, got, tc.section)
+		if section, _, _ := statusLines(sized); (strings.TrimSpace(section) == "Title") != tc.section {
+			t.Errorf("height %d: section row shown %v, want %v", tc.height, !tc.section, tc.section)
 		}
 	}
 }

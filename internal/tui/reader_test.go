@@ -62,7 +62,7 @@ func TestPlainWithoutColor(t *testing.T) {
 func TestColorOption(t *testing.T) {
 	m, e, _ := newTest(t, "reading is fun")
 	m = New(m.doc, e, Options{Color: true})
-	m = resize(t, m, 40, 9)
+	m = resize(t, m, 40, 10)
 	if !strings.Contains(m.Render(), "\x1b[") {
 		t.Errorf("no escape codes with Color on:\n%q", m.Render())
 	}

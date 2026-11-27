@@ -112,7 +112,7 @@ func TestDummyFeatureNeedsNoSharedFile(t *testing.T) {
 func TestDummyFeatureHooks(t *testing.T) {
 	addDummyFeature(t)
 	m, _, _ := newTest(t, "one two three")
-	m = resize(t, m, 70, 9)
+	m = resize(t, m, 70, 10)
 	wpm := m.engine.Config().WPM
 
 	m, _ = typeKeys(t, m, "s")

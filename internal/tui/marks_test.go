@@ -57,7 +57,7 @@ func newMarks(t *testing.T, opts Options) (Model, *timing.Engine) {
 	clk := timing.NewFakeClock()
 	e := timing.New(d, timing.DefaultConfig(), clk)
 	opts.Clock = clk
-	next, _ := New(d, e, opts).Update(tea.WindowSizeMsg{Width: 40, Height: 9})
+	next, _ := New(d, e, opts).Update(tea.WindowSizeMsg{Width: 40, Height: 10})
 	return next.(Model), e
 }
 
@@ -284,8 +284,8 @@ func TestMarksList(t *testing.T) {
 	if strings.Contains(out, "\x1b") {
 		t.Errorf("colorless render has escapes:\n%q", out)
 	}
-	if n := len(lines(m)); n != 9 {
-		t.Errorf("%d lines, want 9", n)
+	if n := len(lines(m)); n != 10 {
+		t.Errorf("%d lines, want 10", n)
 	}
 	if typed(t, m, "G"); e.Pos() != 9 {
 		t.Errorf("a key moved the reader behind the list: %d", e.Pos())
@@ -346,7 +346,7 @@ func TestMarksListEscCloses(t *testing.T) {
 
 func TestMarksListWideScreenKeepsReader(t *testing.T) {
 	m, _ := newMarks(t, Options{})
-	m = typed(t, resize(t, m, 80, 9), "M")
+	m = typed(t, resize(t, m, 80, 10), "M")
 	if !strings.Contains(m.Render(), "[Marks]") || !strings.Contains(m.Render(), "Intro") {
 		t.Errorf("list does not sit beside the reader:\n%s", m.Render())
 	}

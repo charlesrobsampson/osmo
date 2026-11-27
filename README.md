@@ -30,9 +30,11 @@ Flags go before the path. A path cannot be combined with `-c`.
 An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
 `osmo file.md` shows the reader: the current word in the middle of the screen
-with its pivot letter on a fixed column, and two status rows at the bottom: the
-current section title, then the speed, how far along you are and the time left. It
-starts paused. Files ending in `.md` or `.markdown` are read as Markdown, any
+with its pivot letter on a fixed column, and three rows at the bottom: the
+current section title, then the speed, how far along you are and the time left, then
+a message row that is blank until a message or the command line needs it, so nothing
+above it moves. On a screen under six rows there is no room for it and a message
+takes the place of the progress row. It starts paused. Files ending in `.md` or `.markdown` are read as Markdown, any
 other file as plain text. The reader needs a terminal.
 
 | Key | Does |
@@ -100,7 +102,7 @@ entry. Everything works without color.
 | yw, yy, yp, ys | copy the word, sentence, paragraph or section being read |
 | y (in peek) | copy what peek shows: the sentence it is on, the paragraph or the section |
 
-The bottom status row says what was copied ("copied: 41 words") until the next key,
+The message row says what was copied ("copied: 41 words") until the next key,
 or why it failed. Text is the words with single spaces, and a blank line
 between paragraphs. A section copy carries its tables, code, images and
 diagrams as raw Markdown, code and diagrams inside their fences. `ys` needs a
@@ -139,7 +141,7 @@ Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
 - **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The current word is flanked by em dashes (`— word —`), in color and in plain text, and the others are not marked. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
 - **page** is the text wrapped into lines: the current paragraph's neighbourhood with the current line on the word row and the current word marked. The text moves up a line at a time as you read.
 
-Both keys say the new mode in the status line until the next key. Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
+Both keys say the new mode on the message row until the next key. Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
 
 ## Long tokens
 
@@ -196,7 +198,7 @@ esc closes peek first, then the search.
 | / | search: type a query |
 | n, N | next, previous match of the last search |
 
-Search (`/`) pauses the reader and opens a prompt on the bottom status row. The query
+Search (`/`) pauses the reader and opens a prompt on the message row. The query
 is plain text, not a regular expression, and ignores case unless it has an
 uppercase letter. It matches over the whole document, across sentence and
 paragraph ends, so `sat. the` finds that run of words. Results show as snippets
@@ -253,8 +255,8 @@ osmo starts on `quiet`. A preset says which panes are on screen:
 
 | Preset | Shows |
 |---|---|
-| bare | the reader alone; the title row and the two status rows stay blank unless a message or the search prompt needs the bottom one |
-| quiet | the reader and the two status rows |
+| bare | the reader alone; the title row and the section and progress rows stay blank; the message row shows a message or a prompt when there is one |
+| quiet | the reader and the section, progress and message rows |
 | guided | quiet and the keys row under the reader (a hint to press `?`) |
 | dash | quiet and a right column with the Stats and Keys tabs |
 | cockpit | the tree on the left, the stats on the right and the keys row (the hint) under them |
@@ -358,13 +360,13 @@ The last document is one more small file, `last.json`, in the same directory, ho
 
 | Key | Does |
 |---|---|
-| : | open the command line on the bottom status row |
+| : | open the command line on the message row |
 
 `:` pauses the reader and opens a prompt. Enter runs the line, esc cancels,
 backspace and ctrl+u edit, up and down walk the lines already run, and ctrl+c
 quits. Words are split at spaces; single or double quotes keep a space in a
 word. Changes last until osmo quits unless `:w` saves them to the config file.
-A line that is wrong changes nothing and says why in the status row.
+A line that is wrong changes nothing and says why on the message row.
 
 | Command | Does |
 |---|---|
@@ -383,6 +385,7 @@ A line that is wrong changes nothing and says why in the status row.
 | `:q` | quit, saving the place as the quit key does; it warns instead while a `:set` or `:map` change is not saved |
 | `:q!` | quit without saving the place or the changes |
 | `:help` | open the full help |
+| `:help commands` | explain every command, with an example each |
 | `:help wpm` | say what a setting is and what it takes |
 
 `:set` takes the keys of the config file (`wpm`, `mode`, `comma_mult`,
@@ -408,7 +411,7 @@ below it. A pane that is hidden has its place too: when it is shown it appears
 where it was put. The reader always stays in the row and takes what the other
 panes leave, so it cannot be resized, and the tree and stats cannot go above
 or below it. Focusing the tree gives it the keys, as `t` does; the other panes
-only take the focus, which the status row names. The commands do the same by name:
+only take the focus, which the message row names. The commands do the same by name:
 
 | Command | Does |
 |---|---|
@@ -425,7 +428,7 @@ comments, the order and every other key stay as they are, and a file that is
 not there yet is started from the template. The values are checked by the same
 limits as when the file is read, and a keymap that clashes is refused, before
 anything is written. The file is replaced all at once, so a failure leaves the
-old one and says why in the status row; the reader keeps going. A file that
+old one and says why on the message row; the reader keeps going. A file that
 does not load is never written over: fix it (`osmo config check`) first.
 
 The parts: `-l` is the layout (`preset`), `-c` the colors, `-k` the keys

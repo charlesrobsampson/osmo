@@ -14,8 +14,9 @@ const helpExt = "help"
 
 // helpState is the full help: whether it is open and the first line shown.
 type helpState struct {
-	open bool
-	top  int
+	open     bool
+	commands bool // the page of commands instead of the keys
+	top      int
 }
 
 func helpOpen(m Model) bool { return ext[helpState](m, helpExt).open }
@@ -24,6 +25,17 @@ func helpOpen(m Model) bool { return ext[helpState](m, helpExt).open }
 // the tree and the other views, which only work inside them. Lines are not
 // wrapped, so their number does not depend on the screen.
 func (m Model) helpLines() []string {
+	if ext[helpState](m, helpExt).commands {
+		lines := []string{"osmo commands", ""}
+		for _, c := range commands() {
+			lines = append(lines, c.usage)
+			for _, l := range strings.Split(c.about, "\n") {
+				lines = append(lines, "  "+l)
+			}
+			lines = append(lines, "  example: "+c.example, "")
+		}
+		return lines[:len(lines)-1]
+	}
 	lines := []string{"osmo keys", ""}
 	for _, g := range m.keyGroups() {
 		lines = append(lines, g.name)
@@ -55,10 +67,10 @@ func (m Model) helpLines() []string {
 // helpRange is how far the help can scroll: the first line of the last page.
 func (m Model) helpRange() int { return max(len(m.helpLines())-m.paneRows(), 0) }
 
-func (m *Model) openHelp() {
+func (m *Model) openHelp(commandsPage bool) {
 	m.stop()
 	m.endHold()
-	setExt(m, helpExt, helpState{open: true})
+	setExt(m, helpExt, helpState{open: true, commands: commandsPage})
 }
 
 func init() {
@@ -127,7 +139,7 @@ func init() {
 		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Help: func(m *Model) tea.Cmd {
-				m.openHelp()
+				m.openHelp(false)
 				return nil
 			},
 		}})

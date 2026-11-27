@@ -12,7 +12,7 @@ import (
 )
 
 // newTest builds a model over text with a fake clock at 60 wpm (one second a
-// word before pauses), sized 40x9.
+// word before pauses), sized 40x10.
 func newTest(t testing.TB, text string) (Model, *timing.Engine, *timing.FakeClock) {
 	t.Helper()
 	d, err := doc.ParseText(strings.NewReader(text))
@@ -38,7 +38,7 @@ func newTestDoc(t testing.TB, d *doc.Document) (Model, *timing.Engine, *timing.F
 	cfg.WPM = 60
 	e := timing.New(d, cfg, clk)
 	m := New(d, e, Options{Clock: clk})
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 40, Height: 9})
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 40, Height: 10})
 	return next.(Model), e, clk
 }
 

@@ -193,7 +193,7 @@ func TestTabClearsToggles(t *testing.T) {
 }
 
 func TestPanesDropOnSmallScreens(t *testing.T) {
-	m := toPreset(t, newPresetModel(t, 40, 10), "cockpit")
+	m := toPreset(t, newPresetModel(t, 40, 11), "cockpit")
 	got := m.Render()
 	for _, gone := range []string{"speed 60 wpm", ">*- One"} {
 		if strings.Contains(got, gone) {
@@ -201,9 +201,9 @@ func TestPanesDropOnSmallScreens(t *testing.T) {
 		}
 	}
 	if !strings.Contains(got, "for all keys") {
-		t.Errorf("keys row missing on a 10 row screen:\n%s", got)
+		t.Errorf("keys row missing on an 11 row screen:\n%s", got)
 	}
-	for _, h := range []int{6, 9} {
+	for _, h := range []int{6, 10} {
 		short := toPreset(t, newPresetModel(t, 80, h), "cockpit")
 		if strings.Contains(short.Render(), "for all keys") {
 			t.Errorf("keys row on a %d row screen:\n%s", h, short.Render())
@@ -283,19 +283,22 @@ func TestBareKeepsMessagesAndPrompts(t *testing.T) {
 	}
 }
 
-func TestPromptTakesTheProgressRowInEveryPreset(t *testing.T) {
+func TestPromptTakesTheMessageRowInEveryPreset(t *testing.T) {
 	for _, p := range layout.Presets() {
 		t.Run(p.Name, func(t *testing.T) {
 			m, _ := send(t, toPreset(t, newPresetModel(t, 80, 24), p.Name), press('/'))
-			lines := strings.Split(m.Render(), "\n")
-			if !strings.HasPrefix(lines[len(lines)-1], "/") {
-				t.Errorf("prompt row is %q", lines[len(lines)-1])
+			section, progress, prompt := statusLines(m)
+			if !strings.HasPrefix(prompt, "/") {
+				t.Errorf("prompt row is %q", prompt)
+			}
+			if !p.QuietStatus && !strings.Contains(progress, "wpm") {
+				t.Errorf("the prompt replaced the progress row: %q", progress)
 			}
 			wantSection := "One"
 			if p.QuietStatus {
 				wantSection = ""
 			}
-			if got := strings.TrimSpace(lines[len(lines)-2]); got != wantSection {
+			if got := strings.TrimSpace(section); got != wantSection {
 				t.Errorf("section row is %q, want %q", got, wantSection)
 			}
 		})
