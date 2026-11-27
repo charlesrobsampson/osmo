@@ -35,13 +35,16 @@ const maxGrow = 1000
 // of the reader, tree and stats across one row, and KeysTop, whether the keys
 // row is above it; they are still read, and written when they say it all. Grow
 // is the change in a pane's width and Tall the change in the height of a pane
-// alone in its row (the keys' height is Grow["keys"] in those files).
+// alone in its row (the keys' height is Grow["keys"] in those files). Height
+// is the height in cells of a row that has other panes, under the pane that
+// was resized; files from before it do not have it.
 type Arrangement struct {
 	Rows    [][]string     `json:"rows,omitempty"`
 	Row     []string       `json:"row,omitempty"`
 	KeysTop bool           `json:"keys_top,omitempty"`
 	Grow    map[string]int `json:"grow,omitempty"`
 	Tall    map[string]int `json:"tall,omitempty"`
+	Height  map[string]int `json:"height,omitempty"`
 }
 
 func nonZero(m map[string]int) map[string]int {
@@ -63,7 +66,7 @@ func (a *Arrangement) normal() *Arrangement {
 	if a == nil {
 		return nil
 	}
-	n := &Arrangement{Row: slices.Clone(a.Row), KeysTop: a.KeysTop, Grow: nonZero(a.Grow), Tall: nonZero(a.Tall)}
+	n := &Arrangement{Row: slices.Clone(a.Row), KeysTop: a.KeysTop, Grow: nonZero(a.Grow), Tall: nonZero(a.Tall), Height: nonZero(a.Height)}
 	for _, row := range a.Rows {
 		n.Rows = append(n.Rows, slices.Clone(row))
 	}
@@ -74,7 +77,7 @@ func (a *Arrangement) normal() *Arrangement {
 	if slices.EqualFunc(n.Rows, naturalRows, slices.Equal) && n.Grow["keys"] == 0 {
 		n.Rows = nil
 	}
-	if n.Rows == nil && n.Row == nil && !n.KeysTop && n.Grow == nil && n.Tall == nil {
+	if n.Rows == nil && n.Row == nil && !n.KeysTop && n.Grow == nil && n.Tall == nil && n.Height == nil {
 		return nil
 	}
 	return n
@@ -115,6 +118,14 @@ func (a *Arrangement) problem() string {
 			}
 		}
 	}
+	for pane, cells := range a.Height {
+		switch {
+		case !slices.Contains(layoutPanes, pane):
+			return fmt.Sprintf("height: %q is not one of %s", pane, strings.Join(layoutPanes, ", "))
+		case cells < 1 || cells > maxGrow:
+			return fmt.Sprintf("height.%s: %d is out of range: must be from 1 to %d", pane, cells, maxGrow)
+		}
+	}
 	return ""
 }
 
@@ -137,11 +148,12 @@ func (a *Arrangement) jsonText() string {
 		members = append(members, `"keys_top": true`)
 	}
 	for _, sizes := range []struct {
-		name string
-		by   map[string]int
-	}{{"grow", n.grown()}, {"tall", n.tall()}} {
+		name  string
+		by    map[string]int
+		panes []string
+	}{{"grow", n.grown(), growPanes}, {"tall", n.tall(), growPanes}, {"height", n.height(), layoutPanes}} {
 		var cells []string
-		for _, pane := range growPanes {
+		for _, pane := range sizes.panes {
 			if v, ok := sizes.by[pane]; ok {
 				cells = append(cells, fmt.Sprintf("%q: %d", pane, v))
 			}
@@ -158,6 +170,13 @@ func (a *Arrangement) grown() map[string]int {
 		return nil
 	}
 	return a.Grow
+}
+
+func (a *Arrangement) height() map[string]int {
+	if a == nil {
+		return nil
+	}
+	return a.Height
 }
 
 func (a *Arrangement) tall() map[string]int {
@@ -178,7 +197,7 @@ func readArrange(dec *json.Decoder, text []byte, key string, line int) (*Arrange
 	one := json.NewDecoder(strings.NewReader(string(raw)))
 	one.DisallowUnknownFields()
 	if err := one.Decode(&a); err != nil {
-		return nil, &Error{Line: line, Key: key, Msg: "want an object with rows, grow and tall (or row and keys_top): " + err.Error()}
+		return nil, &Error{Line: line, Key: key, Msg: "want an object with rows, grow, tall and height (or row and keys_top): " + err.Error()}
 	}
 	if msg := a.problem(); msg != "" {
 		return nil, &Error{Line: line, Key: key, Msg: msg}

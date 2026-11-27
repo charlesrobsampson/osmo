@@ -9,8 +9,10 @@ const (
 	PaneMoveDown   Action = "pane_move_down"   // move the focused pane below
 	PaneMoveUp     Action = "pane_move_up"     // move the focused pane above
 	PaneMoveRight  Action = "pane_move_right"  // move the focused pane to the right edge
-	PaneGrow       Action = "pane_grow"        // make the focused pane bigger
-	PaneShrink     Action = "pane_shrink"      // make the focused pane smaller
+	PaneGrow       Action = "pane_grow"        // make the focused pane's row taller
+	PaneShrink     Action = "pane_shrink"      // make the focused pane's row shorter
+	PaneWider      Action = "pane_wider"       // make the focused pane wider
+	PaneNarrower   Action = "pane_narrower"    // make the focused pane narrower
 )
 
 func init() {
@@ -25,5 +27,7 @@ func init() {
 		{"ctrl+w L", PaneMoveRight},
 		{"ctrl+w +", PaneGrow},
 		{"ctrl+w -", PaneShrink},
+		{"ctrl+w >", PaneWider},
+		{"ctrl+w <", PaneNarrower},
 	}})
 }

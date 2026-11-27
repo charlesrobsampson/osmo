@@ -137,24 +137,27 @@ func TestFocusingTheTreeGivesItTheKeys(t *testing.T) {
 	}
 }
 
-func TestResizeByChordAndCommand(t *testing.T) {
+func TestResizeWidthByChordAndCommand(t *testing.T) {
 	m := cockpit(t)
 	was := rectOf(m, layout.SlotTree).W
-	m = chord(t, chord(t, m, "h"), "+")
+	m = chord(t, chord(t, m, "h"), ">")
 	if got := rectOf(m, layout.SlotTree).W; got != was+1 {
-		t.Errorf("tree %d wide after ctrl-w +, was %d", got, was)
+		t.Errorf("tree %d wide after ctrl-w >, was %d", got, was)
 	}
-	m, _ = command(t, m, "resize tree +5")
+	m, _ = command(t, m, "resize tree width +5")
 	if got := rectOf(m, layout.SlotTree).W; got != was+6 {
-		t.Errorf("tree %d wide after :resize tree +5, want %d", got, was+6)
+		t.Errorf("tree %d wide after :resize tree width +5, want %d", got, was+6)
 	}
-	m, _ = command(t, m, "resize tree -3")
+	m, _ = command(t, m, "resize tree width -3")
 	if got := rectOf(m, layout.SlotTree).W; got != was+3 {
 		t.Errorf("tree %d wide after -3, want %d", got, was+3)
 	}
-	m = chord(t, m, "-")
+	m = chord(t, m, "<")
 	if got := rectOf(m, layout.SlotTree).W; got != was+2 {
-		t.Errorf("tree %d wide after ctrl-w -, want %d", got, was+2)
+		t.Errorf("tree %d wide after ctrl-w <, want %d", got, was+2)
+	}
+	if got := message(m); got != "tree is now 33 wide" && !strings.Contains(got, "wide") {
+		t.Errorf("status = %q, want the new width", got)
 	}
 	for i, line := range strings.Split(m.Render(), "\n") {
 		if w := cellWidth(line); w > m.width {
@@ -163,14 +166,75 @@ func TestResizeByChordAndCommand(t *testing.T) {
 	}
 }
 
+func TestResizeHeightOfASharedRow(t *testing.T) {
+	m, _ := command(t, cockpit(t), "resize tree -4")
+	was := rectOf(m, layout.SlotTree)
+	m = chord(t, chord(t, m, "h"), "+")
+	if got := rectOf(m, layout.SlotTree); got.H != was.H+1 || got.W != was.W {
+		t.Errorf("tree %v after ctrl-w +, was %v: want one row taller and as wide", got, was)
+	}
+	if got := rectOf(m, layout.SlotReader).H; got != was.H+1 {
+		t.Errorf("the reader is %d tall, want %d: the whole row grows", got, was.H+1)
+	}
+	m, _ = command(t, m, "resize tree +2")
+	if got := rectOf(m, layout.SlotTree).H; got != was.H+3 {
+		t.Errorf("tree %d tall after :resize tree +2, want %d", got, was.H+3)
+	}
+	m, _ = command(t, m, "resize stats height -1")
+	if got := rectOf(m, layout.SlotStats).H; got != was.H+2 {
+		t.Errorf("stats %d tall after height -1, want %d", got, was.H+2)
+	}
+	m = chord(t, focusing(m, layout.SlotTree), "-")
+	if got := rectOf(m, layout.SlotTree).H; got != was.H+1 {
+		t.Errorf("tree %d tall after ctrl-w -, want %d", got, was.H+1)
+	}
+	if got := message(m); !strings.Contains(got, "row is now") {
+		t.Errorf("status = %q, want the new height", got)
+	}
+}
+
 func TestResizeCountsFromBeforeTheKey(t *testing.T) {
+	for _, tt := range []struct {
+		key        string
+		wide, tall int
+	}{{">", 3, 0}, {"+", 0, 3}, {"<", -3, 0}, {"-", 0, -3}} {
+		t.Run(tt.key, func(t *testing.T) {
+			m, _ := command(t, cockpit(t), "resize stats -6")
+			was := rectOf(m, layout.SlotStats)
+			m = chord(t, m, "l")
+			m, _ = send(t, m, press('3'))
+			m = chord(t, m, tt.key)
+			if got := rectOf(m, layout.SlotStats); got.W != was.W+tt.wide || got.H != was.H+tt.tall {
+				t.Errorf("stats %v after 3 ctrl-w %s, was %v: want %d wider and %d taller", got, tt.key, was, tt.wide, tt.tall)
+			}
+		})
+	}
+}
+
+func TestWidthOfAPaneAloneInItsRowIsRefused(t *testing.T) {
 	m := cockpit(t)
-	was := rectOf(m, layout.SlotStats).W
-	m = chord(t, m, "l")
-	m, _ = send(t, m, press('3'))
-	m = chord(t, m, "+")
-	if got := rectOf(m, layout.SlotStats).W; got != was+3 {
-		t.Errorf("stats %d wide, want %d", got, was+3)
+	m = chord(t, focusing(m, layout.SlotKeys), ">")
+	if got := message(m); !strings.Contains(got, "alone in its row") {
+		t.Errorf("status = %q, want the reason the keys have no width", got)
+	}
+	if !reflect.DeepEqual(m.Arrangement(), layout.Natural()) {
+		t.Error("the refused key changed the arrangement")
+	}
+}
+
+func TestHeightLimitsKeepTheReaderItsRows(t *testing.T) {
+	m, _ := command(t, cockpit(t), "move tree up")
+	m, _ = command(t, m, "resize tree +500")
+	if got := rectOf(m, layout.SlotReader).H; got != readerMinRows {
+		t.Errorf("reader %d tall after a huge +, want the least, %d", got, readerMinRows)
+	}
+	m, _ = command(t, m, "resize tree -500")
+	if got := rectOf(m, layout.SlotTree).H; got != 1 {
+		t.Errorf("tree row %d tall, want 1", got)
+	}
+	m, _ = command(t, m, "resize reader -500")
+	if got := rectOf(m, layout.SlotReader).H; got != readerMinRows {
+		t.Errorf("reader row %d tall, want the least, %d", got, readerMinRows)
 	}
 }
 
@@ -223,8 +287,16 @@ func TestMoveAndResizeCommands(t *testing.T) {
 				t.Errorf("rows = %v, want the keys at the left end of one row", rows)
 			}
 		}, "moved keys left"},
-		{"reader cannot resize", []string{"resize reader +3"}, nil, "takes what the other panes leave"},
-		{"a bare number grows", []string{"resize tree 5"}, func(t *testing.T, m Model) {}, "tree is now"},
+		{"reader cannot be made wider", []string{"resize reader width +3"}, nil, "takes what the other panes leave"},
+		{"the reader's row can be made shorter", []string{"resize reader -1"}, func(t *testing.T, m Model) {
+			if rectOf(m, layout.SlotReader).H != rectOf(cockpit(t), layout.SlotReader).H-1 {
+				t.Error("the reader's row did not shrink")
+			}
+		}, "reader row is now"},
+		{"a bare number grows the height", []string{"resize tree -6", "resize tree 5"}, nil, "tree row is now"},
+		{"a row that fills the screen cannot grow", []string{"resize tree 5"}, nil, "no room to change it"},
+		{"no such dimension", []string{"resize tree depth +1"}, nil, `no dimension "depth"`},
+		{"width of a pane alone in its row", []string{"resize keys width +1"}, nil, "alone in its row"},
 		{"resize needs a number", []string{"resize tree +x"}, nil, "number of cells"},
 		{"resize missing amount", []string{"resize tree"}, nil, "Try :resize tree +5"},
 		{"resize unknown pane", []string{"resize nope +1"}, nil, `no pane "nope"`},
@@ -254,7 +326,7 @@ func equalArrangement(a, b layout.Arrangement) bool {
 
 func TestReaderStaysInTheLayout(t *testing.T) {
 	steps := []string{"move reader left", "move reader right", "move tree left", "move stats right",
-		"move keys up", "resize tree +80", "resize stats +80", "resize keys +80", "resize tree -80"}
+		"move keys up", "resize tree +80", "resize stats +80", "resize keys +80", "resize tree -80", "resize tree width +80"}
 	for _, size := range [][2]int{{100, 20}, {60, 12}, {30, 8}} {
 		m := toPreset(t, newPresetModel(t, size[0], size[1]), "cockpit")
 		for _, line := range steps {
@@ -345,5 +417,35 @@ func TestFocusWithNowhereToGoSaysSo(t *testing.T) {
 	m = chord(t, m, "h")
 	if got := message(m); got != "no pane left of tree" {
 		t.Errorf("status = %q", got)
+	}
+}
+
+func TestKeysPaneAndHelpListTheFourResizeKeys(t *testing.T) {
+	pane := strings.Join(paneRows(t, keysScreen(t)), "\n")
+	for _, want := range []string{"pane grow", "pane shrink", "pane wider", "pane narrower"} {
+		if !strings.Contains(pane, want) {
+			t.Errorf("the keys pane lacks %q:\n%s", want, pane)
+		}
+	}
+	help := helpScreen(t, 100, 100).Render()
+	for _, want := range []string{"ctrl+w +", "ctrl+w -", "ctrl+w >", "ctrl+w <"} {
+		if !strings.Contains(strings.ReplaceAll(help, "ctrl+w+", "ctrl+w +"), want) {
+			t.Errorf("the help lacks %q", want)
+		}
+	}
+}
+
+func TestHeightOfARowOnAScreenTooShortForTheKeysIsWhatIsDrawn(t *testing.T) {
+	m := resize(t, cockpit(t), 100, 8)
+	was := rectOf(m, layout.SlotReader).H
+	m, _ = command(t, m, "resize reader -1")
+	if got := rectOf(m, layout.SlotReader).H; got != was {
+		t.Fatalf("reader drawn %d tall, was %d: the only drawn row cannot change", got, was)
+	}
+	if got := message(m); !strings.Contains(got, "no room to change it") {
+		t.Errorf("status = %q, want it to say there is no room", got)
+	}
+	if len(m.Arrangement().Height) != 0 {
+		t.Errorf("a height the screen does not show was kept: %v", m.Arrangement().Height)
 	}
 }

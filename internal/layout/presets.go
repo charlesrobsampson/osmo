@@ -111,13 +111,7 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 			}
 			row.Children = append(row.Children, pane)
 		}
-		switch only := present[0]; {
-		case !alone || only == SlotReader:
-		case only == SlotKeys:
-			row.Size.Fixed = a.size(only, d.Keys, true)
-		case a.Tall[only] != 0:
-			row.Size.Fixed = a.size(only, d.Tall(only), true)
-		}
+		row.Size.Fixed = a.rowHeight(present, d)
 		root.Children = append(root.Children, row)
 	}
 	return Tree{Root: root, Reserve: p.Reveal}
