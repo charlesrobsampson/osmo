@@ -104,11 +104,9 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 		}
 		alone := len(present) == 1
 		row := Node{Axis: Row}
-		// Without the reader the last pane takes what the others leave.
-		takesRest := !slices.Contains(present, SlotReader)
-		for i, slot := range present {
+		for _, slot := range present {
 			pane := Node{Slot: slot, Hidden: hide && slot != SlotReader}
-			if slot != SlotReader && !alone && !(takesRest && i == len(present)-1) {
+			if slot != SlotReader && !alone {
 				pane.Size.Fixed = a.size(slot, d.Wide(slot), false)
 			}
 			row.Children = append(row.Children, pane)
