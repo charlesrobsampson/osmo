@@ -86,6 +86,16 @@ type Options struct {
 
 	// SaveEvery is the time between saves; zero is 30 seconds.
 	SaveEvery time.Duration
+
+	// Mode and Preset name the read mode and the layout to start in; empty
+	// is pivot and quiet. They only set the start: the keys change them from
+	// there. A name that is not one of them is the default.
+	Mode   string
+	Preset string
+
+	// Blocks is what the reader does at each kind of block; a kind left out
+	// pauses.
+	Blocks BlockSettings
 }
 
 // DefaultSaveEvery is the time between saves when Options.SaveEvery is zero.

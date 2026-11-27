@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -74,7 +75,8 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		d = &doc.Document{}
 	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock, marks: &markState{data: opts.Marks, saved: true}}
-	m.setPreset(layout.PresetIndex(layout.DefaultPreset))
+	m.setPreset(max(layout.PresetIndex(opts.Preset), layout.PresetIndex(layout.DefaultPreset)))
+	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2
@@ -82,6 +84,9 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
 	if m.clock == nil {
 		m.clock = timing.RealClock{}
+	}
+	if opts.Blocks != nil {
+		m = m.WithBlocks(opts.Blocks)
 	}
 	return m.WithKeymap(keys.Home())
 }
