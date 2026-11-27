@@ -13,6 +13,7 @@ type ClashKind int
 const (
 	Duplicate ClashKind = iota // the same sequence is bound twice
 	Prefix                     // a sequence is a whole binding and the start of a longer one
+	Reserved                   // a digit from 1 to 9, which starts a count
 )
 
 // Clash is two bindings that cannot both work. Seq and Action are the first;
@@ -27,6 +28,8 @@ type Clash struct {
 
 func (c Clash) String() string {
 	switch {
+	case c.Kind == Reserved:
+		return fmt.Sprintf("%q (%s) is reserved: digits typed before a key are a count", c.Seq, c.Action)
 	case c.Kind == Prefix:
 		return fmt.Sprintf("%q (%s) is the start of %q (%s), so %q can never be reached", c.Seq, c.Action, c.Other, c.OtherAction, c.Other)
 	case c.Action == c.OtherAction:
@@ -57,6 +60,9 @@ func Check(bs []Binding) []Clash {
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Seq < sorted[j].Seq })
 	var out []Clash
 	for i, b := range sorted {
+		if len(b.Seq) == 1 && b.Seq[0] >= '1' && b.Seq[0] <= '9' {
+			out = append(out, Clash{Kind: Reserved, Seq: b.Seq, Action: b.Action})
+		}
 		if i > 0 && sorted[i-1].Seq == b.Seq {
 			out = append(out, Clash{Duplicate, b.Seq, sorted[i-1].Action, "", b.Action})
 			continue

@@ -35,6 +35,9 @@ func keyName(msg tea.KeyPressMsg) string {
 
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	k := msg.Key()
+	if next, ok := m.dropCount(msg); ok {
+		return next, nil
+	}
 	for _, f := range features {
 		if f.key == nil {
 			continue

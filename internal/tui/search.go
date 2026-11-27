@@ -121,20 +121,23 @@ func (m Model) resultsKey(name string) (Model, bool) {
 	return m, true
 }
 
-// stepMatch jumps to the next or previous match from the reader's position,
-// wrapping at the ends.
-func (m Model) stepMatch(forward bool) {
+// stepMatch jumps n matches on from the reader's position, wrapping at the
+// ends, in one jump.
+func (m Model) stepMatch(forward bool, n int) {
 	ms, pos := m.search.matches, m.engine.Pos()
 	if len(ms) == 0 {
 		return
 	}
-	var i int
-	if forward {
-		i = sort.Search(len(ms), func(i int) bool { return ms[i].Pos > pos }) % len(ms)
-	} else {
-		i = (sort.Search(len(ms), func(i int) bool { return ms[i].Pos >= pos }) - 1 + len(ms)) % len(ms)
+	for range n {
+		var i int
+		if forward {
+			i = sort.Search(len(ms), func(i int) bool { return ms[i].Pos > pos }) % len(ms)
+		} else {
+			i = (sort.Search(len(ms), func(i int) bool { return ms[i].Pos >= pos }) - 1 + len(ms)) % len(ms)
+		}
+		pos = ms[i].Pos
 	}
-	m.jump(ms[i].Pos)
+	m.jump(pos)
 }
 
 // currentMatch is the index of the match the reader is on, or -1.
@@ -229,11 +232,11 @@ func init() {
 				return nil
 			},
 			keys.SearchNext: func(m *Model) tea.Cmd {
-				m.stepMatch(true)
+				m.stepMatch(true, max(m.matcher.Count(), 1))
 				return nil
 			},
 			keys.SearchPrev: func(m *Model) tea.Cmd {
-				m.stepMatch(false)
+				m.stepMatch(false, max(m.matcher.Count(), 1))
 				return nil
 			},
 		}})

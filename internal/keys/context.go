@@ -14,6 +14,7 @@ type ContextKey struct {
 // help, in the order the full help shows them.
 func Contexts() []ContextKey {
 	return []ContextKey{
+		{"counts", "", []string{"1-9"}, "before w e h l n N, or j k in the tree and peek, repeat it: 12w; esc clears"},
 		{"peek", Peek, nil, "next level"},
 		{"peek", HoldForward, nil, "scroll down"},
 		{"peek", HoldBack, nil, "scroll up"},

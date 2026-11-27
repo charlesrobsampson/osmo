@@ -87,11 +87,23 @@ func init() {
 			return nil
 		},
 		keys.SentencePrev: func(m *Model) tea.Cmd {
-			m.engine.Seek(m.prevSentence())
+			for range max(m.matcher.Count(), 1) {
+				from := m.engine.Pos()
+				m.engine.Seek(m.prevSentence())
+				if m.engine.Pos() == from {
+					break
+				}
+			}
 			return nil
 		},
 		keys.SentenceNext: func(m *Model) tea.Cmd {
-			m.engine.Seek(m.nextSentence())
+			for range max(m.matcher.Count(), 1) {
+				from := m.engine.Pos()
+				m.engine.Seek(m.nextSentence())
+				if m.engine.Pos() == from {
+					break
+				}
+			}
 			return nil
 		},
 	}})

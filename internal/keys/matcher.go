@@ -35,6 +35,10 @@ func (m *Matcher) Reset() { m.pending, m.typed, m.count = "", 0, 0 }
 // next key belongs to it.
 func (m *Matcher) Pending() bool { return m.pending != "" }
 
+// Typed is the digits typed and not yet used by a key, or 0 when none. Views
+// that read keys before the matcher use it to take their own count.
+func (m *Matcher) Typed() int { return m.typed }
+
 // Count is the number typed before the key that last matched, or 0 when none
 // was. It is only valid until the next Feed.
 func (m *Matcher) Count() int { return m.count }
