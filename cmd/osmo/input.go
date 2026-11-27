@@ -59,7 +59,7 @@ const (
 	maxInput   = explorer.MaxSize
 )
 
-// checkExt refuses a path whose extension is in unsupportedExt.
+// checkExt refuses a path whose extension explorer.UnsupportedKind names.
 func checkExt(path string) error {
 	if kind, ok := explorer.UnsupportedKind(path); ok {
 		return unsupported(path, kind)
