@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"pgregory.net/rapid"
 )
 
 func TestWideWordsKeepThePivotColumnInEveryMode(t *testing.T) {
@@ -134,5 +136,83 @@ func TestLongCJKWordStaysFast(t *testing.T) {
 	Window(word, 5, 80, Style{Pivot: "7"})
 	if d := time.Since(start); d > time.Second {
 		t.Errorf("Window of a 20000-rune word took %v", d)
+	}
+}
+
+var scriptWords = map[string]string{
+	"devanagari conjunct": "क्षत्रिय",
+	"thai sara am":        "สำนักงาน",
+	"thai stacked marks":  "กิ่งก้าน",
+	"flags":               "🇺🇸🇫🇷🇩🇪🇯",
+	"zwj family":          "👨‍👩‍👧‍👦👨‍👩‍👧‍👦",
+	"skin tone":           "👍🏽👍🏿",
+	"keycap":              "1️⃣2️⃣3️⃣",
+	"tag flag":            "🏴󠁧󠁢󠁥󠁮󠁧󠁿🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+	"hangul jamo":         "각각각각",
+	"tamil":               "தமிழ்நாடு",
+	"arabic marks":        "مُحَمَّد",
+}
+
+func TestScriptsAreNeverCutInsideACluster(t *testing.T) {
+	for name, w := range scriptWords {
+		whole := clusters(w)
+		for width := 4; width <= 14; width++ {
+			for _, line := range []string{clipStart(w, width), clipEnd(w, width)} {
+				if got := cond.StringWidth(line); got > width {
+					t.Errorf("%s @%d: %q is %d cells", name, width, line, got)
+				}
+			}
+			before, pv, after := Split(w)
+			if before+pv+after != w {
+				t.Fatalf("%s: Split lost text", name)
+			}
+			if len(clusters(before))+len(clusters(pv))+len(clusters(after)) != len(whole) {
+				t.Errorf("%s: Split cut a cluster: %q %q %q", name, before, pv, after)
+			}
+			for shift := -width; shift <= width*3; shift++ {
+				if got := cond.StringWidth(strip(Window(w, shift, width, Style{Pivot: "7"}))); got != width {
+					t.Fatalf("%s window @%d shift %d: %d cells", name, width, shift, got)
+				}
+			}
+			if got := cond.StringWidth(strip(Pivot(w, width, Style{}))); got != width {
+				t.Errorf("%s pivot @%d: %d cells", name, width, got)
+			}
+		}
+	}
+}
+
+func TestClustersOfRandomScriptsRejoinAndKeepTheirWidth(t *testing.T) {
+	pieces := make([]string, 0, len(scriptWords)+4)
+	for _, w := range scriptWords {
+		pieces = append(pieces, w)
+	}
+	pieces = append(pieces, "abc", "日本", "\t", "​")
+	rapid.Check(t, func(t *rapid.T) {
+		w := strings.Join(rapid.SliceOf(rapid.SampledFrom(pieces)).Draw(t, "pieces"), "")
+		width := rapid.IntRange(1, 30).Draw(t, "width")
+		if strings.Join(clusters(w), "") != w {
+			t.Fatalf("clusters of %q do not rejoin", w)
+		}
+		before, pv, after := Split(w)
+		if before+pv+after != w {
+			t.Fatalf("Split of %q lost text", w)
+		}
+		shift := rapid.IntRange(-50, 400).Draw(t, "shift")
+		if got := cond.StringWidth(strip(Window(w, shift, width, Style{Pivot: "7"}))); got != width {
+			t.Fatalf("window of %q @%d shift %d: %d cells", w, width, shift, got)
+		}
+		if got := cond.StringWidth(strip(Pivot(w, width, Style{}))); got != width {
+			t.Fatalf("pivot of %q @%d: %d cells", w, width, got)
+		}
+	})
+}
+
+func BenchmarkWindowLongWord(b *testing.B) {
+	for name, word := range map[string]string{"cjk": strings.Repeat("字", 20000), "latin": strings.Repeat("a", 20000)} {
+		b.Run(name, func(b *testing.B) {
+			for range b.N {
+				Window(word, 5, 80, Style{Pivot: "7"})
+			}
+		})
 	}
 }
