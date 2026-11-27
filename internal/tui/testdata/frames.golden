@@ -28,7 +28,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 100x30 box tree-keys=true
 |  [Tree]  Reader              ╻|
 |>*- One                       ┃|
@@ -90,7 +90,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 100x30 plain tree-keys=true
 |  [Tree]  Reader              #|
 |>*- One                       ||
@@ -276,7 +276,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == guided 100x30 box tree-keys=true
 |  [Tree]  Reader              ╻|
 |>*- One                       ┃|
@@ -338,7 +338,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == guided 100x30 plain tree-keys=true
 |  [Tree]  Reader              #|
 |>*- One                       ||
@@ -371,7 +371,7 @@
 |60 wpm · 0% · 0:25 left|
 ||
 == dash 100x30 box tree-keys=false
-|                                                                           ╻ [Stats] Keys           |
+|                                                                           ╻ [Stats] Keys  dash     |
 |                                                                           │word  1 / 13            |
 |                                                                           │read  0%                |
 |                                                                           │speed 60 wpm            |
@@ -400,9 +400,9 @@
 |                                                                           ╹                        |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == dash 100x30 box tree-keys=true
-|  [Tree]  Reader              ╻                                            ╷ [Stats] Keys           |
+|  [Tree]  Reader              ╻                                            ╷ [Stats] Keys  dash     |
 |>*- One                       ┃                                            │word  1 / 13            |
 |  -- Two                      ┃                                            │read  0%                |
 |  - Three                     ┃                                            │speed 60 wpm            |
@@ -433,7 +433,7 @@
 |60 wpm · 0% · 0:25 left|
 ||
 == dash 100x30 plain tree-keys=false
-|                                                                           | [Stats] Keys           |
+|                                                                           | [Stats] Keys  dash     |
 |                                                                           |word  1 / 13            |
 |                                                                           |read  0%                |
 |                                                                           |speed 60 wpm            |
@@ -462,9 +462,9 @@
 |                                                                           |                        |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == dash 100x30 plain tree-keys=true
-|  [Tree]  Reader              #                                            | [Stats] Keys           |
+|  [Tree]  Reader              #                                            | [Stats] Keys  dash     |
 |>*- One                       |                                            |word  1 / 13            |
 |  -- Two                      |                                            |read  0%                |
 |  - Three                     |                                            |speed 60 wpm            |
@@ -524,7 +524,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == cockpit 100x30 box tree-keys=true
 |  [Tree]  Reader              ╻                                            ╷word  1 / 13            |
 |>*- One                       ┃                                            │read  0%                |
@@ -586,7 +586,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == cockpit 100x30 plain tree-keys=true
 |  [Tree]  Reader              #                                            |word  1 / 13            |
 |>*- One                       |                                            |read  0%                |
@@ -648,7 +648,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 100x30 box tree-keys=true
 |  [Tree]  Reader              ╻                                            ╷word  1 / 13            |
 |>*- One                       ┃                                            │read  0%                |
@@ -710,7 +710,7 @@
 |                                                                                                    |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 100x30 plain tree-keys=true
 |  [Tree]  Reader              #                                            |word  1 / 13            |
 |>*- One                       |                                            |read  0%                |
@@ -754,7 +754,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 60x12 box tree-keys=true
 |  [Tree]  Reader    ╻|
 |>*- One             ┃|
@@ -780,7 +780,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 60x12 plain tree-keys=true
 |  [Tree]  Reader    #|
 |>*- One             ||
@@ -858,7 +858,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == guided 60x12 box tree-keys=true
 |  [Tree]  Reader    ╻|
 |>*- One             ┃                   |                   |
@@ -884,7 +884,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: guided|
 == guided 60x12 plain tree-keys=true
 |  [Tree]  Reader    #|
 |>*- One             |                   |                   |
@@ -899,7 +899,7 @@
 |60 wpm · 0% · 0:25 left|
 ||
 == dash 60x12 box tree-keys=false
-|                                             ╻ [Stats] Keys |
+|                                             ╻ [Stats] Keys…|
 |                                             │word  1 / 13  |
 |                                             │read  0%      |
 |                      |                      │speed 60 wpm  |
@@ -910,9 +910,9 @@
 |                                             ╹words 1 / 5   |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == dash 60x12 box tree-keys=true
-|  [Tree]  Reader    ╻                        ╷ [Stats] Keys |
+|  [Tree]  Reader    ╻                        ╷ [Stats] Keys…|
 |>*- One             ┃                        │word  1 / 13  |
 |  -- Two            ┃                        │read  0%      |
 |  - Three           ┃            |           │speed 60 wpm  |
@@ -925,7 +925,7 @@
 |60 wpm · 0% · 0:25 left|
 ||
 == dash 60x12 plain tree-keys=false
-|                                             | [Stats] Keys |
+|                                             | [Stats] Keys…|
 |                                             |word  1 / 13  |
 |                                             |read  0%      |
 |                      |                      |speed 60 wpm  |
@@ -936,9 +936,9 @@
 |                                             |words 1 / 5   |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: dash|
 == dash 60x12 plain tree-keys=true
-|  [Tree]  Reader    #                        | [Stats] Keys |
+|  [Tree]  Reader    #                        | [Stats] Keys…|
 |>*- One             |                        |word  1 / 13  |
 |  -- Two            |                        |read  0%      |
 |  - Three           |            |           |speed 60 wpm  |
@@ -962,7 +962,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == cockpit 60x12 box tree-keys=true
 |  [Tree]  Reader    ╻                        ╷word  1 / 13  |
 |>*- One             ┃            |           │read  0%      |
@@ -988,7 +988,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: cockpit|
 == cockpit 60x12 plain tree-keys=true
 |  [Tree]  Reader    #                        |word  1 / 13  |
 |>*- One             |            |           |read  0%      |
@@ -1014,7 +1014,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 60x12 box tree-keys=true
 |  [Tree]  Reader    ╻                        ╷word  1 / 13  |
 |>*- One             ┃            |           │read  0%      |
@@ -1040,7 +1040,7 @@
 |                                                            |
 |One|
 |60 wpm · 0% · 0:25 left|
-||
+|layout: pop|
 == pop 60x12 plain tree-keys=true
 |  [Tree]  Reader    #                        |word  1 / 13  |
 |>*- One             |            |           |read  0%      |
@@ -1062,7 +1062,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 20x8 box tree-keys=true
 ||
 |          |         |
@@ -1080,7 +1080,7 @@
 ||
 ||
 ||
-||
+|layout: bare|
 == bare 20x8 plain tree-keys=true
 ||
 |          |         |
@@ -1134,7 +1134,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: guided|
 == guided 20x8 box tree-keys=true
 ||
 |          |         |
@@ -1152,7 +1152,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: guided|
 == guided 20x8 plain tree-keys=true
 ||
 |          |         |
@@ -1170,7 +1170,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: dash|
 == dash 20x8 box tree-keys=true
 ||
 |          |         |
@@ -1188,7 +1188,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: dash|
 == dash 20x8 plain tree-keys=true
 ||
 |          |         |
@@ -1206,7 +1206,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: cockpit|
 == cockpit 20x8 box tree-keys=true
 ||
 |          |         |
@@ -1224,7 +1224,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: cockpit|
 == cockpit 20x8 plain tree-keys=true
 ||
 |          |         |
@@ -1242,7 +1242,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: pop|
 == pop 20x8 box tree-keys=true
 ||
 |          |         |
@@ -1260,7 +1260,7 @@
 ||
 |One|
 |60 wpm · 0%|
-||
+|layout: pop|
 == pop 20x8 plain tree-keys=true
 ||
 |          |         |

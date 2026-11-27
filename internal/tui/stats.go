@@ -120,7 +120,7 @@ func (m Model) statsSlot(width, rows int) []string {
 			}
 			header.WriteString(" " + name)
 		}
-		body = append(body, header.String())
+		body = append(body, header.String()+"  "+m.layoutName())
 		if m.slotTab == tabKeys {
 			body = append(body, m.keysLines(inner, rows-1)...)
 		} else {
