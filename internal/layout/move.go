@@ -244,6 +244,9 @@ func (a Arrangement) ResizeHeight(s Slot, delta, current, base, limit int, in Sh
 		return a, fmt.Errorf("no pane %s", s)
 	}
 	size := min(max(current+delta, 1), max(limit, 1))
+	if size == current {
+		return a, fmt.Errorf("%s row stays %d tall: no room to change it", s, current)
+	}
 	a.Height = maps.Clone(a.Height)
 	for _, p := range a.Rows[row] {
 		delete(a.Height, p)

@@ -179,6 +179,9 @@ func TestResizeHeight(t *testing.T) {
 	if !reflect.DeepEqual(a.Height, map[Slot]int{SlotStats: 16}) {
 		t.Errorf("a row has one height, got %v", a.Height)
 	}
+	if got, err := Natural().ResizeHeight(SlotTree, 5, 12, 8, 12, every); err == nil || len(got.Height) != 0 {
+		t.Errorf("a row at its limit was pinned: %v, %v", got.Height, err)
+	}
 	if _, err := Natural().ResizeHeight(SlotKeys+3, 1, 3, 3, 9, every); err == nil {
 		t.Error("a pane that does not exist was resized")
 	}

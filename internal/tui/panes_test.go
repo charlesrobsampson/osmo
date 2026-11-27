@@ -293,7 +293,8 @@ func TestMoveAndResizeCommands(t *testing.T) {
 				t.Error("the reader's row did not shrink")
 			}
 		}, "reader row is now"},
-		{"a bare number grows the height", []string{"resize tree 5"}, nil, "tree row is now"},
+		{"a bare number grows the height", []string{"resize tree -6", "resize tree 5"}, nil, "tree row is now"},
+		{"a row that fills the screen cannot grow", []string{"resize tree 5"}, nil, "no room to change it"},
 		{"no such dimension", []string{"resize tree depth +1"}, nil, `no dimension "depth"`},
 		{"width of a pane alone in its row", []string{"resize keys width +1"}, nil, "alone in its row"},
 		{"resize needs a number", []string{"resize tree +x"}, nil, "number of cells"},
