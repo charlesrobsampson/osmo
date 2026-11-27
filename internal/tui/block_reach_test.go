@@ -79,6 +79,7 @@ func TestTableLongCellReachable(t *testing.T) {
 				got := ""
 				for i := 0; i < 8; i++ {
 					got += m.Render()
+					m, _ = send(t, m, press('j'))
 					m, _ = send(t, m, press('l'))
 				}
 				if !strings.Contains(got, tail) {
