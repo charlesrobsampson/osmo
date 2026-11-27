@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -12,6 +11,12 @@ import (
 )
 
 const paneNoteExt = "pane-note"
+
+// The least the reader keeps when panes are resized.
+const (
+	readerMinCols = 20
+	readerMinRows = 3
+)
 
 var paneDirs = map[string]layout.Dir{
 	"left": layout.Left, "right": layout.Right,
@@ -39,7 +44,7 @@ func (m *Model) focusPane(d layout.Dir) string {
 	from := m.focused()
 	to := layout.Focus(m.place(m.paused()), from, d)
 	if to == from {
-		return ""
+		return fmt.Sprintf("no pane %s of %s", d, from)
 	}
 	m.endHold()
 	m.paneFocus, m.treeFocus = to, to == layout.SlotTree
@@ -63,15 +68,24 @@ func (m *Model) movePane(s layout.Slot, d layout.Dir) string {
 // resizePane is Ctrl-w + -, and :resize. It returns what to tell the reader.
 func (m *Model) resizePane(s layout.Slot, delta int) string {
 	dims := m.dims()
-	base, limit := dims.Tree, m.width-2
+	base, limit := dims.Tree, m.width-min(readerMinCols, m.width/2)
 	switch {
 	case s == layout.SlotStats:
 		base = dims.Stats
 	case s == layout.SlotKeys && m.preset().Tabbed:
 		return "keys is a tab of the stats pane in this layout"
 	case s == layout.SlotKeys:
-		base, limit = dims.Keys, m.paneRows()-2
+		base, limit = dims.Keys, m.paneRows()-readerMinRows
 	}
+	if s != layout.SlotKeys {
+		for _, p := range m.place(true) {
+			if p.Slot != s && p.Slot != layout.SlotReader && p.Slot != layout.SlotKeys {
+				limit -= p.Rect.W
+			}
+		}
+	}
+	// A pane already past the limit, on a small screen, is not shrunk by growing.
+	limit = max(limit, m.arrange.Size(s, base))
 	next, err := m.arrange.Resize(s, delta, base, limit)
 	if err != nil {
 		return err.Error()
@@ -106,7 +120,7 @@ func (m *Model) movePanes(args []string) string {
 	return m.movePane(s, d)
 }
 
-// resizePanes is :resize pane +n or -n.
+// resizePanes is :resize pane +n or -n; a bare n grows.
 func (m *Model) resizePanes(args []string) string {
 	if len(args) != 2 {
 		return "resize which pane by how much? Try :resize tree +5"
@@ -116,8 +130,8 @@ func (m *Model) resizePanes(args []string) string {
 		return err.Error()
 	}
 	n, err := strconv.Atoi(args[1])
-	if err != nil || !strings.ContainsAny(args[1][:1], "+-") {
-		return "give the change with a sign, such as +5 or -3"
+	if err != nil {
+		return "give the change as a number of cells, such as +5 or -3"
 	}
 	return m.resizePane(s, n)
 }

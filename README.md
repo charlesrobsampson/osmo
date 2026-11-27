@@ -413,7 +413,7 @@ only take the focus, which the status row names. The commands do the same by nam
 | Command | Does |
 |---|---|
 | `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` or `down` |
-| `:resize tree +5` | make a pane 5 cells bigger; `-3` makes it smaller, never under 1 cell |
+| `:resize tree +5` | make a pane 5 cells bigger (a bare `5` too); `-3` makes it smaller, never under 1 cell; a pane never takes the room the reader needs |
 
 Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
 layout has them. Moves last until osmo quits.

@@ -60,11 +60,15 @@ func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
 	switch {
 	case s == SlotKeys && (e == Left || e == Right):
 		return a, fmt.Errorf("keys stays above or below the panes; try up or down")
+	case s == SlotKeys && a.KeysTop == (e == Up):
+		return a, fmt.Errorf("keys is already %s the panes", map[bool]string{true: "above", false: "below"}[a.KeysTop])
 	case s == SlotKeys:
 		a.KeysTop = e == Up
 		return a, nil
 	case s < SlotReader || s > SlotStats:
 		return a, fmt.Errorf("no pane %s", s)
+	case s == SlotReader && (e == Up || e == Down):
+		return a, fmt.Errorf("the reader cannot move above or below; try left or right")
 	case e == Up || e == Down:
 		return a, fmt.Errorf("%s stays beside the reader; try left or right", s)
 	case e != Left && e != Right:
@@ -74,7 +78,11 @@ func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
 	if e == Right {
 		edge = len(a.Row) - 1
 	}
-	a.Row[slices.Index(a.Row[:], s)], a.Row[edge] = a.Row[edge], s
+	at := slices.Index(a.Row[:], s)
+	if at == edge {
+		return a, fmt.Errorf("%s is already at the %s edge", s, e)
+	}
+	a.Row[at], a.Row[edge] = a.Row[edge], s
 	return a, nil
 }
 

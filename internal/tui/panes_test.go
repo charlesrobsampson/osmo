@@ -203,11 +203,14 @@ func TestMoveAndResizeCommands(t *testing.T) {
 		{"unknown pane", []string{"move bogus left"}, nil, `no pane "bogus"`},
 		{"unknown edge", []string{"move tree sideways"}, nil, `no edge "sideways"`},
 		{"missing edge", []string{"move tree"}, nil, "Try :move tree right"},
+		{"tree already at the edge", []string{"move tree left"}, nil, "already at the left edge"},
+		{"keys already below", []string{"move keys down"}, nil, "already below"},
+		{"reader cannot go up", []string{"move reader up"}, nil, "reader cannot move above or below"},
 		{"tree cannot go below", []string{"move tree down"}, nil, "beside the reader"},
 		{"keys cannot go left", []string{"move keys left"}, nil, "above or below"},
 		{"reader cannot resize", []string{"resize reader +3"}, nil, "takes what the other panes leave"},
-		{"resize needs a sign", []string{"resize tree 5"}, nil, "with a sign"},
-		{"resize needs a number", []string{"resize tree +x"}, nil, "with a sign"},
+		{"a bare number grows", []string{"resize tree 5"}, func(t *testing.T, m Model) {}, "tree is now"},
+		{"resize needs a number", []string{"resize tree +x"}, nil, "number of cells"},
 		{"resize missing amount", []string{"resize tree"}, nil, "Try :resize tree +5"},
 		{"resize unknown pane", []string{"resize nope +1"}, nil, `no pane "nope"`},
 	}
@@ -302,5 +305,30 @@ func TestMouseClicksUseTheMovedTree(t *testing.T) {
 	m, _ = send(t, m, bar)
 	if m.tree.sel != sel {
 		t.Error("a click on the bar chose an item")
+	}
+}
+
+func TestResizingTheSidePanesLeavesTheReaderRoom(t *testing.T) {
+	for _, size := range [][2]int{{100, 20}, {70, 12}, {60, 10}} {
+		m := toPreset(t, newPresetModel(t, size[0], size[1]), "cockpit")
+		for _, line := range []string{"resize tree +500", "resize stats +500", "resize tree +500", "resize keys +50"} {
+			m, _ = command(t, m, line)
+		}
+		m = chord(t, chord(t, m, "h"), "+")
+		want := min(readerMinCols, size[0]/2)
+		if got := rectOf(m, layout.SlotReader); got.W < want || got.H < readerMinRows {
+			t.Errorf("%dx%d: reader is %dx%d, want at least %dx%d", size[0], size[1], got.W, got.H, want, readerMinRows)
+		}
+		if got := rectOf(m, layout.SlotStats).W; got < 2 {
+			t.Errorf("%dx%d: stats squeezed to %d", size[0], size[1], got)
+		}
+	}
+}
+
+func TestFocusWithNowhereToGoSaysSo(t *testing.T) {
+	m := chord(t, cockpit(t), "h")
+	m = chord(t, m, "h")
+	if got := message(m); got != "no pane left of tree" {
+		t.Errorf("status = %q", got)
 	}
 }
