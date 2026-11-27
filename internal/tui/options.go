@@ -31,6 +31,10 @@ type Options struct {
 	Title     string
 	TitleMode TitleMode
 
+	// TreeNumbers shows in the tree how many entries each is from the
+	// selected one.
+	TreeNumbers bool
+
 	// Clock times the hold keys; nil is the real clock.
 	Clock timing.Clock
 

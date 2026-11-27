@@ -190,7 +190,7 @@ func TestSettingsMapToTheReader(t *testing.T) {
 	cfg := config.Config{
 		WPM: 123, CommaMult: 1.1, SentenceMult: 2.2, ParagraphMult: 3.3,
 		LongWordLen: 7, LongWordMult: 1.7, PartLen: 11, BlockSeconds: 4.5,
-		Long: "split", LongLen: 20, Mode: "scroll", Preset: "cockpit", Title: "none",
+		Long: "split", LongLen: 20, Mode: "scroll", Preset: "cockpit", Title: "none", TreeNumbers: "relative",
 		SaveSeconds: 2.5, BlockTable: "skip", BlockCode: "pause", BlockImage: "skip", BlockDiagram: "pause",
 	}
 	if got, want := timingConfig(cfg), (timing.Config{
@@ -201,7 +201,7 @@ func TestSettingsMapToTheReader(t *testing.T) {
 	}
 	o := readerOptions(cfg)
 	if o.LongLen != 20 || o.Mode != "scroll" || o.Preset != "cockpit" || o.SaveEvery != 2500*time.Millisecond ||
-		o.TitleMode == 0 || len(o.Blocks) != 4 {
+		o.TitleMode == 0 || !o.TreeNumbers || len(o.Blocks) != 4 {
 		t.Errorf("reader options %+v", o)
 	}
 }

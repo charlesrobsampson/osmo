@@ -102,3 +102,34 @@ func TestCommandLineQuitsLikeTheKey(t *testing.T) {
 		t.Error(":q did not quit")
 	}
 }
+
+func TestTreeNumbersFromFileAndSet(t *testing.T) {
+	hasZero := func(m tea.Model) bool {
+		for _, row := range strings.Split(m.View().Content, "\n") {
+			if strings.HasPrefix(row, ">*0 ") || strings.HasPrefix(row, "> 0 ") {
+				return true
+			}
+		}
+		return false
+	}
+	open := func(m tea.Model) tea.Model {
+		m, _ = m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
+		return m
+	}
+	_, m := startedReader(t, `{"tree_numbers": "relative"}`, nil)
+	if m = open(m); !hasZero(m) {
+		t.Errorf("the file asked for relative numbers:\n%s", m.View().Content)
+	}
+	m, _ = command(t, m, "set tree_numbers=off")
+	if hasZero(m) {
+		t.Errorf("numbers still shown after :set tree_numbers=off:\n%s", m.View().Content)
+	}
+	m, _ = command(t, m, "set tree_numbers=relative")
+	if !hasZero(m) {
+		t.Errorf("no numbers after :set tree_numbers=relative:\n%s", m.View().Content)
+	}
+	_, m = startedReader(t, `{}`, nil)
+	if m = open(m); hasZero(m) {
+		t.Errorf("numbers shown by default:\n%s", m.View().Content)
+	}
+}

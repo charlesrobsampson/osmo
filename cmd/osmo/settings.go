@@ -48,6 +48,7 @@ func readerOptions(c config.Config) tui.Options {
 	if l, ok := c.SavedLayout(c.Layout); ok {
 		opts.Layout, opts.Panes = c.Layout, l.Panes
 	}
+	opts.TreeNumbers = c.TreeNumbers == "relative"
 	if c.Title == "none" {
 		opts.TitleMode = tui.TitleNone
 	}
