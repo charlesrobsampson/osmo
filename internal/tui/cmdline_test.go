@@ -24,7 +24,7 @@ type fakeSettings struct {
 func newFakeSettings() *fakeSettings {
 	return &fakeSettings{vals: map[string]string{
 		"wpm": "300", "comma_mult": "1.5", "mode": "pivot", "layout": "quiet",
-		"colors.pivot": "1", "color": "auto", "tree_numbers": "off",
+		"colors.pivot": "1", "colors.tree_numbers": "244", "colors.tree_number_current": "1", "color": "auto", "tree_numbers": "off",
 	}}
 }
 
@@ -43,7 +43,7 @@ func (f *fakeSettings) check(c Change) error {
 	if enum, ok := fakeEnums[c.Key]; ok && !slices.Contains(enum, c.Value) {
 		return fmt.Errorf("%s: %q is not one of %s", c.Key, c.Value, strings.Join(enum, ", "))
 	}
-	if _, isNum := map[string]bool{"wpm": true, "colors.pivot": true, "comma_mult": true}[c.Key]; isNum {
+	if _, isNum := map[string]bool{"wpm": true, "colors.pivot": true, "colors.tree_numbers": true, "colors.tree_number_current": true, "comma_mult": true}[c.Key]; isNum {
 		n, err := strconv.ParseFloat(c.Value, 64)
 		if err != nil || n < 0 || n > 1000 {
 			return fmt.Errorf("%s: %q is not a number from 0 to 1000", c.Key, c.Value)
@@ -69,6 +69,8 @@ func (f *fakeSettings) Set(changes []Change) (Applied, error) {
 	pacing.WPM, pacing.CommaMult = wpm, comma
 	theme := DefaultTheme()
 	theme.Pivot = pivot
+	theme.TreeNumbers, _ = strconv.Atoi(f.vals["colors.tree_numbers"])
+	theme.TreeNumberCurrent, _ = strconv.Atoi(f.vals["colors.tree_number_current"])
 	return Applied{
 		Pacing: pacing, Mode: f.vals["mode"], Preset: f.vals["layout"],
 		Theme: theme, Color: f.vals["color"] != "never", TreeNumbers: f.vals["tree_numbers"] == "relative",

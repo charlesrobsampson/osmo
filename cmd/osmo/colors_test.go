@@ -104,16 +104,16 @@ func TestColorsDrawsEveryNumber(t *testing.T) {
 }
 
 func TestColorsListsTheRolesInUse(t *testing.T) {
-	const cfg = `{"colors": {"pivot": 33, "word": 250, "comment": 99, "frame": 77}}`
+	const cfg = `{"colors": {"pivot": 33, "word": 250, "comment": 99, "frame": 77, "tree_numbers": 66, "tree_number_current": 55}}`
 	tests := []struct {
 		name  string
 		vars  map[string]string
 		wants []string
 	}{
 		{"plain", map[string]string{"TERM": "xterm", "NO_COLOR": "1"},
-			[]string{"word 250", "pivot 33", "guide 244", "comment 99", "frame 77", "keyword 5"}},
+			[]string{"word 250", "pivot 33", "guide 244", "comment 99", "frame 77", "tree_numbers 66", "tree_number_current 55", "keyword 5"}},
 		{"color", map[string]string{"TERM": "xterm"},
-			[]string{"\x1b[38;5;33mpivot", "\x1b[38;5;250mword", "\x1b[38;5;99mcomment", "\x1b[38;5;77mframe", "\x1b[38;5;244mguide"}},
+			[]string{"\x1b[38;5;33mpivot", "\x1b[38;5;250mword", "\x1b[38;5;99mcomment", "\x1b[38;5;77mframe", "\x1b[38;5;66mtree_numbers", "\x1b[38;5;55mtree_number_current", "\x1b[38;5;244mguide"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

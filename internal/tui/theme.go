@@ -13,6 +13,7 @@ import (
 // colors and stay as they are drawn.
 type Theme struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
+	TreeNumbers, TreeNumberCurrent                                                      int
 }
 
 // DefaultTheme is the theme of Options that leave Theme out.
@@ -21,6 +22,7 @@ func DefaultTheme() Theme {
 		Word: -1, Pivot: 1,
 		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244, Frame: 244,
 		Keyword: 5, String: 2, Number: 6,
+		TreeNumbers: 244, TreeNumberCurrent: 1,
 	}
 }
 

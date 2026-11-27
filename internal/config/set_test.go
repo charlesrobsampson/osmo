@@ -18,6 +18,8 @@ func TestSet(t *testing.T) {
 		{"layout", "dash", func(c Config) bool { return c.Preset == "dash" }, ""},
 		{"preset", "pop", func(c Config) bool { return c.Preset == "pop" }, ""},
 		{"colors.pivot", "33", func(c Config) bool { return c.Colors.Pivot == 33 }, ""},
+		{"colors.tree_numbers", "33", func(c Config) bool { return c.Colors.TreeNumbers == 33 }, ""},
+		{"colors.tree_number_current", "9", func(c Config) bool { return c.Colors.TreeNumberCurrent == 9 }, ""},
 		{"colors.word", "-1", func(c Config) bool { return c.Colors.Word == -1 }, ""},
 		{"color", "never", func(c Config) bool { return c.Color == "never" }, ""},
 		{"comma_mult", "2.5", func(c Config) bool { return c.CommaMult == 2.5 }, ""},
