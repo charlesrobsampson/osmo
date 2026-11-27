@@ -213,7 +213,12 @@ t closes the results and keeps the place.
 The tree pane (60 columns or wider) lists the headings, or the first words of
 each paragraph when there are none. A `*` marks the section being read and `>`
 the selection, so it works without color. While it is open, j, k and the arrow
-keys move the selection, enter jumps the reader there, and esc closes it. `t` hands the keys back to the reader and leaves the tree open; press it again to take them. The first row of the pane says which side has them: `[Tree]` when the tree does and `[Reader]` when the reader does (in bold and underlined too when color is on).
+keys move the selection, enter jumps the reader there, and esc closes it. `t`
+hands the keys back to the reader and leaves the tree open; press it again to
+take them. `o` closes the tree whoever has the keys; `esc` closes it only while
+the tree has them. The first row of the pane says which side has the keys:
+`[Tree]` when the tree does and `[Reader]` when the reader does (also bold and
+underlined when color is on).
 
 ## Presets and panes
 

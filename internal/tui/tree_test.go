@@ -227,10 +227,14 @@ var treeStates = []treeState{
 func presetTreeModel(t *testing.T, preset string, st treeState) (Model, *timing.Engine) {
 	t.Helper()
 	m, e, _ := newTestMD(t, mdDoc)
-	m = tsize(t, m, 100, 14)
-	m.setPreset(layout.PresetIndex(preset))
-	m.treeOpen, m.treeFocus = st.open, st.focus
-	m.treeCur = -2
+	m = toPreset(t, tsize(t, m, 100, 14), preset)
+	m = tkey(t, m, "o")
+	switch {
+	case st.open && st.focus:
+		m = tkey(t, m, "t")
+	case st.open:
+		m = tkey(t, tkey(t, m, "t"), "t")
+	}
 	return m, e
 }
 
@@ -246,16 +250,18 @@ func TestTreeKeyMovesTheKeysAndLeavesTheTreeOpen(t *testing.T) {
 	for _, p := range layout.Presets() {
 		for _, c := range cases {
 			t.Run(p.Name+"/"+c.from.name, func(t *testing.T) {
-				m, _ := presetTreeModel(t, p.Name, c.from)
+				m, e := presetTreeModel(t, p.Name, c.from)
 				m = tkey(t, m, "t")
 				if m.treeOpen != c.open || m.treeFocus != c.focus {
 					t.Fatalf("after t: open=%v focus=%v, want %v %v", m.treeOpen, m.treeFocus, c.open, c.focus)
 				}
-				before := m.tree.sel
+				before, pos := m.tree.sel, e.Pos()
 				m = tkey(t, m, "j")
-				moved := m.tree.sel != before
-				if moved != c.focus {
-					t.Errorf("j moved the selection = %v with focus %v", moved, c.focus)
+				if moved := m.tree.sel != before; moved != c.focus {
+					t.Errorf("j moved the tree selection = %v with focus %v", moved, c.focus)
+				}
+				if moved := e.Pos() != pos; moved == c.focus {
+					t.Errorf("j moved the reader = %v with focus %v", moved, c.focus)
 				}
 			})
 		}
@@ -320,7 +326,7 @@ func TestTreeTitleShowsTheOwner(t *testing.T) {
 func TestHelpAndKeysPaneListTheTreeKeys(t *testing.T) {
 	m := helpScreen(t, 100, 100)
 	got := m.Render()
-	for _, want := range []string{"o or esc close", "t give the keys back", "o tree close"} {
+	for _, want := range []string{"o or esc close (esc only while the tree has the keys)", "t move the keys between the tree and the reader", "o tree close"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q missing from the help:\n%s", want, got)
 		}
