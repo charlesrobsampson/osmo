@@ -73,73 +73,73 @@ split @40 color=true
 -- start
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                   /uESC[1;31msESC[0mr/                 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 1
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                    lESC[1;31moESC[0mcal/               
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 2
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                    sESC[1;31mhESC[0mare/               
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 3
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                    dESC[1;31moESC[0mc/                 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 4
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                    oESC[1;31msESC[0mmo/                
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 5
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                   reESC[1;31maESC[0mdme.               
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 -- part 6
 
 
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
                    tESC[1;31mxESC[0mt                  
-                    ESC[2m|ESC[0m                   
+                    ESC[38;5;244m|ESC[0m                   
 
 
 
-ESC[2m60 wpm · 33% · 0:09 leftESC[m
+ESC[38;5;244m60 wpm · 33% · 0:09 leftESC[m
 split @21 color=false
 -- start
 
@@ -215,70 +215,70 @@ split @21 color=true
 -- start
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
         /uESC[1;31msESC[0mr/        
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 1
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
          lESC[1;31moESC[0mcal/      
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 2
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
          sESC[1;31mhESC[0mare/      
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 3
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
          dESC[1;31moESC[0mc/        
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 4
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
          oESC[1;31msESC[0mmo/       
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 5
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
         reESC[1;31maESC[0mdme.      
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m
 -- part 6
 
 
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
          tESC[1;31mxESC[0mt         
-          ESC[2m|ESC[0m          
+          ESC[38;5;244m|ESC[0m          
 
 
 
-ESC[2m60 wpm · 33%ESC[m
+ESC[38;5;244m60 wpm · 33%ESC[m

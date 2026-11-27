@@ -256,6 +256,7 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
+       osmo colors          show the 256 colors with their numbers, and the ones in use
 
 flags:
   -c           continue: resume the last document

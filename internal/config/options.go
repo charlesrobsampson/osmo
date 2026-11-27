@@ -1,6 +1,9 @@
 package config
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Config is every setting the file can hold. Values are plain numbers and
 // names so the package stays below the reader; the program turns them into the
@@ -29,6 +32,8 @@ type Config struct {
 	BlockCode    string
 	BlockImage   string
 	BlockDiagram string
+
+	Colors Colors
 }
 
 // Default is the config of a user with no file.
@@ -54,6 +59,7 @@ func Default() Config {
 		BlockCode:     "pause",
 		BlockImage:    "pause",
 		BlockDiagram:  "pause",
+		Colors:        defaultColors(),
 	}
 }
 
@@ -78,7 +84,9 @@ var (
 // blocksGroup is the key of the object that holds the per-kind block options.
 const blocksGroup = "blocks"
 
-var options = []option{
+var options = slices.Concat(fileOptions, colorOptions)
+
+var fileOptions = []option{
 	{"wpm", "Words per minute to start at. A saved speed for a document wins.",
 		func(c *Config) any { return &c.WPM }, 1, 2000, nil},
 	{"comma_mult", "How many times longer a word is shown after a comma, semicolon, colon or dash. 1 means no pause.",

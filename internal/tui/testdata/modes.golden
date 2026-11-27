@@ -161,19 +161,19 @@ page at "soon." color=false
 pivot at "Alpha" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 |                   AESC[1;31mlESC[0mpha                |
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
-|ESC[2m60 wpm · 3% · 0:44 leftESC[m|
+|ESC[38;5;244m60 wpm · 3% · 0:44 leftESC[m|
 ticker at "Alpha" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
-|                 ESC[2m# ESC[0mAESC[1;31mlESC[0mphaESC[2m The quick brownESC[0m|
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
+|                 ESC[38;5;244m# ESC[0mAESC[1;31mlESC[0mphaESC[38;5;244m The quick brownESC[0m|
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
@@ -181,11 +181,11 @@ ticker at "Alpha" color=true
 scroll at "Alpha" color=true
 |                                        |
 |                                        |
-|                    ESC[2m#ESC[0m                   |
-|                 ESC[2m— ESC[0mAESC[1;31mlESC[0mphaESC[2m —ESC[0m              |
-|                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
-|                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
-|                   ESC[2mbESC[0mESC[2mrESC[0mESC[2mownESC[0m                |
+|                    ESC[38;5;244m#ESC[0m                   |
+|                 ESC[38;5;244m— ESC[0mAESC[1;31mlESC[0mphaESC[38;5;244m —ESC[0m              |
+|                   ESC[38;5;244mTESC[0mESC[38;5;244mhESC[0mESC[38;5;244meESC[0m                  |
+|                   ESC[38;5;244mqESC[0mESC[38;5;244muESC[0mESC[38;5;244mickESC[0m                |
+|                   ESC[38;5;244mbESC[0mESC[38;5;244mrESC[0mESC[38;5;244mownESC[0m                |
 ||
 |mode: scroll|
 page at "Alpha" color=true
@@ -201,31 +201,31 @@ page at "Alpha" color=true
 pivot at "brown" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 |                   bESC[1;31mrESC[0mown                |
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
-|ESC[2m60 wpm · 13% · 0:39 leftESC[m|
+|ESC[38;5;244m60 wpm · 13% · 0:39 leftESC[m|
 ticker at "brown" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
-|   ESC[2mAlpha The quick ESC[0mbESC[1;31mrESC[0mownESC[2m fox. Jumped ov…ESC[0m|
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
+|   ESC[38;5;244mAlpha The quick ESC[0mbESC[1;31mrESC[0mownESC[38;5;244m fox. Jumped ov…ESC[0m|
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
 |mode: ticker|
 scroll at "brown" color=true
-|                   ESC[2mAESC[0mESC[2mlESC[0mESC[2mphaESC[0m                |
-|                   ESC[2mTESC[0mESC[2mhESC[0mESC[2meESC[0m                  |
-|                   ESC[2mqESC[0mESC[2muESC[0mESC[2mickESC[0m                |
-|                 ESC[2m— ESC[0mbESC[1;31mrESC[0mownESC[2m —ESC[0m              |
-|                   ESC[2mfESC[0mESC[2moESC[0mESC[2mx.ESC[0m                 |
-|                  ESC[2mJuESC[0mESC[2mmESC[0mESC[2mpedESC[0m                |
-|                   ESC[2moESC[0mESC[2mvESC[0mESC[2merESC[0m                 |
+|                   ESC[38;5;244mAESC[0mESC[38;5;244mlESC[0mESC[38;5;244mphaESC[0m                |
+|                   ESC[38;5;244mTESC[0mESC[38;5;244mhESC[0mESC[38;5;244meESC[0m                  |
+|                   ESC[38;5;244mqESC[0mESC[38;5;244muESC[0mESC[38;5;244mickESC[0m                |
+|                 ESC[38;5;244m— ESC[0mbESC[1;31mrESC[0mownESC[38;5;244m —ESC[0m              |
+|                   ESC[38;5;244mfESC[0mESC[38;5;244moESC[0mESC[38;5;244mx.ESC[0m                 |
+|                  ESC[38;5;244mJuESC[0mESC[38;5;244mmESC[0mESC[38;5;244mpedESC[0m                |
+|                   ESC[38;5;244moESC[0mESC[38;5;244mvESC[0mESC[38;5;244merESC[0m                 |
 ||
 |mode: scroll|
 page at "brown" color=true
@@ -241,31 +241,31 @@ page at "brown" color=true
 pivot at "Second" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 |                  SeESC[1;31mcESC[0mond                |
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
-|ESC[2m60 wpm · 44% · 0:26 leftESC[m|
+|ESC[38;5;244m60 wpm · 44% · 0:26 leftESC[m|
 ticker at "Second" color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
-|   ESC[2mThen it slept. ESC[0mSeESC[1;31mcESC[0mondESC[2m paragraph here…ESC[0m|
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
+|   ESC[38;5;244mThen it slept. ESC[0mSeESC[1;31mcESC[0mondESC[38;5;244m paragraph here…ESC[0m|
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
 |mode: ticker|
 scroll at "Second" color=true
-|                   ESC[2mTESC[0mESC[2mhESC[0mESC[2menESC[0m                 |
-|                   ESC[2miESC[0mESC[2mtESC[0m                   |
-|                   ESC[2msESC[0mESC[2mlESC[0mESC[2mept.ESC[0m               |
-|                ESC[2m— ESC[0mSeESC[1;31mcESC[0mondESC[2m —ESC[0m              |
-|                  ESC[2mpaESC[0mESC[2mrESC[0mESC[2magraphESC[0m             |
-|                   ESC[2mhESC[0mESC[2meESC[0mESC[2mre.ESC[0m                |
-|                   ESC[2mIESC[0mESC[2mtESC[0m                   |
+|                   ESC[38;5;244mTESC[0mESC[38;5;244mhESC[0mESC[38;5;244menESC[0m                 |
+|                   ESC[38;5;244miESC[0mESC[38;5;244mtESC[0m                   |
+|                   ESC[38;5;244msESC[0mESC[38;5;244mlESC[0mESC[38;5;244mept.ESC[0m               |
+|                ESC[38;5;244m— ESC[0mSeESC[1;31mcESC[0mondESC[38;5;244m —ESC[0m              |
+|                  ESC[38;5;244mpaESC[0mESC[38;5;244mrESC[0mESC[38;5;244magraphESC[0m             |
+|                   ESC[38;5;244mhESC[0mESC[38;5;244meESC[0mESC[38;5;244mre.ESC[0m                |
+|                   ESC[38;5;244mIESC[0mESC[38;5;244mtESC[0m                   |
 ||
 |mode: scroll|
 page at "Second" color=true
@@ -281,28 +281,28 @@ page at "Second" color=true
 pivot at "soon." color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 |                   sESC[1;31moESC[0mon.                |
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
-|ESC[2m60 wpm · 96% · 0:03 leftESC[m|
+|ESC[38;5;244m60 wpm · 96% · 0:03 leftESC[m|
 ticker at "soon." color=true
 ||
 ||
-|                    ESC[2m|ESC[0m                   |
-|  ESC[2mwords. Beta ends ESC[0msESC[1;31moESC[0mon.                |
-|                    ESC[2m|ESC[0m                   |
+|                    ESC[38;5;244m|ESC[0m                   |
+|  ESC[38;5;244mwords. Beta ends ESC[0msESC[1;31moESC[0mon.                |
+|                    ESC[38;5;244m|ESC[0m                   |
 ||
 ||
 ||
 |mode: ticker|
 scroll at "soon." color=true
-|                   ESC[2mwESC[0mESC[2moESC[0mESC[2mrds.ESC[0m               |
-|                   ESC[2mBESC[0mESC[2meESC[0mESC[2mtaESC[0m                 |
-|                   ESC[2meESC[0mESC[2mnESC[0mESC[2mdsESC[0m                 |
-|                 ESC[2m— ESC[0msESC[1;31moESC[0mon.ESC[2m —ESC[0m              |
+|                   ESC[38;5;244mwESC[0mESC[38;5;244moESC[0mESC[38;5;244mrds.ESC[0m               |
+|                   ESC[38;5;244mBESC[0mESC[38;5;244meESC[0mESC[38;5;244mtaESC[0m                 |
+|                   ESC[38;5;244meESC[0mESC[38;5;244mnESC[0mESC[38;5;244mdsESC[0m                 |
+|                 ESC[38;5;244m— ESC[0msESC[1;31moESC[0mon.ESC[38;5;244m —ESC[0m              |
 |                                        |
 |                                        |
 |                                        |

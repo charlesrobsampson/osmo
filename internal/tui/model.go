@@ -74,6 +74,9 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	if d == nil {
 		d = &doc.Document{}
 	}
+	if opts.Theme == (Theme{}) {
+		opts.Theme = DefaultTheme()
+	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock, marks: &markState{data: opts.Marks, saved: true}}
 	preset := layout.PresetIndex(opts.Preset)
 	if preset < 0 {

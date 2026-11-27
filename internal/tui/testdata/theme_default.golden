@@ -1,0 +1,50 @@
+pivot
+|ESC[38;5;244messay.mdESC[m|
+||
+|                    ESC[38;5;244m|ESC[0m                   |
+|                   OESC[1;31mnESC[0me                  |
+|                    ESC[38;5;244m|ESC[0m                   |
+||
+||
+|ESC[38;5;244mOneESC[m|
+|ESC[38;5;244m300 wpm · 0% · 0:05 leftESC[m|
+ticker
+|ESC[38;5;244messay.mdESC[m|
+||
+|                    ESC[38;5;244m|ESC[0m                   |
+|                   OESC[1;31mnESC[0meESC[38;5;244m alpha beta gammaESC[0m |
+|                    ESC[38;5;244m|ESC[0m                   |
+||
+||
+|ESC[38;5;244mOneESC[m|
+|mode: ticker|
+scroll
+|ESC[38;5;244messay.mdESC[m|
+|                                        |
+|                                        |
+|                 ESC[38;5;244m— ESC[0mOESC[1;31mnESC[0meESC[38;5;244m —ESC[0m                |
+|                   ESC[38;5;244maESC[0mESC[38;5;244mlESC[0mESC[38;5;244mphaESC[0m                |
+|                   ESC[38;5;244mbESC[0mESC[38;5;244meESC[0mESC[38;5;244mtaESC[0m                 |
+|                   ESC[38;5;244mgESC[0mESC[38;5;244maESC[0mESC[38;5;244mmmaESC[0m                |
+|ESC[38;5;244mOneESC[m|
+|mode: scroll|
+page
+|ESC[38;5;244messay.mdESC[m|
+|                                        |
+|                                        |
+| ESC[1;31mOneESC[0m                                    |
+|                                        |
+| alpha beta gamma delta.                |
+|                                        |
+|ESC[38;5;244mOneESC[m|
+|mode: page|
+code
+|▣ code go 3 lines · space resumes · ent…|
+|ESC[38;5;244m1 │ ESC[mESC[35mreturnESC[m ESC[36m1ESC[m ESC[38;5;244m// xESC[m|
+|ESC[38;5;244m2 │ ESC[mname := ESC[32m"abc"ESC[m|
+|ESC[38;5;244m3 │ ESC[mESC[35mfuncESC[m main() {}|
+||
+||
+||
+||
+|ESC[38;5;244m60 wpm · 0% · 0:00 + 1 block leftESC[m|

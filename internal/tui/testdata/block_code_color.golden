@@ -1,9 +1,9 @@
 ▣ code go 3 lines · hjkl scro…
-[2m1 │ [m[35mfunc[m main() {
-[2m2 │ [m    println([32m"abcdefghijab[m[2m…[m
-[2m3 │ [m}
+[38;5;244m1 │ [m[35mfunc[m main() {
+[38;5;244m2 │ [m    println([32m"abcdefghijab[m[38;5;244m…[m
+[38;5;244m3 │ [m}
 
 
 
 
-[2m60 wpm · 0%[m
+[38;5;244m60 wpm · 0%[m
