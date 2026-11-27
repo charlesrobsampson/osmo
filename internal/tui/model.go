@@ -89,6 +89,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	m.treeCur = -2
 	m.syncTree()
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
+	m.markSaved(SaveParts{Layout: true, Settings: true})
 	if m.clock == nil {
 		m.clock = timing.RealClock{}
 	}

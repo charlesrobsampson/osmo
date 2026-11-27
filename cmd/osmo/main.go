@@ -68,6 +68,7 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		fmt.Fprintf(stdout, "osmo %s\n", version)
 		return 0
 	}
+	env.noConfig = opts.noConfig
 	cfg := config.Default()
 	if !opts.noConfig {
 		if cfg, err = loadConfig(env); err != nil {
@@ -208,7 +209,12 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
-	topts.Settings = &liveSettings{cfg: cfg, getenv: env.getenv}
+	settings := &liveSettings{cfg: cfg, base: cfg, getenv: env.getenv}
+	settings.path, settings.pathErr = env.configPath()
+	if env.noConfig {
+		settings.pathErr = errors.New("not saved: the config file is off for this run (--no-config)")
+	}
+	topts.Settings = settings
 	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
 	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
 	err = env.start(tui.New(d, engine, topts).WithKeymap(keymap), input)

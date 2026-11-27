@@ -38,6 +38,9 @@ type Config struct {
 	Keys *Keys
 
 	Colors Colors
+
+	// Named is nil when the file saved no layout or theme by name.
+	Named *Named
 }
 
 // Default is the config of a user with no file.

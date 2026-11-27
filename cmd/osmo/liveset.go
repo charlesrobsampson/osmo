@@ -1,15 +1,24 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
-// liveSettings backs the reader's :set. It holds the config the reader was
-// started with and changes only this copy, never the file.
+// liveSettings backs the reader's :set, :w and :e!. :set changes only cfg, the
+// copy the reader holds; only Save writes the file. base is cfg as it was at
+// the start or the last save, which Revert goes back to.
 type liveSettings struct {
 	cfg    config.Config
+	base   config.Config
 	getenv func(string) string
+
+	// path is the config file, or pathErr says why :w has none.
+	path    string
+	pathErr error
 }
 
 func (s *liveSettings) Set(changes []tui.Change) (tui.Applied, error) {
@@ -20,10 +29,17 @@ func (s *liveSettings) Set(changes []tui.Change) (tui.Applied, error) {
 			return tui.Applied{}, err
 		}
 	}
-	opts := readerOptions(next)
-	color, _ := screenCaps(next, s.getenv)
+	s.cfg = next
+	return s.applied(changes), nil
+}
+
+// applied is the reader's settings from the current config; changes are what
+// was just changed, for the note.
+func (s *liveSettings) applied(changes []tui.Change) tui.Applied {
+	opts := readerOptions(s.cfg)
+	color, _ := screenCaps(s.cfg, s.getenv)
 	applied := tui.Applied{
-		Pacing: timingConfig(next), Mode: next.Mode, Preset: next.Preset, Theme: opts.Theme,
+		Pacing: timingConfig(s.cfg), Mode: s.cfg.Mode, Preset: s.cfg.Preset, Theme: opts.Theme,
 		Color: color, TitleMode: opts.TitleMode, Long: opts.Long, LongLen: opts.LongLen,
 		Blocks: opts.Blocks, SaveEvery: opts.SaveEvery,
 	}
@@ -32,10 +48,65 @@ func (s *liveSettings) Set(changes []tui.Change) (tui.Applied, error) {
 			applied.Note = "alt_screen is read when osmo starts"
 		}
 	}
-	s.cfg = next
-	return applied, nil
+	return applied
 }
 
 func (s *liveSettings) Get(key string) (string, error) { return config.Get(s.cfg, key) }
 
 func (s *liveSettings) Doc(key string) (string, error) { return config.Doc(key) }
+
+// Target is the config file :w writes, or why there is none.
+func (s *liveSettings) Target() (string, error) { return s.path, s.pathErr }
+
+// Save writes the parts to the config file. The keymap is checked for clashes
+// before anything is written, and what is written becomes what Revert returns to.
+func (s *liveSettings) Save(req tui.SaveRequest) (tui.SaveResult, error) {
+	if s.pathErr != nil {
+		return tui.SaveResult{}, s.pathErr
+	}
+	cfg := s.cfg
+	cfg.Mode, cfg.Preset = req.Mode, req.Preset
+	if req.Parts.Keys {
+		preset, _ := cfg.KeyBindings()
+		bind, err := keys.Overrides(preset, req.Keymap)
+		if err == nil {
+			_, err = keys.FromConfig(preset, bind)
+		}
+		if err != nil {
+			return tui.SaveResult{}, fmt.Errorf("not saved: keys: %w", err)
+		}
+		cfg.Keys = &config.Keys{Preset: preset, Bind: bind}
+	}
+	parts := config.Part(0)
+	for _, p := range []struct {
+		on   bool
+		part config.Part
+	}{{req.Parts.Layout, config.PartLayout}, {req.Parts.Colors, config.PartColors},
+		{req.Parts.Keys, config.PartKeys}, {req.Parts.Settings, config.PartSettings}} {
+		if p.on {
+			parts |= p.part
+		}
+	}
+	wrote, err := config.Save(s.path, config.Snapshot{Config: cfg, Panes: req.Panes}, parts, req.Name)
+	if err != nil {
+		return tui.SaveResult{}, err
+	}
+	if req.Name == "" {
+		s.base = s.base.Take(cfg, parts)
+	}
+	return tui.SaveResult{Path: s.path, Wrote: wrote}, nil
+}
+
+// Revert returns the settings to the start or the last save, and lists the
+// ones that differ now.
+func (s *liveSettings) Revert() ([]tui.Change, tui.Applied, error) {
+	var changes []tui.Change
+	for _, name := range config.Names() {
+		now, _ := config.Get(s.cfg, name)
+		if was, _ := config.Get(s.base, name); was != now {
+			changes = append(changes, tui.Change{Key: name, Value: was})
+		}
+	}
+	s.cfg = s.base
+	return changes, s.applied(changes), nil
+}
