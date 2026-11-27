@@ -363,7 +363,7 @@ The last document is one more small file, `last.json`, in the same directory, ho
 `:` pauses the reader and opens a prompt. Enter runs the line, esc cancels,
 backspace and ctrl+u edit, up and down walk the lines already run, and ctrl+c
 quits. Words are split at spaces; single or double quotes keep a space in a
-word. Changes last until osmo quits and are never written to the config file.
+word. Changes last until osmo quits unless `:w` saves them to the config file.
 A line that is wrong changes nothing and says why in the status row.
 
 | Command | Does |
@@ -375,8 +375,13 @@ A line that is wrong changes nothing and says why in the status row.
 | `:map` | open the full list of keys |
 | `:move pane edge` | move a pane to an edge, see Moving panes |
 | `:resize pane +n` | make a pane bigger or smaller, see Moving panes |
-| `:q` | quit, saving the place as the quit key does |
-| `:q!` | quit without saving the place |
+| `:w` | save everything to the config file (the same as `:w --all`) |
+| `:w -l -c -k -s` | save only the layout, the colors, the keys, or the other settings; flags can be combined |
+| `:w -l -n work` or `:w -c -n night` | save the layout (preset and panes shown) or the colors under a name; `-n` goes with exactly one of `-l` and `-c` |
+| `:set wpm=400 -w` | change a setting and save the part it belongs to |
+| `:e!` | drop the changes since the start or the last save |
+| `:q` | quit, saving the place as the quit key does; it warns instead while a `:set` or `:map` change is not saved |
+| `:q!` | quit without saving the place or the changes |
 | `:help` | open the full help |
 | `:help wpm` | say what a setting is and what it takes |
 
@@ -412,6 +417,30 @@ only take the focus, which the status row names. The commands do the same by nam
 
 Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
 layout has them. Moves last until osmo quits.
+
+### Saving to the config file
+
+`:w` changes only the keys whose value differs from the file's, in place: the
+comments, the order and every other key stay as they are, and a file that is
+not there yet is started from the template. The values are checked by the same
+limits as when the file is read, and a keymap that clashes is refused, before
+anything is written. The file is replaced all at once, so a failure leaves the
+old one and says why in the status row; the reader keeps going. A file that
+does not load is never written over: fix it (`osmo config check`) first.
+
+The parts: `-l` is the layout (`preset`), `-c` the colors, `-k` the keys
+section, `-s` every other setting, mode included. `:w` saves the mode, layout and keys
+as the reader holds them now, however they got there, but not the speed the
+speed keys chose (that is saved with the place in the document); `:set wpm=…`
+and `-w` do save the speed. `-n name` writes a `layouts.name` entry (`preset` and the
+`panes` shown: `tree`, `stats`, `keys`) or a `themes.name` entry (the color roles)
+and changes nothing else. Reading a named layout or theme back is not built yet:
+osmo accepts and checks the entries when the file is read.
+
+`:e!` goes back to the settings, keys, mode and layout of the start, or of the last
+save. Quitting warns only for what `:set` and `:map` changed, not for a layout
+or mode picked with a key; `:w` saves those too. Under `--no-config`, or with
+no place for the file, `:w` says so and quitting does not warn.
 
 ## Changing keys
 

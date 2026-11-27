@@ -30,6 +30,7 @@ type environment struct {
 	copy       func(text string) error                  // the clipboard; nil turns copying off
 	caps       func() caps.Caps                         // what the terminal draws; nil means plain text
 	opener     block.Opener                             // opens an image in the system viewer; nil means none
+	noConfig   bool                                     // --no-config: this run does not own the config file
 }
 
 func systemEnv() environment {

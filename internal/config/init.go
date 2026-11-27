@@ -28,6 +28,15 @@ const templateKeys = `
   // "keys": { "preset": "home", "bind": { "play_pause": ["space", "p"] } },
 `
 
+// templateNamed is shown, not active, like templateKeys.
+const templateNamed = `
+  // Layouts and themes saved by name with :w -l -n name and :w -c -n name. A
+  // layout is a preset and the panes shown with it: tree, stats, keys. A theme
+  // is color roles, as in colors; a role left out keeps its default.
+  // "layouts": { "work": { "preset": "guided", "panes": ["tree", "keys"] } },
+  // "themes": { "night": { "pivot": 33 } },
+`
+
 func groupHead(group string) string {
 	if group == colorsGroup {
 		return "Colors as 256-color numbers, 0 to 255. osmo colors shows them."
@@ -40,7 +49,7 @@ func groupHead(group string) string {
 func Template() string {
 	cfg := Default()
 	var b strings.Builder
-	b.WriteString(templateHead + "{" + templateKeys)
+	b.WriteString(templateHead + "{" + templateKeys + templateNamed)
 	group := ""
 	for i, o := range options {
 		g, leaf, nested := strings.Cut(o.key, ".")
@@ -88,14 +97,15 @@ func Template() string {
 // exclusively.
 func Init(path string) error { return initFile(path, Template(), osFiles()) }
 
-// files is the part of the file system initFile fails in tests.
+// files is the part of the file system initFile and saveTo fail in tests.
 type files struct {
-	link func(oldname, newname string) error
-	sync func(*os.File) error
+	link   func(oldname, newname string) error
+	sync   func(*os.File) error
+	rename func(oldpath, newpath string) error
 }
 
 func osFiles() files {
-	return files{link: os.Link, sync: (*os.File).Sync}
+	return files{link: os.Link, sync: (*os.File).Sync, rename: os.Rename}
 }
 
 func initFile(path, text string, fsys files) error {

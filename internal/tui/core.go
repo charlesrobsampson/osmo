@@ -63,6 +63,10 @@ func (m Model) nextSentence() int {
 func init() {
 	register(feature{name: "core", actions: map[keys.Action]func(*Model) tea.Cmd{
 		keys.Quit: func(m *Model) tea.Cmd {
+			if warning := m.unsavedWarning(); warning != "" {
+				m.say(warning)
+				return nil
+			}
 			m.endHold()
 			m.stop()
 			m.save()

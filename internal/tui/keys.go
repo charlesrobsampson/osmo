@@ -7,8 +7,15 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
 )
 
-// WithKeymap returns the model using km. The hold keys follow it.
+// WithKeymap returns the model starting with km: the keys :e! returns to. The
+// hold keys follow it.
 func (m Model) WithKeymap(km keys.Keymap) Model {
+	m = m.withKeymap(km)
+	m.markSaved(SaveParts{Keys: true})
+	return m
+}
+
+func (m Model) withKeymap(km keys.Keymap) Model {
 	m.keymap = km
 	m.matcher = keys.NewMatcher(km)
 	m.newHold()
