@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -51,7 +52,12 @@ func TestStripLeavesPlainJSONAlone(t *testing.T) {
 func TestRoundTrip(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		top := map[string]any{}
-		blocks := map[string]any{}
+		groups := map[string]map[string]any{}
+		for _, o := range options {
+			if g, _, ok := strings.Cut(o.key, "."); ok {
+				groups[g] = map[string]any{}
+			}
+		}
 		for _, o := range options {
 			var v any
 			hi := math.Min(o.max, 1e6)
@@ -63,13 +69,15 @@ func TestRoundTrip(t *testing.T) {
 			case *float64:
 				v = rapid.Float64Range(o.min, hi).Draw(t, o.key)
 			}
-			if leaf, ok := strings.CutPrefix(o.key, blocksGroup+"."); ok {
-				blocks[leaf] = v
+			if g, leaf, ok := strings.Cut(o.key, "."); ok {
+				groups[g][leaf] = v
 			} else if rapid.Bool().Draw(t, o.key+" present") {
 				top[o.key] = v
 			}
 		}
-		top[blocksGroup] = blocks
+		for g, m := range groups {
+			top[g] = m
+		}
 		text, _ := json.MarshalIndent(top, "", "  ")
 		got, err := Parse(append([]byte("// c\n"), text...))
 		if err != nil {
@@ -78,8 +86,8 @@ func TestRoundTrip(t *testing.T) {
 		want := Default()
 		for _, o := range options {
 			key, v := o.key, any(nil)
-			if leaf, ok := strings.CutPrefix(key, blocksGroup+"."); ok {
-				v = blocks[leaf]
+			if g, leaf, ok := strings.Cut(key, "."); ok {
+				v = groups[g][leaf]
 			} else if x, ok := top[key]; ok {
 				v = x
 			} else {
@@ -92,6 +100,21 @@ func TestRoundTrip(t *testing.T) {
 		}
 		if got != want {
 			t.Fatalf("got %+v, want %+v from %s", got, want, text)
+		}
+	})
+}
+
+func TestColorRangeProperty(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		o := rapid.SampledFrom(colorOptions).Draw(t, "role")
+		n := rapid.IntRange(-300, 600).Draw(t, "number")
+		_, leaf, _ := strings.Cut(o.key, ".")
+		_, err := Parse([]byte(fmt.Sprintf(`{"colors": {%q: %d}}`, leaf, n)))
+		if inRange := n >= int(o.min) && n <= 255; inRange != (err == nil) {
+			t.Fatalf("%s %d: error %v", o.key, n, err)
+		}
+		if err != nil && !strings.Contains(err.Error(), o.key) {
+			t.Fatalf("error %q does not name %s", err, o.key)
 		}
 	})
 }

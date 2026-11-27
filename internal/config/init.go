@@ -19,20 +19,32 @@ const templateHead = `// osmo configuration. This file is JSON with comments: //
 // again. Check the file with: osmo config check
 `
 
+var groupHeads = map[string]string{
+	blocksGroup: "What the reader does when it comes to each kind of block.",
+	colorsGroup: "Colors as 256-color numbers, 0 to 255. osmo colors shows them.",
+}
+
 // Template is the text osmo init writes: every option at its default, each with
 // a comment saying what it does.
 func Template() string {
 	cfg := Default()
 	var b strings.Builder
 	b.WriteString(templateHead + "{\n")
-	inBlocks := false
+	group := ""
 	for i, o := range options {
+		g, leaf, nested := strings.Cut(o.key, ".")
 		indent := "  "
-		if strings.HasPrefix(o.key, blocksGroup+".") {
-			if !inBlocks {
-				b.WriteString("\n  // What the reader does when it comes to each kind of block.\n  \"" + blocksGroup + "\": {\n")
-				inBlocks = true
+		if !nested {
+			leaf = o.key
+		}
+		if g != group && nested {
+			if group != "" {
+				b.WriteString("  },\n")
 			}
+			b.WriteString("\n  // " + groupHeads[g] + "\n  \"" + g + "\": {")
+			group = g
+		}
+		if nested {
 			indent = "    "
 		}
 		b.WriteString("\n")
@@ -46,14 +58,15 @@ func Template() string {
 		}
 		b.WriteString(line + "\n")
 		value, _ := json.Marshal(o.ptr(&cfg))
-		leaf := o.key[strings.LastIndex(o.key, ".")+1:]
 		fmt.Fprintf(&b, "%s%q: %s", indent, leaf, value)
-		if i < len(options)-1 {
+		if i < len(options)-1 && (!nested || strings.HasPrefix(options[i+1].key, g+".")) {
 			b.WriteString(",")
 		}
-		b.WriteString("\n")
+		if i < len(options)-1 {
+			b.WriteString("\n")
+		}
 	}
-	b.WriteString("  }\n}\n")
+	b.WriteString("\n  }\n}\n")
 	return b.String()
 }
 
