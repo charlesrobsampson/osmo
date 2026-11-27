@@ -122,12 +122,12 @@ func TestListViewDashes(t *testing.T) {
 		{"flat", listItem{Text: "plain"}, 12, "> plain     "},
 		{"depth 1", listItem{Text: "Intro", Level: 1}, 12, "> - Intro   "},
 		{"depth 2", listItem{Text: "Setup", Level: 2}, 12, "> -- Setup  "},
-		{"depth 3", listItem{Text: "Details", Level: 3}, 12, "> --- Detail"},
+		{"depth 3", listItem{Text: "Details", Level: 3}, 12, "> --- Detai…"},
 		{"depth 4", listItem{Text: "Deep", Level: 4}, 12, "> ---- Deep "},
 		{"depth 5", listItem{Text: "Deeper", Level: 5}, 14, "> ----- Deeper"},
-		{"long title cut after dashes", listItem{Text: "a very long heading", Level: 2}, 12, "> -- a very "},
-		{"wide title", listItem{Text: "日本語の見出し", Level: 1}, 12, "> - 日本語の"},
-		{"dashes cut at narrow width", listItem{Text: "x", Level: 5}, 5, "> ---"},
+		{"long title cut after dashes", listItem{Text: "a very long heading", Level: 2}, 12, "> -- a very…"},
+		{"wide title", listItem{Text: "日本語の見出し", Level: 1}, 12, "> - 日本語… "},
+		{"dashes cut at narrow width", listItem{Text: "x", Level: 5}, 5, "> --…"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := newList([]listItem{c.item}).Resize(1).View(c.width, 1, false)[0]
@@ -145,6 +145,25 @@ func TestListViewNeverOverflows(t *testing.T) {
 			got := newList([]listItem{it}).Resize(1).View(width, 1, false)[0]
 			if cellWidth(got) != width {
 				t.Errorf("level %d width %d: %q is %d cells", level, width, got, cellWidth(got))
+			}
+		}
+	}
+}
+
+func TestListCutRowEndsInEllipsis(t *testing.T) {
+	l := newList([]listItem{{Text: "A long heading indeed"}, {Text: "Short"}}).Resize(2)
+	for _, c := range []struct {
+		name  string
+		width int
+		want  []string
+	}{
+		{"cut", 12, []string{"> A long he…", "  Short     "}},
+		{"fits exactly", 23, []string{"> A long heading indeed", "  Short                 "[:23]}},
+	} {
+		got := l.View(c.width, 2, false)
+		for i, want := range c.want {
+			if got[i] != want {
+				t.Errorf("%s: row %d = %q, want %q", c.name, i, got[i], want)
 			}
 		}
 	}

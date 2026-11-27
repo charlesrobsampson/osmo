@@ -136,7 +136,7 @@ func (l list) View(width, rows int, color bool) []string {
 		if i == l.hi {
 			mark[1] = '*'
 		}
-		line := padCells(string(mark)+it.label(), width)
+		line := padCells(cond.Truncate(string(mark)+it.label(), width, ellipsis), width)
 		if color {
 			switch {
 			case i == l.sel:
