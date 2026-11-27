@@ -151,11 +151,17 @@ func (e Explorer) chromeRows() int {
 	return min(max(e.height-1, 0), 2)
 }
 
-// reveal scrolls so the cursor row is in the window.
+// reveal scrolls so the cursor row is in the window and the window has no
+// blank rows while earlier rows are hidden. Before the screen size is known
+// there is no window, so it leaves the scroll alone.
 func (e Explorer) reveal() Explorer {
-	rows := max(e.listRows(), 1)
-	e.top = max(0, min(e.top, e.tree.Cursor()))
-	if c := e.tree.Cursor(); c >= e.top+rows {
+	rows := e.listRows()
+	if rows == 0 {
+		return e
+	}
+	c := e.tree.Cursor()
+	e.top = max(0, min(e.top, c, len(e.tree.Rows())-rows))
+	if c >= e.top+rows {
 		e.top = c - rows + 1
 	}
 	return e

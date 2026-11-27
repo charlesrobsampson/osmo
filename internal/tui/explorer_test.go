@@ -323,3 +323,27 @@ func TestExplorerColoredCursorRowKeepsItsCounts(t *testing.T) {
 		t.Errorf("cursor row is %q (%d cells)", plain, cellWidth(plain))
 	}
 }
+
+func TestExplorerShowsTheWholeTreeWhenItStartsOnALowRow(t *testing.T) {
+	files := map[string]string{}
+	for _, n := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		files[n+".txt"] = "word"
+	}
+	r, _ := newExplorerRig(t, files)
+	tree := explorer.New(os.DirFS(r.root), explorer.ShowText)
+	tree.Move(100) // a tree kept from an earlier visit, cursor on the last row
+	e := NewExplorer(ExplorerOptions{Root: r.root, Tree: tree, Store: r.store})
+	// Messages can come before the size does.
+	next, _ := e.Update(tea.KeyboardEnhancementsMsg{})
+	e = next.(Explorer).size(t, 40, 12)
+	s := e.screen()
+	for _, name := range []string{"a.txt", "d.txt", "> h.txt"} {
+		if !strings.Contains(s, name) {
+			t.Errorf("screen lacks %q:\n%s", name, s)
+		}
+	}
+	e = e.size(t, 40, 30) // growing leaves no blank rows above the list's end
+	if s := e.screen(); !strings.Contains(s, "a.txt") {
+		t.Errorf("after growing the first row is gone:\n%s", s)
+	}
+}
