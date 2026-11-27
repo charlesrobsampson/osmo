@@ -13,6 +13,10 @@ const (
 	// statsMaxCols is the widest the stats column gets, bar included.
 	statsMaxCols = 28
 
+	// paneMinCols is the narrowest a pane may be squeezed before the panes
+	// go back to the preset's places.
+	paneMinCols = 3
+
 	// keysRows is the height of the keys row.
 	keysRows = 2
 
@@ -66,18 +70,35 @@ func (m Model) paneRows() int {
 
 // place lays the panes out on the rows above the status rows. A pane that
 // does not fit the screen is left out, so a narrow screen gets the reader alone.
+// Panes moved to places that leave one of them without room are drawn as the
+// preset has them until the screen is big enough again.
 func (m Model) place(paused bool) layout.Layout {
-	rows := m.paneRows()
+	if m.treeWanted() {
+		return m.placeTree(true, m.treeBase(), paused)
+	}
+	// A feature other than the tree's own can draw a column of its width.
 	cols := m.sideCols()
+	return m.placeTree(cols > 0 && cols < m.width, cols+barWidth, paused)
+}
+
+// placeTree is place with the tree's column shown or not, treeWidth wide
+// before any resizing. It does not ask the features for their columns, which
+// themselves ask where the tree is.
+func (m Model) placeTree(tree bool, treeWidth int, paused bool) layout.Layout {
+	rows := m.paneRows()
 	shown := layout.Shown{
-		Tree:  cols > 0 && cols < m.width,
+		Tree:  tree,
 		Stats: m.stats && m.width >= treeMinWidth,
 		Keys:  m.keysOpen && m.height-m.statusRows() >= keysMinRows,
 	}
-	dims := m.dims()
-	// The side column already counts the growth, which Arranged adds itself.
-	dims.Tree = cols + barWidth - m.arrange.Grow[layout.SlotTree]
-	placed, err := layout.Compute(m.preset().Arranged(shown, paused, dims, m.arrange), m.width, rows)
+	preset, dims := m.preset(), m.dims()
+	dims.Tree = treeWidth
+	placed, err := layout.Compute(preset.Arranged(shown, paused, dims, m.arrange), m.width, rows)
+	if err == nil && layout.Squeezed(placed, paneMinCols, layout.Rect{W: readerMinCols, H: readerMinRows}) {
+		if natural, err := layout.Compute(preset.Arranged(shown, paused, dims, layout.Natural()), m.width, rows); err == nil {
+			placed = natural
+		}
+	}
 	if err != nil {
 		return layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
 	}
@@ -86,7 +107,7 @@ func (m Model) place(paused bool) layout.Layout {
 
 // dims are the sizes the preset gives the optional panes, before any resizing.
 func (m Model) dims() layout.Dims {
-	return layout.Dims{Tree: m.treeBase(), Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
+	return layout.Dims{Tree: m.treeBase(), Stats: min(m.width/4, statsMaxCols), Keys: keysRows, Rows: m.paneRows() / 2}
 }
 
 // sideCols is the width of the column a feature draws beside the reader, or

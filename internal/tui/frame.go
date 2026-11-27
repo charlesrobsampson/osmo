@@ -38,12 +38,20 @@ func (m Model) divider(rows int, treeEdge bool) []string {
 	default:
 		g = plainLine
 	}
+	// The bar joins the keys row only when it ends against it.
 	keysBelow, keysAbove := false, false
+	var tree, keys layout.Rect
 	for _, p := range m.place(m.paused()) {
-		if p.Slot == layout.SlotKeys && p.Rect.W > 0 && p.Rect.H > 0 {
-			keysAbove = p.Rect.Y == 0
-			keysBelow = !keysAbove
+		switch p.Slot {
+		case layout.SlotTree:
+			tree = p.Rect
+		case layout.SlotKeys:
+			keys = p.Rect
 		}
+	}
+	if keys.W > 0 && keys.H > 0 {
+		keysAbove = keys.Y+keys.H == tree.Y || tree.H == 0 && keys.Y == 0
+		keysBelow = keys.Y == tree.Y+tree.H || tree.H == 0 && !keysAbove
 	}
 	out := make([]string, rows)
 	for i := range out {

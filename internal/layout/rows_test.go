@@ -1,0 +1,203 @@
+package layout
+
+import (
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"pgregory.net/rapid"
+)
+
+var allShown = Shown{Tree: true, Stats: true, Keys: true}
+
+func rowsOf(slots ...[]Slot) [][]Slot { return slots }
+
+func TestMoveEveryPaneEveryWay(t *testing.T) {
+	T, R, S, K := SlotTree, SlotReader, SlotStats, SlotKeys
+	tests := []struct {
+		pane    Slot
+		dir     Dir
+		want    [][]Slot
+		wantErr string
+	}{
+		{T, Left, nil, "already at the left edge"},
+		{T, Right, rowsOf([]Slot{S, R, T}, []Slot{K}), ""},
+		{T, Up, rowsOf([]Slot{T}, []Slot{R, S}, []Slot{K}), ""},
+		{T, Down, rowsOf([]Slot{R, S}, []Slot{K}, []Slot{T}), ""},
+		{R, Left, rowsOf([]Slot{R, T, S}, []Slot{K}), ""},
+		{R, Right, rowsOf([]Slot{T, S, R}, []Slot{K}), ""},
+		{R, Up, rowsOf([]Slot{R}, []Slot{T, S}, []Slot{K}), ""},
+		{R, Down, rowsOf([]Slot{T, S}, []Slot{K}, []Slot{R}), ""},
+		{S, Left, rowsOf([]Slot{S, R, T}, []Slot{K}), ""},
+		{S, Right, nil, "already at the right edge"},
+		{S, Up, rowsOf([]Slot{S}, []Slot{T, R}, []Slot{K}), ""},
+		{S, Down, rowsOf([]Slot{T, R}, []Slot{K}, []Slot{S}), ""},
+		{K, Left, rowsOf([]Slot{K, T, R, S}), ""},
+		{K, Right, rowsOf([]Slot{T, R, S, K}), ""},
+		{K, Up, rowsOf([]Slot{K}, []Slot{T, R, S}), ""},
+		{K, Down, nil, "already below the other panes"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.pane.String()+" "+tt.dir.String(), func(t *testing.T) {
+			got, err := Natural().Move(tt.pane, tt.dir)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("err = %v, want %q", err, tt.wantErr)
+				}
+				if !reflect.DeepEqual(got.Rows, Natural().Rows) {
+					t.Errorf("a refused move changed the rows to %v", got.Rows)
+				}
+				return
+			}
+			if err != nil || !reflect.DeepEqual(got.Rows, tt.want) {
+				t.Errorf("rows = %v (%v), want %v", got.Rows, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestMoveChains(t *testing.T) {
+	T, R, S, K := SlotTree, SlotReader, SlotStats, SlotKeys
+	type move struct {
+		s Slot
+		d Dir
+	}
+	tests := []struct {
+		name  string
+		moves []move
+		want  [][]Slot
+	}{
+		{"a pane alone in the middle goes to the top", []move{{T, Up}, {S, Up}, {T, Up}}, rowsOf([]Slot{T}, []Slot{S}, []Slot{R}, []Slot{K})},
+		{"a pane alone joins the row above", []move{{R, Up}, {K, Left}}, rowsOf([]Slot{R}, []Slot{K, T, S})},
+		{"the top row joins the row below", []move{{R, Up}, {R, Left}}, rowsOf([]Slot{R, T, S}, []Slot{K})},
+		{"to the right end of the row", []move{{S, Up}, {S, Right}}, rowsOf([]Slot{T, R, S}, []Slot{K})},
+		{"up then down comes back to the bottom", []move{{T, Up}, {T, Down}}, rowsOf([]Slot{R, S}, []Slot{K}, []Slot{T})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := Natural()
+			for _, m := range tt.moves {
+				var err error
+				if a, err = a.Move(m.s, m.d); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !reflect.DeepEqual(a.Rows, tt.want) {
+				t.Errorf("rows = %v, want %v", a.Rows, tt.want)
+			}
+		})
+	}
+}
+
+func TestMoveLeavesTheOriginal(t *testing.T) {
+	a := Natural()
+	if _, err := a.Move(SlotTree, Down); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(a.Rows, Natural().Rows) {
+		t.Errorf("rows changed to %v", a.Rows)
+	}
+}
+
+func TestPaneAloneTakesTheRow(t *testing.T) {
+	d := Dims{Tree: 10, Stats: 10, Keys: 3, Rows: 10}
+	a, _ := Natural().Move(SlotTree, Up)
+	got, err := Compute(Preset{Name: "t"}.Arranged(allShown, true, d, a), 100, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Layout{
+		{SlotTree, Rect{0, 0, 100, 9}},
+		{SlotReader, Rect{0, 9, 90, 8}}, {SlotStats, Rect{90, 9, 10, 8}},
+		{SlotKeys, Rect{0, 17, 100, 3}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestResizeAloneChangesHeightSharedChangesWidth(t *testing.T) {
+	d := Dims{Tree: 10, Stats: 10, Keys: 3, Rows: 8}
+	shared, _ := Natural().Resize(SlotTree, 4, 10, 40)
+	alone, _ := Natural().Move(SlotTree, Up)
+	alone, _ = alone.Resize(SlotTree, 4, 8, 20)
+	tests := []struct {
+		name string
+		a    Arrangement
+		want Rect
+	}{
+		{"shared", shared, Rect{0, 0, 14, 17}},
+		{"alone", alone, Rect{0, 0, 100, 12}},
+	}
+	for _, tt := range tests {
+		got, _ := Compute(Preset{Name: "t"}.Arranged(allShown, true, d, tt.a), 100, 20)
+		if got[0].Slot != SlotTree || got[0].Rect != tt.want {
+			t.Errorf("%s: tree at %v, want %v", tt.name, got[0].Rect, tt.want)
+		}
+	}
+}
+
+func TestSqueezed(t *testing.T) {
+	min := Rect{W: 20, H: 3}
+	ok := Layout{{SlotReader, Rect{0, 0, 30, 5}}, {SlotTree, Rect{30, 0, 10, 5}}}
+	for name, tt := range map[string]struct {
+		l    Layout
+		want bool
+	}{
+		"fits":              {ok, false},
+		"reader too narrow": {Layout{{SlotReader, Rect{0, 0, 19, 5}}}, true},
+		"reader too short":  {Layout{{SlotReader, Rect{0, 0, 30, 2}}}, true},
+		"pane without room": {Layout{{SlotReader, Rect{0, 0, 30, 5}}, {SlotKeys, Rect{0, 5, 30, 0}}}, true},
+		"pane too narrow":   {Layout{{SlotReader, Rect{0, 0, 30, 5}}, {SlotTree, Rect{30, 0, 2, 5}}}, true},
+	} {
+		if got := Squeezed(tt.l, 3, min); got != tt.want {
+			t.Errorf("%s: Squeezed = %v", name, got)
+		}
+	}
+}
+
+// Any run of moves and resizes keeps every pane in one row, leaves no empty
+// row, and tiles terminals from 20x8 to 200x60 with the reader on them.
+func TestPropRows(t *testing.T) {
+	panes := []Slot{SlotReader, SlotTree, SlotStats, SlotKeys}
+	rapid.Check(t, func(t *rapid.T) {
+		a := Natural()
+		for range rapid.IntRange(0, 20).Draw(t, "steps") {
+			s := rapid.SampledFrom(panes).Draw(t, "pane")
+			if rapid.Bool().Draw(t, "move") {
+				a, _ = a.Move(s, rapid.SampledFrom([]Dir{Left, Right, Up, Down}).Draw(t, "edge"))
+			} else {
+				a, _ = a.Resize(s, rapid.IntRange(-30, 30).Draw(t, "delta"), 10, 40)
+			}
+		}
+		var flat []Slot
+		for _, r := range a.Rows {
+			if len(r) == 0 {
+				t.Fatalf("empty row in %v", a.Rows)
+			}
+			flat = append(flat, r...)
+		}
+		slices.Sort(flat)
+		if !slices.Equal(flat, panes) {
+			t.Fatalf("panes in rows = %v", a.Rows)
+		}
+		w, h := rapid.IntRange(20, 200).Draw(t, "w"), rapid.IntRange(8, 60).Draw(t, "h")
+		shown := Shown{rapid.Bool().Draw(t, "tree"), rapid.Bool().Draw(t, "stats"), rapid.Bool().Draw(t, "keys")}
+		l, err := Compute(Preset{Name: "t"}.Arranged(shown, true, Dims{Tree: 10, Stats: 10, Keys: 3, Rows: 8}, a), w, h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		area := 0
+		for _, p := range l {
+			r := p.Rect
+			if r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H > h {
+				t.Fatalf("%v outside %dx%d", p, w, h)
+			}
+			area += r.W * r.H
+		}
+		if area != w*h || !slices.ContainsFunc(l, func(p Placement) bool { return p.Slot == SlotReader }) {
+			t.Fatalf("area %d of %d, layout %v", area, w*h, l)
+		}
+	})
+}

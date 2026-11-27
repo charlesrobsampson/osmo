@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -205,9 +206,23 @@ func TestMoveAndResizeCommands(t *testing.T) {
 		{"missing edge", []string{"move tree"}, nil, "Try :move tree right"},
 		{"tree already at the edge", []string{"move tree left"}, nil, "already at the left edge"},
 		{"keys already below", []string{"move keys down"}, nil, "already below"},
-		{"reader cannot go up", []string{"move reader up"}, nil, "reader cannot move above or below"},
-		{"tree cannot go below", []string{"move tree down"}, nil, "beside the reader"},
-		{"keys cannot go left", []string{"move keys left"}, nil, "above or below"},
+		{"reader goes to a row of its own on top", []string{"move reader up"}, func(t *testing.T, m Model) {
+			if r := rectOf(m, layout.SlotReader); r.Y != 0 || r.W != m.width {
+				t.Errorf("reader at %v, want the full width at the top", r)
+			}
+		}, "moved reader up"},
+		{"tree goes to a row of its own below", []string{"move tree down"}, func(t *testing.T, m Model) {
+			if r := rectOf(m, layout.SlotTree); r.W != m.width || r.Y <= rectOf(m, layout.SlotReader).Y {
+				t.Errorf("tree at %v, want the full width under the reader", r)
+			}
+		}, "moved tree down"},
+		{"keys join the row of the panes", []string{"move keys left"}, func(t *testing.T, m Model) {
+			// Four panes in one row leave the reader too little on 100 columns,
+			// so the screen shows the preset while the arrangement is kept.
+			if rows := m.Arrangement().Rows; len(rows) != 1 || rows[0][0] != layout.SlotKeys {
+				t.Errorf("rows = %v, want the keys at the left end of one row", rows)
+			}
+		}, "moved keys left"},
 		{"reader cannot resize", []string{"resize reader +3"}, nil, "takes what the other panes leave"},
 		{"a bare number grows", []string{"resize tree 5"}, func(t *testing.T, m Model) {}, "tree is now"},
 		{"resize needs a number", []string{"resize tree +x"}, nil, "number of cells"},
@@ -234,7 +249,7 @@ func TestMoveAndResizeCommands(t *testing.T) {
 }
 
 func equalArrangement(a, b layout.Arrangement) bool {
-	return a.Row == b.Row && a.KeysTop == b.KeysTop && len(a.Grow) == len(b.Grow)
+	return reflect.DeepEqual(a.Rows, b.Rows) && len(a.Grow) == len(b.Grow) && len(a.Tall) == len(b.Tall)
 }
 
 func TestReaderStaysInTheLayout(t *testing.T) {

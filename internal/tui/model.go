@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -88,8 +87,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	}
 	m.setPreset(preset)
 	if opts.Arrangement != nil {
-		m.arrange = *opts.Arrangement
-		m.arrange.Grow = maps.Clone(opts.Arrangement.Grow)
+		m.arrange = opts.Arrangement.Clone()
 	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)

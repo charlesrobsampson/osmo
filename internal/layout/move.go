@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 )
 
@@ -34,61 +35,123 @@ func (d Dir) String() string {
 // is brought back appears where it was put. The zero value is not valid:
 // start from Natural.
 type Arrangement struct {
-	// Row lists the panes of the row left to right. It always holds the
-	// reader, the tree and the stats once each.
-	Row [3]Slot
+	// Rows lists the rows of panes from top to bottom, and the panes of each
+	// row from left to right. Each pane is in exactly one row, and no row is
+	// empty. A pane alone in its row takes the full width.
+	Rows [][]Slot
 
-	// KeysTop puts the keys row above the row of panes instead of below.
-	KeysTop bool
-
-	// Grow is the cells added to the size a preset gives a pane. Panes with
-	// no entry are as the preset has them.
+	// Grow is the cells added to the width a preset gives a pane that shares
+	// its row. Panes with no entry are as the preset has them.
 	Grow map[Slot]int
+
+	// Tall is the cells added to the height of a pane alone in its row. A pane
+	// with no entry, other than the keys, shares the height with the other rows.
+	Tall map[Slot]int
 }
 
 // Natural is the arrangement of the presets: tree, reader and stats from left
-// to right, with the keys below.
+// to right, with the keys row below.
 func Natural() Arrangement {
-	return Arrangement{Row: [3]Slot{SlotTree, SlotReader, SlotStats}}
+	return Arrangement{Rows: [][]Slot{{SlotTree, SlotReader, SlotStats}, {SlotKeys}}}
 }
 
-// Move puts the pane in s at the edge e, in the place of the pane there, which
-// takes the place s leaves. The tree, stats and reader move along the row
-// (Left and Right); the keys row moves above or below it (Up and Down). Other
-// moves are refused with the reason.
+// Clone is a copy that shares nothing with a.
+func (a Arrangement) Clone() Arrangement {
+	rows := make([][]Slot, len(a.Rows))
+	for i, r := range a.Rows {
+		rows[i] = slices.Clone(r)
+	}
+	a.Rows, a.Grow, a.Tall = rows, maps.Clone(a.Grow), maps.Clone(a.Tall)
+	return a
+}
+
+func (a Arrangement) find(s Slot) (row, col int) {
+	for row, r := range a.Rows {
+		if col := slices.Index(r, s); col >= 0 {
+			return row, col
+		}
+	}
+	return -1, -1
+}
+
+// Alone says whether the pane s has a row to itself.
+func (a Arrangement) Alone(s Slot) bool {
+	row, _ := a.find(s)
+	return row >= 0 && len(a.Rows[row]) == 1
+}
+
+// Move puts the pane in s at the edge e. Up and Down give it a row of its own
+// at the top or bottom of the screen. Left and Right put it at that end of its
+// row, in the place of the pane there, which takes the place s leaves; a pane
+// that is alone joins the row above it (the one below, for the top row) at
+// that end instead. Moves that change nothing are refused with the reason.
 func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
+	row, col := a.find(s)
 	switch {
-	case s == SlotKeys && (e == Left || e == Right):
-		return a, fmt.Errorf("keys stays above or below the panes; try up or down")
-	case s == SlotKeys && a.KeysTop == (e == Up):
-		return a, fmt.Errorf("keys is already %s the panes", map[bool]string{true: "above", false: "below"}[a.KeysTop])
-	case s == SlotKeys:
-		a.KeysTop = e == Up
-		return a, nil
-	case s < SlotReader || s > SlotStats:
+	case s < SlotReader || s > SlotKeys || row < 0:
 		return a, fmt.Errorf("no pane %s", s)
-	case s == SlotReader && (e == Up || e == Down):
-		return a, fmt.Errorf("the reader cannot move above or below; try left or right")
-	case e == Up || e == Down:
-		return a, fmt.Errorf("%s stays beside the reader; try left or right", s)
-	case e != Left && e != Right:
+	case e < Left || e > Down:
 		return a, fmt.Errorf("no edge %s", e)
 	}
-	edge := 0
-	if e == Right {
-		edge = len(a.Row) - 1
+	rows := a.Clone().Rows
+	alone := len(rows[row]) == 1
+	switch {
+	case e == Up || e == Down:
+		top := e == Up
+		if alone && (top && row == 0 || !top && row == len(rows)-1) {
+			return a, fmt.Errorf("%s is already %s the other panes", s, map[bool]string{true: "above", false: "below"}[top])
+		}
+		rows[row] = slices.Delete(rows[row], col, col+1)
+		if len(rows[row]) == 0 {
+			rows = slices.Delete(rows, row, row+1)
+		}
+		if top {
+			rows = slices.Insert(rows, 0, []Slot{s})
+		} else {
+			rows = append(rows, []Slot{s})
+		}
+	case !alone:
+		edge := 0
+		if e == Right {
+			edge = len(rows[row]) - 1
+		}
+		if col == edge {
+			return a, fmt.Errorf("%s is already at the %s edge", s, e)
+		}
+		rows[row][col], rows[row][edge] = rows[row][edge], s
+	default:
+		into := row - 1
+		if row == 0 {
+			into = 1
+		}
+		if into >= len(rows) {
+			return a, fmt.Errorf("%s has no row to join", s)
+		}
+		if e == Left {
+			rows[into] = slices.Insert(rows[into], 0, s)
+		} else {
+			rows[into] = append(rows[into], s)
+		}
+		rows = slices.Delete(rows, row, row+1)
 	}
-	at := slices.Index(a.Row[:], s)
-	if at == edge {
-		return a, fmt.Errorf("%s is already at the %s edge", s, e)
-	}
-	a.Row[at], a.Row[edge] = a.Row[edge], s
+	a.Rows = rows
 	return a, nil
 }
 
-// Resize makes the pane s delta cells bigger, or smaller for a negative delta.
-// base is the size the preset gives it and limit the most it may take. The
-// reader takes what the others leave, so it is refused.
+// grown is the map m with one entry set.
+func grown(m map[Slot]int, s Slot, cells int) map[Slot]int {
+	out := make(map[Slot]int, len(m)+1)
+	for k, v := range m {
+		out[k] = v
+	}
+	out[s] = cells
+	return out
+}
+
+// Resize makes the pane s delta cells bigger, or smaller for a negative delta:
+// wider when it shares its row, taller when it is alone. base is the size the
+// preset gives it and limit the most it may take. The reader takes what the
+// others leave, so it is refused.
 func (a Arrangement) Resize(s Slot, delta, base, limit int) (Arrangement, error) {
 	if s == SlotReader {
 		return a, fmt.Errorf("the reader takes what the other panes leave; resize one of them")
@@ -96,18 +159,23 @@ func (a Arrangement) Resize(s Slot, delta, base, limit int) (Arrangement, error)
 	if s < SlotReader || s > SlotKeys {
 		return a, fmt.Errorf("no pane %s", s)
 	}
-	size := min(max(base+a.Grow[s]+delta, 1), max(limit, 1))
-	grow := make(map[Slot]int, len(a.Grow)+1)
-	for k, v := range a.Grow {
-		grow[k] = v
+	size := min(max(a.Size(s, base)+delta, 1), max(limit, 1))
+	if a.Alone(s) {
+		a.Tall = grown(a.Tall, s, size-base)
+	} else {
+		a.Grow = grown(a.Grow, s, size-base)
 	}
-	grow[s] = size - base
-	a.Grow = grow
 	return a, nil
 }
 
-// Size is the cells of the pane s given its preset size.
-func (a Arrangement) Size(s Slot, base int) int { return max(base+a.Grow[s], 1) }
+// Size is the cells of the pane s given its preset size: its height when it
+// is alone in its row, its width otherwise.
+func (a Arrangement) Size(s Slot, base int) int {
+	if a.Alone(s) {
+		return max(base+a.Tall[s], 1)
+	}
+	return max(base+a.Grow[s], 1)
+}
 
 // Focus is the shown pane nearest to from in direction d, from itself when
 // there is none. Panes without room are not candidates.

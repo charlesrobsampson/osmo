@@ -349,7 +349,7 @@ func TestWriteSavesMovedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
 	got := m2.(tui.Model).Arrangement()
-	if got.Row != [3]layout.Slot{layout.SlotStats, layout.SlotReader, layout.SlotTree} || !got.KeysTop || got.Size(layout.SlotTree, 10) != 14 {
+	if !reflect.DeepEqual(got.Rows, [][]layout.Slot{{layout.SlotKeys}, {layout.SlotStats, layout.SlotReader, layout.SlotTree}}) || got.Size(layout.SlotTree, 10) != 14 {
 		t.Errorf("the next session starts with %+v", got)
 	}
 }
@@ -377,7 +377,7 @@ func TestRevertGoesBackToTheSavedPanes(t *testing.T) {
 	m, _ = command(t, m, "move keys up")
 	m, _ = command(t, m, "e!")
 	got := m.(tui.Model).Arrangement()
-	if got.Row[2] != layout.SlotTree || got.KeysTop {
+	if !reflect.DeepEqual(got.Rows, [][]layout.Slot{{layout.SlotStats, layout.SlotReader, layout.SlotTree}, {layout.SlotKeys}}) {
 		t.Errorf("after :e! the panes are %+v", got)
 	}
 }
