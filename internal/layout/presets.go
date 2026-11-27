@@ -9,8 +9,9 @@ type Shown struct{ Tree, Stats, Keys bool }
 // Dims are the sizes of the optional panes in cells: the width of the tree and
 // stats, the height of the keys row, and the height a pane other than the keys
 // has when it is alone in its row and has been resized. The keys are as wide as
-// the stats when they share a row.
-type Dims struct{ Tree, Stats, Keys, Rows int }
+// the stats when they share a row. Rule is the height of the line between
+// stacked rows, 0 for no lines.
+type Dims struct{ Tree, Stats, Keys, Rows, Rule int }
 
 // Wide is the width the preset gives the pane s in a row it shares.
 func (d Dims) Wide(s Slot) int {
@@ -98,6 +99,9 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 		if len(present) == 0 {
 			continue
 		}
+		if d.Rule > 0 && len(root.Children) > 0 {
+			root.Children = append(root.Children, Node{Slot: SlotRule, Size: Size{Fixed: d.Rule}})
+		}
 		alone := len(present) == 1
 		row := Node{Axis: Row}
 		for _, slot := range present {
@@ -121,10 +125,14 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 
 // Squeezed says whether the layout leaves a pane without room: a shown pane
 // narrower than minPane cells or without a row, or a reader smaller than min.
+// A rule squeezed to nothing is only a line not drawn.
 // The panes of such a layout are not worth drawing.
 func Squeezed(l Layout, minPane int, min Rect) bool {
 	for _, p := range l {
 		r := p.Rect
+		if p.Slot == SlotRule {
+			continue
+		}
 		if r.W < minPane || r.H < 1 || p.Slot == SlotReader && (r.W < min.W || r.H < min.H) {
 			return true
 		}

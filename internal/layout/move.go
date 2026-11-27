@@ -250,7 +250,7 @@ func Focus(l Layout, from Slot, d Dir) Slot {
 	best, gap := from, -1
 	for _, p := range l {
 		c := p.Rect
-		if p.Slot == from || c.W <= 0 || c.H <= 0 {
+		if p.Slot == from || p.Slot == SlotRule || c.W <= 0 || c.H <= 0 {
 			continue
 		}
 		var g int

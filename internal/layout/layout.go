@@ -13,6 +13,10 @@ const (
 	SlotTree
 	SlotStats
 	SlotKeys
+
+	// SlotRule is the line between two stacked rows. It is a pane of one row
+	// that a preset adds, and it may appear many times in a layout.
+	SlotRule
 )
 
 func (s Slot) String() string {
@@ -25,6 +29,8 @@ func (s Slot) String() string {
 		return "stats"
 	case SlotKeys:
 		return "keys"
+	case SlotRule:
+		return "rule"
 	}
 	return fmt.Sprintf("slot(%d)", int(s))
 }
@@ -108,8 +114,11 @@ func validate(root Node) error {
 			}
 			return nil
 		}
-		if n.Slot < SlotReader || n.Slot > SlotKeys {
+		if n.Slot < SlotReader || n.Slot > SlotRule {
 			return fmt.Errorf("pane in %s", n.Slot)
+		}
+		if n.Slot == SlotRule {
+			return nil
 		}
 		if seen[n.Slot] {
 			return fmt.Errorf("%s appears twice", n.Slot)
