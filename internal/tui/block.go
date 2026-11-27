@@ -78,10 +78,11 @@ func (m Model) blockStop() (doc.Block, bool) {
 	return doc.Block{}, false
 }
 
-// otherViewOpen says another feature has the keyboard or the reader's area.
+// otherViewOpen says another feature has the keyboard or the reader's area. A
+// focused tree has only its own keys, so the marker still shows beside it.
 func (m Model) otherViewOpen() bool {
 	return slices.ContainsFunc(features, func(f feature) bool {
-		return f.name != blockExt && f.modal != nil && f.modal(m)
+		return f.name != blockExt && f.name != "tree" && f.modal != nil && f.modal(m)
 	})
 }
 
@@ -231,12 +232,16 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 	st := ext[blockState](m, blockExt)
 	if !st.open {
 		out[wordRow(rows)] = centered(label, width)
+		opens := "space or enter opens it"
+		if m.treeShown() {
+			opens = "space opens it" // enter belongs to the tree while it has the keys
+		}
 		if at := wordRow(rows) + 2; at < rows {
-			out[at] = centered("space or enter opens it", width)
+			out[at] = centered(opens, width)
 		}
 		return out
 	}
-	hint := sep + "space resumes" + sep + "esc closes"
+	hint := sep + "space resumes" + sep + "enter next word" + sep + "esc closes"
 	if b.Kind == doc.BlockImage {
 		out[0] = cond.Truncate(label+hint, width, ellipsis)
 		return m.imageRows(out, width)
@@ -291,7 +296,8 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	}
 	st := ext[blockState](m, blockExt)
 	name := keyName(msg)
-	resume := name == "space" || name == "enter"
+	treeKeys := m.treeShown()
+	play, step := name == "space", name == "enter" && !treeKeys
 	act := m.keymap[name]
 	// A table moves a column at a time so none is left half hidden at the edge.
 	sideways, colStep := b.Kind == doc.BlockTable || b.Kind == doc.BlockCode, 8
@@ -299,18 +305,22 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		colStep = 1
 	}
 	switch {
-	case !st.open && resume:
+	case !st.open && (play || step):
 		st.open, st.scroll, st.col = true, 0, 0
+		m.treeFocus = false
 		if b.Kind == doc.BlockImage {
 			st.image = imageState{stage: imageLoading, at: st.passed}
 			setExt(&m, blockExt, st)
 			return m, m.loadImage(b, st.passed), true
 		}
-	case st.open && resume:
+	case st.open && (play || step):
 		st.open = false
 		st.passed++
 		setExt(&m, blockExt, st)
 		m.endHold()
+		if step {
+			return m, nil, true
+		}
 		next, cmd := m.togglePlay()
 		return next, cmd, true
 	case st.open && name == "esc":
