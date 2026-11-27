@@ -14,11 +14,6 @@ var (
 	plainBold = glyphs{"|", "#", "#", "#"}
 )
 
-// sideFocused is whether the keys are in the side column rather than the reader.
-func (m Model) sideFocused() bool {
-	return m.treeShown() || m.search.open || m.marks.open
-}
-
 // divider draws the bar cell of each of rows rows of a side column. The tree's
 // bar (treeEdge) is heavy all the way down while the side column has the keys;
 // while the reader has them every bar keeps a light body and gets heavy ends.
@@ -26,7 +21,7 @@ func (m Model) sideFocused() bool {
 // the tree's ends with # when it has the keys, and joins the keys row with +.
 func (m Model) divider(rows int, treeEdge bool) []string {
 	var g glyphs
-	side := m.sideFocused()
+	side := m.treeShown() || m.search.open || m.marks.open
 	switch {
 	case m.opts.Color && side && treeEdge:
 		g = boxHeavy

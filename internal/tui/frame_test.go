@@ -109,21 +109,27 @@ func TestFrameJoinsWithoutGaps(t *testing.T) {
 
 func TestFrameMarksTheFocusedPane(t *testing.T) {
 	tests := []struct {
-		name  string
-		color bool
-		focus bool
-		want  string // the tree's divider from the top row down, then the stats divider's
+		name        string
+		color, tree bool
+		keys, want  string // want: the tree's divider from the top row down, then the stats divider's
 	}{
-		{"box, reader has the keys", true, false, "╻│┻╻│┻"},
-		{"box, tree has the keys", true, true, "╻┃┻╷│┴"},
-		{"plain, reader has the keys", false, false, "||+||+"},
-		{"plain, tree has the keys", false, true, "#|#||+"},
+		{"box, reader has the keys", true, false, "", "╻│┻╻│┻"},
+		{"box, tree has the keys", true, true, "", "╻┃┻╷│┴"},
+		{"box, search open", true, false, "/", "╻┃┻╷│┴"},
+		{"box, marks open", true, false, "M", "╻┃┻╷│┴"},
+		{"plain, reader has the keys", false, false, "", "||+||+"},
+		{"plain, tree has the keys", false, true, "", "#|#||+"},
+		{"plain, search open", false, false, "/", "#|#||+"},
+		{"plain, marks open", false, false, "M", "#|#||+"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := frameModel(t, "cockpit", 100, 30, tt.color)
-			if tt.focus {
+			if tt.tree {
 				m = tkey(t, m, "t")
+			}
+			for _, k := range tt.keys {
+				m = tkey(t, m, string(k))
 			}
 			lines := strings.Split(stripSGR(m.Render()), "\n")
 			top := m.height - m.statusRows() - m.paneRows()
@@ -146,6 +152,29 @@ func TestFrameMarksTheFocusedPane(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestFrameGoldens pins every preset in the box form (colors removed) and the
+// plain form, with the reader and with the tree holding the keys.
+func TestFrameGoldens(t *testing.T) {
+	var b strings.Builder
+	for _, size := range [][2]int{{100, 30}, {60, 12}, {20, 8}} {
+		for _, p := range layout.Presets() {
+			for _, form := range []string{"box", "plain"} {
+				for _, tree := range []bool{false, true} {
+					m := frameModel(t, p.Name, size[0], size[1], form == "box")
+					if tree {
+						m = tkey(t, m, "t")
+					}
+					fmt.Fprintf(&b, "== %s %dx%d %s tree-keys=%v\n", p.Name, size[0], size[1], form, tree)
+					for _, l := range strings.Split(stripSGR(m.Render()), "\n") {
+						fmt.Fprintf(&b, "|%s|\n", l)
+					}
+				}
+			}
+		}
+	}
+	golden(t, "testdata/frames.golden", b.String())
 }
 
 func TestFrameUsesTheFrameColor(t *testing.T) {
