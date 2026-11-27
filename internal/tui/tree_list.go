@@ -177,9 +177,7 @@ func (l list) View(width, rows int, color bool) []string {
 			case i == l.hi:
 				style = style.Bold(true)
 			}
-			if !l.numbers {
-				line = style.Render(line)
-			} else {
+			if l.numbers {
 				// The row's own style must run across the number, so each part carries it.
 				numberColor := l.numberColor
 				if i == l.sel {
@@ -190,6 +188,8 @@ func (l list) View(width, rows int, color bool) []string {
 				line = style.Render(line[:markEnd]) +
 					style.Foreground(lipgloss.Color(strconv.Itoa(numberColor))).Render(line[markEnd:numEnd]) +
 					style.Render(line[numEnd:])
+			} else {
+				line = style.Render(line)
 			}
 		}
 		out[r] = line

@@ -190,7 +190,9 @@ func init() {
 			return append([]string{title}, m.tree.View(cols, rows-1, m.opts.Color)...), cols, true
 		},
 		sync: func(m Model) Model {
-			m.tree = m.tree.Numbered(m.opts.TreeNumbers).NumberColors(m.opts.Theme.TreeNumbers, m.opts.Theme.TreeNumberCurrent).Resize(m.sideRows(1))
+			m.tree = m.tree.Numbered(m.opts.TreeNumbers).
+				NumberColors(m.opts.Theme.TreeNumbers, m.opts.Theme.TreeNumberCurrent).
+				Resize(m.sideRows(1))
 			m.syncTree()
 			return m
 		},

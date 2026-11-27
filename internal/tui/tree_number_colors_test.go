@@ -71,14 +71,24 @@ func TestPlainTreeIgnoresNumberColors(t *testing.T) {
 	}
 }
 
-func TestSetTreeNumbersColorAppliesLive(t *testing.T) {
-	fs := newFakeSettings()
-	m := numberedModel(t, headingsDoc(4, "Heading"), 80, 12, Options{TreeNumbers: true, Color: true, Settings: fs})
-	if strings.Contains(treeNumberRows(m), "38;5;99m") {
-		t.Fatal("color 99 before it is set")
+func TestSetTreeNumberColorsApplyLive(t *testing.T) {
+	tests := []struct {
+		line string
+		want string
+	}{
+		{"set colors.tree_numbers=99", "38;5;99m1"},
+		{"set colors.tree_number_current=99", "7;38;5;99m0"},
 	}
-	m, _ = command(t, m, "set colors.tree_numbers=99")
-	if out := treeNumberRows(m); !strings.Contains(out, "38;5;99m1") {
-		t.Errorf("numbers did not turn 99:\n%q", out)
+	for _, tt := range tests {
+		t.Run(tt.line, func(t *testing.T) {
+			m := numberedModel(t, headingsDoc(4, "Heading"), 80, 12, Options{TreeNumbers: true, Color: true, Settings: newFakeSettings()})
+			if strings.Contains(treeNumberRows(m), "38;5;99m") {
+				t.Fatal("color 99 before it is set")
+			}
+			m, _ = command(t, m, tt.line)
+			if out := treeNumberRows(m); !strings.Contains(out, tt.want) {
+				t.Errorf("tree lacks %q:\n%q", tt.want, out)
+			}
+		})
 	}
 }
