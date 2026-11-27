@@ -315,8 +315,13 @@ func TestTreeTitleShowsTheOwner(t *testing.T) {
 				if !strings.Contains(strings.Join(lines[1:], "\n"), "One") {
 					t.Error("items missing under the title")
 				}
-				if styled := strings.Contains(lines[0], "\x1b["); styled != (color && st.focus) {
-					t.Errorf("color=%v focus=%v but title row is %q", color, st.focus, lines[0])
+				// The frame's end cap on this row is colored whatever the focus.
+				title := lines[0]
+				if cap := strings.IndexAny(title, "╷╻"); cap >= 0 {
+					title = title[:strings.LastIndex(title[:cap], "\x1b[")]
+				}
+				if styled := strings.Contains(title, "\x1b["); styled != (color && st.focus) {
+					t.Errorf("color=%v focus=%v but title text is %q", color, st.focus, title)
 				}
 			})
 		}

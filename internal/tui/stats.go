@@ -85,13 +85,13 @@ func (m Model) statsSlot(width, rows int) []string {
 	} else {
 		body = m.statsLines(inner)
 	}
-	out := make([]string, rows)
+	out := m.divider(rows, false)
 	for i := range out {
 		line := ""
 		if i < len(body) {
 			line = body[i]
 		}
-		out[i] = "|" + padCells(cond.Truncate(line, inner, ellipsis), inner)
+		out[i] += padCells(cond.Truncate(line, inner, ellipsis), inner)
 	}
 	return out
 }
