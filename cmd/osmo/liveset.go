@@ -100,7 +100,9 @@ func (s *liveSettings) Save(req tui.SaveRequest) (tui.SaveResult, error) {
 	if req.Name == "" {
 		s.base = s.base.Take(cfg, parts)
 	} else if saved, err := config.Load(s.path); err == nil {
-		// So that what was just saved can be chosen without a restart.
+		// So that what was just saved can be chosen without a restart. Save
+		// read the file a moment ago, so this fails only if it changed since;
+		// the reader then keeps the names it had.
 		s.cfg.Named, s.base.Named = saved.Named, saved.Named
 	}
 	return tui.SaveResult{Path: s.path, Wrote: wrote}, nil

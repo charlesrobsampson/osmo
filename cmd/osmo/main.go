@@ -81,20 +81,18 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	if opts.longSet {
 		cfg.Long = opts.long.String()
 	}
-	for _, pick := range []struct {
-		flag, name string
-		use        func(config.Config, string) (config.Config, error)
-	}{{"layout", opts.layout, config.Config.UseLayout}, {"theme", opts.theme, config.Config.UseTheme}} {
-		if pick.name == "" {
-			continue
+	if opts.layout != "" {
+		cfg, err = cfg.UseLayout(opts.layout)
+	}
+	if err == nil && opts.theme != "" {
+		cfg, err = cfg.UseTheme(opts.theme)
+	}
+	if err != nil {
+		if opts.noConfig {
+			err = fmt.Errorf("%w; --no-config leaves the config file out", err)
 		}
-		if cfg, err = pick.use(cfg, pick.name); err != nil {
-			if opts.noConfig {
-				err = fmt.Errorf("%w; --no-config leaves the config file out", err)
-			}
-			fmt.Fprintf(stderr, "osmo: --%v\n", err)
-			return 1
-		}
+		fmt.Fprintf(stderr, "osmo: --%v\n", err)
+		return 1
 	}
 	stdinData := env.stdinData != nil && env.stdinData()
 	src, err := selectInput(opts, stdinData)

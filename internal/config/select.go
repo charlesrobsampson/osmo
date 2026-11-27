@@ -78,24 +78,22 @@ func selectNamed(text []byte, cfg Config) (Config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	for _, s := range []struct {
-		key  string
-		name func(Config) string
-		use  func(Config, string) (Config, error)
-	}{{"layout", func(c Config) string { return c.Layout }, Config.UseLayout},
-		{"theme", func(c Config) string { return c.Theme }, Config.UseTheme}} {
-		if s.name(cfg) == "" {
-			continue
+	at := func(key string, err error) error {
+		line := 1
+		if _, _, m := locate(root, []string{key}); m != nil {
+			line = lineAt(text, m.valStart)
 		}
-		next, err := s.use(cfg, s.name(cfg))
-		if err != nil {
-			line := 1
-			if _, _, m := locate(root, []string{s.key}); m != nil {
-				line = lineAt(text, m.valStart)
-			}
-			return cfg, &Error{Line: line, Key: s.key, Msg: strings.TrimPrefix(err.Error(), s.key+": ")}
+		return &Error{Line: line, Key: key, Msg: strings.TrimPrefix(err.Error(), key+": ")}
+	}
+	if cfg.Layout != "" {
+		if cfg, err = cfg.UseLayout(cfg.Layout); err != nil {
+			return cfg, at("layout", err)
 		}
-		cfg = next
+	}
+	if cfg.Theme != "" {
+		if cfg, err = cfg.UseTheme(cfg.Theme); err != nil {
+			return cfg, at("theme", err)
+		}
 	}
 	return cfg, nil
 }

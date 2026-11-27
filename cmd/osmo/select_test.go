@@ -243,3 +243,44 @@ func TestWritingANamedLayoutWithAPresetNameIsRefused(t *testing.T) {
 		t.Error("the file changed")
 	}
 }
+
+func TestSavingAColorUnderAThemeChosenInTheFileWorks(t *testing.T) {
+	c, m := startedReader(t, `{"theme": "night", "themes": {"night": {"pivot": 33}}}`, nil)
+	m, _ = command(t, m, "set colors.guide=200")
+	m, _ = command(t, m, "w -c")
+	if got := lastLine(m); !strings.Contains(got, "saved colors") {
+		t.Fatalf("status %q", got)
+	}
+	if cfg := loadFile(t, c.file); cfg.Theme != "" || cfg.Colors.Pivot != 33 || cfg.Colors.Guide != 200 {
+		t.Errorf("theme %q colors %+v", cfg.Theme, cfg.Colors)
+	}
+}
+
+func TestSavedLayoutArrangementIsRestored(t *testing.T) {
+	const arranged = `{"layouts": {
+	  "plain": {"preset": "bare", "panes": ["tree", "stats"]},
+	  "rows":  {"preset": "bare", "panes": ["tree", "stats"], "arrange": {"rows": [["reader"], ["tree", "stats"], ["keys"]]}}}}`
+	_, m := startedReader(t, arranged, nil)
+	m, _ = command(t, m, "set layout=plain")
+	plain := viewOf(t, m)
+	m, _ = command(t, m, "set layout=rows")
+	if got := viewOf(t, m); got == plain {
+		t.Errorf("the arrangement was not applied live:\n%s", got)
+	}
+	live := viewOf(t, m)
+	cfg := strings.Replace(arranged, "{\"layouts\"", "{\"layout\": \"rows\", \"layouts\"", 1)
+	if got := settle(t, runConfigured(t, cfg, nil, write(t, "a.md", timedText))); !sameScreen(got, live) {
+		t.Errorf("at start:\n%s\nwant\n%s", got, live)
+	}
+	m, _ = command(t, m, "set layout=bare")
+	m, _ = command(t, m, "set layout=plain")
+	if got := viewOf(t, m); got != plain {
+		t.Errorf("a preset chosen after the arranged layout kept its arrangement:\n%s\nwant\n%s", got, plain)
+	}
+}
+
+// sameScreen compares two views without their message row.
+func sameScreen(a, b string) bool {
+	cut := func(s string) string { rows := strings.Split(s, "\n"); return strings.Join(rows[:len(rows)-2], "\n") }
+	return cut(a) == cut(b)
+}

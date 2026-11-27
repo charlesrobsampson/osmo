@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -52,5 +53,25 @@ func TestSavedLayoutIsRememberedOnlyWhileTheScreenIsStillIt(t *testing.T) {
 	m.togglePane(tabKeys)
 	if got := m.chosenLayout(); got != "mine" {
 		t.Errorf("%q after the pane was hidden again, want mine", got)
+	}
+}
+
+func TestSavedArrangementIsKeptUntilAnotherPresetIsChosen(t *testing.T) {
+	a := layout.Natural()
+	a.Rows = [][]layout.Slot{{layout.SlotReader}, {layout.SlotTree, layout.SlotStats}, {layout.SlotKeys}}
+	panes := []string{"tree", "stats", "keys"}
+
+	m := titled(t, 70, 14, Options{Preset: "bare", Panes: panes, Layout: "rows", Arrangement: &a})
+	if !reflect.DeepEqual(m.Arrangement(), a) {
+		t.Errorf("at start: %+v, want %+v", m.Arrangement(), a)
+	}
+	m = titled(t, 70, 14, Options{})
+	m.chooseLayout("rows", Screen{Preset: "bare", Panes: panes, Arrangement: &a})
+	if !reflect.DeepEqual(m.Arrangement(), a) {
+		t.Errorf("live: %+v, want %+v", m.Arrangement(), a)
+	}
+	m.setPreset(layout.PresetIndex("dash"))
+	if !reflect.DeepEqual(m.Arrangement(), layout.Natural()) {
+		t.Errorf("after another preset: %+v", m.Arrangement())
 	}
 }

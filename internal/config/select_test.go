@@ -240,3 +240,46 @@ func TestSavedSelectionsRoundTrip(t *testing.T) {
 		t.Errorf("layout %q preset %q theme %q after saving without names", got.Layout, got.Preset, got.Theme)
 	}
 }
+
+func TestSavingAfterTheNameWasChosenByTheFileKeepsWhatWasChosen(t *testing.T) {
+	tests := []struct {
+		name, file string
+		change     func(*Config)
+		check      func(Config) string
+	}{
+		{"a color changed under a theme named in the file",
+			`{"theme": "night", "themes": {"night": {"pivot": 33}}}`,
+			func(c *Config) { *c, _ = Set(*c, "colors.guide", "200") },
+			func(c Config) string {
+				if c.Theme != "" || c.Colors.Pivot != 33 || c.Colors.Guide != 200 {
+					return "theme " + c.Theme + " pivot " + strconv.Itoa(c.Colors.Pivot) + " guide " + strconv.Itoa(c.Colors.Guide)
+				}
+				return ""
+			}},
+		{"the screen changed under a layout named in the file beside another preset",
+			`{"preset": "pop", "layout": "work", "layouts": {"work": {"preset": "guided"}}}`,
+			func(c *Config) { c.Layout, c.Preset = "", "guided" },
+			func(c Config) string {
+				if c.Layout != "" || c.Preset != "guided" {
+					return "layout " + c.Layout + " preset " + c.Preset
+				}
+				return ""
+			}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			text := tt.file
+			text, err := saveText(t, &text, from(t, tt.file, tt.change), PartLayout|PartColors, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := Parse([]byte(text))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if msg := tt.check(got); msg != "" {
+				t.Errorf("%s\n%s", msg, text)
+			}
+		})
+	}
+}
