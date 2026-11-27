@@ -243,7 +243,7 @@ func TestSaveNamed(t *testing.T) {
 		check func(t *testing.T, got Config)
 	}{
 		{"layout in a new file", nil, PartLayout, "work", []string{"tree", "keys"}, func(t *testing.T, got Config) {
-			if want := (Layout{"cockpit", []string{"tree", "keys"}}); got.Named.Layouts["work"].Preset != want.Preset ||
+			if want := (Layout{"cockpit", []string{"tree", "keys"}, nil}); got.Named.Layouts["work"].Preset != want.Preset ||
 				!reflect.DeepEqual(got.Named.Layouts["work"].Panes, want.Panes) {
 				t.Errorf("layout %+v, want %+v", got.Named.Layouts["work"], want)
 			}

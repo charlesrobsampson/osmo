@@ -107,6 +107,14 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			}
 			continue
 		}
+		if key == arrangeKey {
+			a, err := readArrange(dec, text, key, line)
+			if err != nil {
+				return err
+			}
+			cfg.Arrange = a
+			continue
+		}
 		if key == layoutsGroup || key == themesGroup {
 			if err := readNamed(dec, text, key, line, cfg); err != nil {
 				return err

@@ -1,0 +1,17 @@
+# 2026/11/27 07:14:39.667139 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw row: []string(nil)
+# 2026/11/27 07:14:39.667147 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw top: false
+# 2026/11/27 07:14:39.667149 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw grow: map[string]int{}
+# 2026/11/27 07:14:39.667153 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw name: ""
+# 2026/11/27 07:14:39.667346 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw starting file: 2
+# 2026/11/27 07:14:39.667988 [TestPropArrangementSurvivesSaveAndLoad] comment line lost: "// osmo configuration. This file is JSON with comments: // and /* */ work."
+# 
+v0.4.8#16931563698967459476
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1f2b5a0e61c3a6
+0x0

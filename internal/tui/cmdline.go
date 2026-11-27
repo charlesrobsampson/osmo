@@ -144,10 +144,14 @@ func (m *Model) runCommand(line string) (tea.Cmd, string) {
 		return nil, m.discard()
 	case name == "map":
 		return nil, m.mapKeys(args)
+	case name == "move":
+		return nil, m.movePanes(args)
+	case name == "resize":
+		return nil, m.resizePanes(args)
 	case name == "help":
 		return nil, m.commandHelp(args)
 	}
-	return nil, fmt.Sprintf("unknown command %q; try set, map, w, e!, q, q! or help", name)
+	return nil, fmt.Sprintf("unknown command %q; try set, map, move, resize, w, e!, q, q! or help", name)
 }
 
 // say is the message under the reader, for what a command or key has to tell.

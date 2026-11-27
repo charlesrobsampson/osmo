@@ -18,7 +18,7 @@ func helpScreen(t *testing.T, w, h int) Model {
 }
 
 func TestHelpListsEveryBoundAction(t *testing.T) {
-	m := helpScreen(t, 100, 100)
+	m := helpScreen(t, 100, 130)
 	got := m.Render()
 	for _, want := range wantEntries(keys.Home()) {
 		if !strings.Contains(got, want) {

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -61,6 +62,9 @@ type Model struct {
 	keysOpen bool // the keys row is shown
 	slotTab  int  // tab of the stats slot that is open
 
+	arrange   layout.Arrangement // panes moved and resized since the preset was chosen
+	paneFocus layout.Slot        // the pane focused while the tree does not have the keys; 0 is the reader
+
 	mode   readMode
 	peek   peek // the context view, when open
 	search searchState
@@ -83,6 +87,10 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		preset = layout.PresetIndex(layout.DefaultPreset)
 	}
 	m.setPreset(preset)
+	if opts.Arrangement != nil {
+		m.arrange = *opts.Arrangement
+		m.arrange.Grow = maps.Clone(opts.Arrangement.Grow)
+	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
 	m.tree = newList(m.treeItems)

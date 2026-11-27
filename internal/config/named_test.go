@@ -12,15 +12,15 @@ func TestParseNamed(t *testing.T) {
 		want       Named
 	}{
 		{"layout with panes", `{"layouts": {"work": {"preset": "guided", "panes": ["tree", "keys"]}}}`,
-			Named{Layouts: map[string]Layout{"work": {"guided", []string{"tree", "keys"}}}}},
+			Named{Layouts: map[string]Layout{"work": {"guided", []string{"tree", "keys"}, nil}}}},
 		{"layout without panes keeps the preset's own", `{"layouts": {"a": {"preset": "dash"}}}`,
-			Named{Layouts: map[string]Layout{"a": {"dash", nil}}}},
+			Named{Layouts: map[string]Layout{"a": {"dash", nil, nil}}}},
 		{"layout with no panes", `{"layouts": {"a": {"preset": "dash", "panes": []}}}`,
-			Named{Layouts: map[string]Layout{"a": {"dash", []string{}}}}},
+			Named{Layouts: map[string]Layout{"a": {"dash", []string{}, nil}}}},
 		{"theme keeps defaults for roles left out", `{"themes": {"night": {"pivot": 33}}}`,
 			Named{Themes: map[string]Colors{"night": withPivot(33)}}},
 		{"both with comments", "{\n// l\n\"layouts\": {\"x_1\": {\"preset\": \"pop\"}},\n/* t */ \"themes\": {\"y-2\": {}}}",
-			Named{Layouts: map[string]Layout{"x_1": {"pop", nil}}, Themes: map[string]Colors{"y-2": defaultColors()}}},
+			Named{Layouts: map[string]Layout{"x_1": {"pop", nil, nil}}, Themes: map[string]Colors{"y-2": defaultColors()}}},
 		{"empty sections", `{"layouts": {}, "themes": {}}`, Named{}},
 	}
 	for _, tt := range tests {

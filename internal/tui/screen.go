@@ -63,12 +63,19 @@ func (m Model) place(paused bool) layout.Layout {
 		Stats: m.stats && m.width >= treeMinWidth,
 		Keys:  m.keysOpen && m.height-m.statusRows() >= keysMinRows,
 	}
-	dims := layout.Dims{Tree: cols + barWidth, Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
-	placed, err := layout.Compute(m.preset().Tree(shown, paused, dims), m.width, rows)
+	dims := m.dims()
+	// The side column already counts the growth, which Arranged adds itself.
+	dims.Tree = cols + barWidth - m.arrange.Grow[layout.SlotTree]
+	placed, err := layout.Compute(m.preset().Arranged(shown, paused, dims, m.arrange), m.width, rows)
 	if err != nil {
 		return layout.Layout{{Slot: layout.SlotReader, Rect: layout.Rect{W: m.width, H: rows}}}
 	}
 	return placed
+}
+
+// dims are the sizes the preset gives the optional panes, before any resizing.
+func (m Model) dims() layout.Dims {
+	return layout.Dims{Tree: m.treeBase(), Stats: min(m.width/4, statsMaxCols), Keys: keysRows}
 }
 
 // sideCols is the width of the column a feature draws beside the reader, or

@@ -33,7 +33,11 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 		case inTree:
 			// Row 0 of the pane is its title, and the last column the bar.
 			row := m.tree.top + r.Y - 1
-			if r.Y >= 1 && r.X < r.W-barWidth && row < m.tree.Len() {
+			onList := r.X < r.W-barWidth
+			if !m.barRight(layout.SlotTree) {
+				onList = r.X >= barWidth
+			}
+			if r.Y >= 1 && onList && row < m.tree.Len() {
 				m.tree = m.tree.Select(row)
 				m.openTreeItem()
 			}

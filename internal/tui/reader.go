@@ -49,8 +49,13 @@ func (m Model) Render() string {
 				panes[p.Slot] = m.reader(r.H, r.W)
 			case layout.SlotTree:
 				side, _ := m.sideLines(r.H)
+				barRight := m.barRight(layout.SlotTree)
 				for i, bar := range m.divider(len(side), true) {
-					side[i] += bar
+					if barRight {
+						side[i] += bar
+					} else {
+						side[i] = bar + side[i]
+					}
 				}
 				panes[p.Slot] = side
 			case layout.SlotStats:

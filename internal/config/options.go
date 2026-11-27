@@ -39,6 +39,10 @@ type Config struct {
 
 	Colors Colors
 
+	// Arrange is how the reader moved panes away from the preset. nil is the
+	// preset as it is.
+	Arrange *Arrangement
+
 	// Named is nil when the file saved no layout or theme by name.
 	Named *Named
 }

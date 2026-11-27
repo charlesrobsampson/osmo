@@ -9,6 +9,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 )
 
 const (
@@ -66,8 +67,11 @@ func (m Model) slotCols() int {
 	if !(m.treeOpen || m.search.open || m.marks.open) || m.width < treeMinWidth {
 		return 0
 	}
-	return min(m.width/3, treeMaxCols)
+	return m.arrange.Size(layout.SlotTree, m.treeBase()) - barWidth
 }
+
+// treeBase is the width the preset gives the tree pane, bar included.
+func (m Model) treeBase() int { return min(m.width/3, treeMaxCols) + barWidth }
 
 // treeShown reports whether the tree is on screen and has the keys: a tree a
 // preset shows leaves j and k to the reader until t asks for it. Search
@@ -138,7 +142,8 @@ func (m Model) treeKey(name string) (Model, bool) {
 func init() {
 	register(feature{name: "tree",
 		key: func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
-			if !m.treeShown() {
+			// j and k after ctrl+w are the chord's, not the list's.
+			if !m.treeShown() || m.matcher.Pending() {
 				return m, nil, false
 			}
 			next, ok := m.treeKey(keyName(msg))

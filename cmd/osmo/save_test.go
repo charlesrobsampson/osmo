@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -11,6 +12,8 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
+	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 const savedFile = `// my osmo
@@ -320,5 +323,61 @@ func TestWriteWithNoConfigNeverTouchesTheFile(t *testing.T) {
 	}
 	if _, cmd := command(t, m, "q"); !isQuit(cmd) {
 		t.Error("warned about changes that cannot be saved on this run")
+	}
+}
+
+func TestWriteSavesMovedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
+	c, m := startedReader(t, savedFile, nil)
+	m, _ = command(t, m, "set layout=cockpit")
+	for _, line := range []string{"move tree right", "resize tree +4", "move keys up"} {
+		m, _ = command(t, m, line)
+	}
+	m, _ = command(t, m, "w -l")
+	if got := lastLine(m); !strings.Contains(got, "saved layout") {
+		t.Fatalf("status %q", got)
+	}
+	cfg := loadFile(t, c.file)
+	want := &config.Arrangement{Row: []string{"stats", "reader", "tree"}, KeysTop: true, Grow: map[string]int{"tree": 4}}
+	if !reflect.DeepEqual(cfg.Arrange, want) {
+		t.Errorf("file holds %+v, want %+v", cfg.Arrange, want)
+	}
+	text, _ := os.ReadFile(c.file)
+	if !strings.Contains(string(text), "// my osmo") || !strings.Contains(string(text), "// slow") {
+		t.Errorf("comments lost:\n%s", text)
+	}
+
+	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
+	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	got := m2.(tui.Model).Arrangement()
+	if got.Row != [3]layout.Slot{layout.SlotStats, layout.SlotReader, layout.SlotTree} || !got.KeysTop || got.Size(layout.SlotTree, 10) != 14 {
+		t.Errorf("the next session starts with %+v", got)
+	}
+}
+
+func TestWriteSavesMovedPanesUnderAName(t *testing.T) {
+	c, m := startedReader(t, savedFile, nil)
+	m, _ = command(t, m, "set layout=cockpit")
+	m, _ = command(t, m, "move reader left")
+	m, _ = command(t, m, "w -l -n work")
+	cfg := loadFile(t, c.file)
+	l := cfg.Named.Layouts["work"]
+	if l.Arrange == nil || strings.Join(l.Arrange.Row, ",") != "reader,tree,stats" {
+		t.Errorf("named layout holds %+v", l.Arrange)
+	}
+	if cfg.Arrange != nil {
+		t.Errorf("a named save changed the file's own arrangement: %+v", cfg.Arrange)
+	}
+}
+
+func TestRevertGoesBackToTheSavedPanes(t *testing.T) {
+	_, m := startedReader(t, savedFile, nil)
+	m, _ = command(t, m, "set layout=cockpit")
+	m, _ = command(t, m, "move tree right")
+	m, _ = command(t, m, "w -l")
+	m, _ = command(t, m, "move keys up")
+	m, _ = command(t, m, "e!")
+	got := m.(tui.Model).Arrangement()
+	if got.Row[2] != layout.SlotTree || got.KeysTop {
+		t.Errorf("after :e! the panes are %+v", got)
 	}
 }

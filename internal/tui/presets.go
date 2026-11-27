@@ -18,13 +18,14 @@ var slotTabs = [...]string{tabStats: "Stats", tabKeys: "Keys"}
 func (m Model) preset() layout.Preset { return layout.Presets()[m.presetAt] }
 
 // setPreset makes preset i the screen. The panes start as the preset has them,
-// so what the toggles changed is forgotten.
+// so what the toggles changed is forgotten, and so is how they were moved.
 func (m *Model) setPreset(i int) {
 	m.presetAt = i
 	p := m.preset()
 	m.treeOpen, m.treeFocus = p.Shown.Tree, false
 	m.treeCur = -2
 	m.stats, m.keysOpen, m.slotTab = p.Shown.Stats, p.Shown.Keys, tabStats
+	m.arrange, m.paneFocus = layout.Natural(), 0
 }
 
 // togglePane shows or hides the stats or the keys pane. In a tabbed preset the

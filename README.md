@@ -373,6 +373,8 @@ A line that is wrong changes nothing and says why in the status row.
 | `:map action keys` | move an action to `keys` (`:map quit x "Z Z"`); `none` unbinds it; a clash is refused |
 | `:map action` | show the keys of an action |
 | `:map` | open the full list of keys |
+| `:move pane edge` | move a pane to an edge, see Moving panes |
+| `:resize pane +n` | make a pane bigger or smaller, see Moving panes |
 | `:w` | save everything to the config file (the same as `:w --all`) |
 | `:w -l -c -k -s` | save only the layout, the colors, the keys, or the other settings; flags can be combined |
 | `:w -l -n work` or `:w -c -n night` | save the layout (preset and panes shown) or the colors under a name; `-n` goes with exactly one of `-l` and `-c` |
@@ -392,6 +394,30 @@ mistyped name gets a suggestion. Colors, mode, layout and pacing change on the
 next frame. `alt_screen` is read at start, so changing it says so and waits for
 the next start.
 
+## Moving panes
+
+| Key | Does |
+|---|---|
+| ctrl+wh, ctrl+wj, ctrl+wk, ctrl+wl | focus the pane left, below, above, right of the focused one (press ctrl+w, then the letter) |
+| ctrl+wH, ctrl+wL | move the focused pane to the left or right edge of the row: it swaps with the pane there |
+| ctrl+wJ, ctrl+wK | move the keys row below or above the panes |
+| ctrl+w+, ctrl+w- | make the focused pane one cell bigger or smaller; a count typed before ctrl+w (`5` ctrl+w +) sets the step |
+
+The tree, the stats and the reader share a row, and the keys row sits above or
+below it. A pane that is hidden has its place too: when it is shown it appears
+where it was put. The reader always stays in the row and takes what the other
+panes leave, so it cannot be resized, and the tree and stats cannot go above
+or below it. Focusing the tree gives it the keys, as `t` does; the other panes
+only take the focus, which the status row names. The commands do the same by name:
+
+| Command | Does |
+|---|---|
+| `:move tree right` | move a pane (`reader`, `tree`, `stats`, `keys`) to `left`, `right`, `up` or `down` |
+| `:resize tree +5` | make a pane 5 cells bigger (a bare `5` too); `-3` makes it smaller, never under 1 cell; a pane never takes the room the reader needs |
+
+Choosing another layout (`tab`, `:set layout=…`) puts the panes back as that
+layout has them. Moves last until osmo quits, unless `:w -l` saves them.
+
 ### Saving to the config file
 
 `:w` changes only the keys whose value differs from the file's, in place: the
@@ -410,6 +436,15 @@ and `-w` do save the speed. `-n name` writes a `layouts.name` entry (`preset` an
 `panes` shown: `tree`, `stats`, `keys`) or a `themes.name` entry (the color roles)
 and changes nothing else. Reading a named layout or theme back is not built yet:
 osmo accepts and checks the entries when the file is read.
+
+`:w -l` also saves how panes were moved and resized (see Moving panes), in an
+`arrange` object that is only there when the panes are not as the layout has
+them: `"arrange": {"row": ["stats", "reader", "tree"], "keys_top": true, "grow": {"tree": 5}}`.
+`row` lists the reader, tree and stats once each, left to right; `keys_top`
+puts the keys row above the panes; `grow` is the cells a pane (`tree`, `stats`
+or `keys`) was made bigger or smaller by, from -1000 to 1000. The reader starts
+with them, and choosing another layout forgets them. A named layout takes the
+same `arrange` member. Files saved before this have none and load as they did.
 
 `:e!` goes back to the settings, keys, mode and layout of the start, or of the last
 save. Quitting warns only for what `:set` and `:map` changed, not for a layout

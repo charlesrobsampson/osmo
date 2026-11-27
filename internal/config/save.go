@@ -62,6 +62,9 @@ func (c Config) Take(from Config, parts Part) Config {
 	if parts&PartKeys != 0 {
 		c.Keys = from.Keys
 	}
+	if parts&PartLayout != 0 {
+		c.Arrange = from.Arrange
+	}
 	return c
 }
 
@@ -147,6 +150,19 @@ func plan(cur Config, snap Snapshot, parts Part, name string) ([]edit, error) {
 		return planNamed(cur, snap, parts, name)
 	}
 	var edits []edit
+	if parts&PartLayout != 0 {
+		if msg := snap.Config.Arrange.problem(); msg != "" {
+			return nil, fmt.Errorf("%s: %s", arrangeKey, msg)
+		}
+		want, have := snap.Config.Arrange.normal(), cur.Arrange.normal()
+		switch {
+		case reflect.DeepEqual(want, have):
+		case want == nil:
+			edits = append(edits, edit{path: []string{arrangeKey}, remove: true})
+		default:
+			edits = append(edits, edit{path: []string{arrangeKey}, value: want.jsonText()})
+		}
+	}
 	for _, o := range options {
 		if partOf(o)&parts == 0 {
 			continue
@@ -225,13 +241,20 @@ func planNamed(cur Config, snap Snapshot, parts Part, name string) ([]edit, erro
 		if msg := paneProblem(snap.Panes); msg != "" {
 			return nil, fmt.Errorf("%s.%s.panes: %s", layoutsGroup, name, msg)
 		}
+		if msg := snap.Config.Arrange.problem(); msg != "" {
+			return nil, fmt.Errorf("%s.%s.%s: %s", layoutsGroup, name, arrangeKey, msg)
+		}
+		arrange := snap.Config.Arrange.normal()
 		value := `{"preset": ` + string(preset)
 		if snap.Panes != nil {
 			value += `, "panes": ` + jsonList(snap.Panes)
 		}
+		if arrange != nil {
+			value += `, "arrange": ` + arrange.jsonText()
+		}
 		value += "}"
 		if cur.Named != nil {
-			if have, ok := cur.Named.Layouts[name]; ok && reflect.DeepEqual(have, Layout{snap.Config.Preset, snap.Panes}) {
+			if have, ok := cur.Named.Layouts[name]; ok && reflect.DeepEqual(have, Layout{snap.Config.Preset, snap.Panes, arrange}) {
 				return nil, nil
 			}
 		}

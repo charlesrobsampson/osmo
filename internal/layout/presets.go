@@ -54,23 +54,34 @@ func PresetIndex(name string) int {
 	return slices.IndexFunc(Presets(), func(p Preset) bool { return p.Name == name })
 }
 
-// Tree is the layout of the preset with the panes of s: the tree on the left
-// and the stats on the right of the reader, and the keys under all three.
-// Panes the preset reveals are hidden until paused.
+// Tree is the layout of the preset with the panes of s as the preset places
+// them: the tree on the left and the stats on the right of the reader, and the
+// keys under all three. Panes the preset reveals are hidden until paused.
 func (p Preset) Tree(s Shown, paused bool, d Dims) Tree {
+	return p.Arranged(s, paused, d, Natural())
+}
+
+// Arranged is Tree with the panes moved and resized as a says.
+func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 	hide := p.Reveal && !paused
 	row := Node{Axis: Row}
-	if s.Tree {
-		row.Children = append(row.Children, Node{Slot: SlotTree, Size: Size{Fixed: d.Tree}, Hidden: hide})
-	}
-	row.Children = append(row.Children, Node{Slot: SlotReader})
-	if s.Stats {
-		row.Children = append(row.Children, Node{Slot: SlotStats, Size: Size{Fixed: d.Stats}, Hidden: hide})
+	for _, slot := range a.Row {
+		switch {
+		case slot == SlotReader:
+			row.Children = append(row.Children, Node{Slot: SlotReader})
+		case slot == SlotTree && s.Tree:
+			row.Children = append(row.Children, Node{Slot: SlotTree, Size: Size{Fixed: a.Size(slot, d.Tree)}, Hidden: hide})
+		case slot == SlotStats && s.Stats:
+			row.Children = append(row.Children, Node{Slot: SlotStats, Size: Size{Fixed: a.Size(slot, d.Stats)}, Hidden: hide})
+		}
 	}
 	root := row
 	if s.Keys && !p.Tabbed {
-		root = Node{Axis: Column, Children: []Node{row,
-			{Slot: SlotKeys, Size: Size{Fixed: d.Keys}, Hidden: hide}}}
+		keys := Node{Slot: SlotKeys, Size: Size{Fixed: a.Size(SlotKeys, d.Keys)}, Hidden: hide}
+		root = Node{Axis: Column, Children: []Node{row, keys}}
+		if a.KeysTop {
+			root.Children[0], root.Children[1] = keys, row
+		}
 	}
 	return Tree{Root: root, Reserve: p.Reveal}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
@@ -96,6 +97,10 @@ type Options struct {
 	// there. A name that is not one of them is the default.
 	Mode   string
 	Preset string
+
+	// Arrangement is how the panes were left when saved; nil is the preset as
+	// it is. Choosing another preset forgets it.
+	Arrangement *layout.Arrangement
 
 	// Blocks is what the reader does at each kind of block; a kind left out
 	// pauses.
