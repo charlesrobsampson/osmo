@@ -109,8 +109,12 @@ func (m Model) searchKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 func (m Model) resultsKey(name string) (Model, bool) {
 	switch name {
 	case "esc":
+		hint := ""
+		if m.engine.Pos() != m.search.from { // jump pushes nothing when the match is where the reader was
+			hint = " (,, goes back)"
+		}
 		m.closeSearch()
-		m.say("search closed, staying here (,, goes back)")
+		m.say("search closed, staying here" + hint)
 	case "t":
 		m.closeSearch()
 	default:

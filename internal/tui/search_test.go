@@ -195,6 +195,18 @@ func TestSearchEsc(t *testing.T) {
 	}
 }
 
+func TestSearchEscWhereEnterDidNotMove(t *testing.T) {
+	m, e, _ := newSearch(t, 80)
+	e.Seek(1)
+	m = typed(t, m, "/cat")
+	m = tkey(t, m, "enter")
+	m = tkey(t, m, "esc")
+	out := m.Render()
+	if e.Pos() != 1 || !strings.Contains(out, "search closed, staying here") || strings.Contains(out, ",,") {
+		t.Errorf("pos %d, want 1 and no ,, hint:\n%s", e.Pos(), out)
+	}
+}
+
 func TestSearchReturnKeyAfterEsc(t *testing.T) {
 	m, e, _ := newSearch(t, 80)
 	e.Seek(2)
@@ -256,12 +268,13 @@ func TestSearchNextWithoutQuery(t *testing.T) {
 func TestSearchKeepsTree(t *testing.T) {
 	m, _, _ := newSearch(t, 80)
 	m = tkey(t, m, "t")
-	before := m.Render()
+	before := lines(m)
 	m = typed(t, m, "/cat")
 	m = tkey(t, m, "esc")
-	before, after := before, strings.TrimSuffix(m.Render(), "back at the start of the search") // only the message row differs
-	if strings.TrimRight(after, " \n") != strings.TrimRight(before, " \n") {
-		t.Errorf("tree changed:\nbefore\n%s\nafter\n%s", before, after)
+	after := lines(m)
+	last := len(before) - 1 // the message row says the search closed
+	if strings.Join(after[:last], "\n") != strings.Join(before[:last], "\n") {
+		t.Errorf("tree changed:\nbefore\n%s\nafter\n%s", strings.Join(before, "\n"), strings.Join(after, "\n"))
 	}
 }
 
