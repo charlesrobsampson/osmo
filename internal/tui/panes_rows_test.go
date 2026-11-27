@@ -52,6 +52,12 @@ func TestEveryPaneMovesEveryWayFromEveryPreset(t *testing.T) {
 						t.Fatalf("chord gives %v, command gives %v", byChord.Arrangement().Rows, byCommand.Arrangement().Rows)
 					}
 					assertScreenIntact(t, byChord)
+					if _, err := start.Arrangement().MoveShown(pane, layout.Dir(map[string]layout.Dir{"left": layout.Left, "right": layout.Right, "up": layout.Up, "down": layout.Down}[edge]), start.paneShown(start.treeWanted())); err != nil {
+						if !reflect.DeepEqual(byChord.Arrangement().Rows, layout.Natural().Rows) {
+							t.Errorf("a refused move (%v) changed the rows to %v", err, byChord.Arrangement().Rows)
+						}
+						return
+					}
 					if preset.Tabbed && pane == layout.SlotKeys {
 						if !reflect.DeepEqual(byChord.Arrangement().Rows, layout.Natural().Rows) || !strings.Contains(message(byCommand), "tab of the stats pane") {
 							t.Errorf("keys moved in a tabbed preset: %v, %q", byChord.Arrangement().Rows, message(byCommand))
@@ -193,4 +199,16 @@ func TestPaneFocusFollowsRows(t *testing.T) {
 	if got := m.focused(); got != layout.SlotTree {
 		t.Errorf("focus is %s after ctrl-w k from the reader, want the tree above it", got)
 	}
+}
+
+// On a screen too narrow for the tree and stats they are not drawn, so the
+// reader is alone in its row even though the arrangement lists them with it.
+func TestPaneAmongHiddenPanesIsAlone(t *testing.T) {
+	m := toPreset(t, newPresetModel(t, 50, 20), "cockpit")
+	m = chord(t, focusing(m, layout.SlotReader), "L")
+	want := [][]layout.Slot{{layout.SlotTree, layout.SlotStats}, {layout.SlotKeys, layout.SlotReader}}
+	if got := m.Arrangement().Rows; !reflect.DeepEqual(got, want) {
+		t.Errorf("rows = %v, want the reader to join the keys row: %v", got, want)
+	}
+	assertScreenIntact(t, m)
 }

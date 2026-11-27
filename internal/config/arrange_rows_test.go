@@ -77,6 +77,9 @@ func TestPropRowsSurviveSaveAndLoad(t *testing.T) {
 			}
 			rows[len(rows)-1] = append(rows[len(rows)-1], pane)
 		}
+		if rapid.Bool().Draw(t, "natural") {
+			rows = naturalRows
+		}
 		sizes := rapid.MapOf(rapid.SampledFrom(growPanes), rapid.IntRange(-maxGrow, maxGrow))
 		a := &Arrangement{Rows: rows, Grow: sizes.Draw(t, "grow"), Tall: sizes.Draw(t, "tall")}
 		name := rapid.SampledFrom([]string{"", "mine"}).Draw(t, "name")
@@ -99,4 +102,18 @@ func TestPropRowsSurviveSaveAndLoad(t *testing.T) {
 			t.Fatalf("loaded %+v, saved %+v\n%s", have, want, src)
 		}
 	})
+}
+
+// Without rows a file's grow.keys is a height, so a width must keep its rows.
+func TestKeysWidthOnTheNaturalRowsSurvivesTheFile(t *testing.T) {
+	a := &Arrangement{Rows: naturalRows, Grow: map[string]int{"keys": 5}}
+	text := arrangeFile
+	text, err := saveText(t, &text, Snapshot{Config: func() Config { c := Default(); c.Preset, c.Arrange = "cockpit", a; return c }()}, PartLayout, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Parse([]byte(text))
+	if err != nil || !reflect.DeepEqual(got.Arrange, a.normal()) || got.Arrange.Rows == nil {
+		t.Errorf("loaded %+v, %v from\n%s", got.Arrange, err, text)
+	}
 }

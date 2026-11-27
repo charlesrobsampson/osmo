@@ -89,25 +89,30 @@ func (p Preset) Arranged(s Shown, paused bool, d Dims, a Arrangement) Tree {
 	shown := map[Slot]bool{SlotReader: true, SlotTree: s.Tree, SlotStats: s.Stats, SlotKeys: s.Keys && !p.Tabbed}
 	root := Node{Axis: Column}
 	for _, slots := range a.Rows {
-		alone := len(slots) == 1
-		row := Node{Axis: Row}
+		var present []Slot
 		for _, slot := range slots {
-			if !shown[slot] {
-				continue
+			if shown[slot] {
+				present = append(present, slot)
 			}
+		}
+		if len(present) == 0 {
+			continue
+		}
+		alone := len(present) == 1
+		row := Node{Axis: Row}
+		for _, slot := range present {
 			pane := Node{Slot: slot, Hidden: hide && slot != SlotReader}
 			if slot != SlotReader && !alone {
-				pane.Size.Fixed = a.Size(slot, d.Wide(slot))
+				pane.Size.Fixed = a.size(slot, d.Wide(slot), false)
 			}
 			row.Children = append(row.Children, pane)
 		}
-		switch {
-		case len(row.Children) == 0:
-			continue
-		case alone && slots[0] == SlotKeys:
-			row.Size.Fixed = a.Size(SlotKeys, d.Keys)
-		case alone && slots[0] != SlotReader && a.Tall[slots[0]] != 0:
-			row.Size.Fixed = a.Size(slots[0], d.Tall(slots[0]))
+		switch only := present[0]; {
+		case !alone || only == SlotReader:
+		case only == SlotKeys:
+			row.Size.Fixed = a.size(only, d.Keys, true)
+		case a.Tall[only] != 0:
+			row.Size.Fixed = a.size(only, d.Tall(only), true)
 		}
 		root.Children = append(root.Children, row)
 	}

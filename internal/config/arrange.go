@@ -70,7 +70,8 @@ func (a *Arrangement) normal() *Arrangement {
 	if slices.Equal(n.Row, naturalRow) {
 		n.Row = nil
 	}
-	if slices.EqualFunc(n.Rows, naturalRows, slices.Equal) {
+	// Without rows a file's grow.keys is the keys' height, so rows stay when it is a width.
+	if slices.EqualFunc(n.Rows, naturalRows, slices.Equal) && n.Grow["keys"] == 0 {
 		n.Rows = nil
 	}
 	if n.Rows == nil && n.Row == nil && !n.KeysTop && n.Grow == nil && n.Tall == nil {

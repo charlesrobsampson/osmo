@@ -74,18 +74,46 @@ func (a Arrangement) find(s Slot) (row, col int) {
 	return -1, -1
 }
 
-// Alone says whether the pane s has a row to itself.
-func (a Arrangement) Alone(s Slot) bool {
-	row, _ := a.find(s)
-	return row >= 0 && len(a.Rows[row]) == 1
+// every is the Shown that has every pane, for arrangements judged as if
+// nothing were hidden.
+var every = Shown{Tree: true, Stats: true, Keys: true}
+
+func (s Shown) has(p Slot) bool {
+	switch p {
+	case SlotTree:
+		return s.Tree
+	case SlotStats:
+		return s.Stats
+	case SlotKeys:
+		return s.Keys
+	}
+	return true
 }
+
+// alone says whether no other pane of s's row is shown.
+func (a Arrangement) alone(s Slot, in Shown) bool {
+	row, _ := a.find(s)
+	return row >= 0 && !slices.ContainsFunc(a.Rows[row], func(p Slot) bool { return p != s && in.has(p) })
+}
+
+// Alone says whether the pane s has a row to itself.
+func (a Arrangement) Alone(s Slot) bool { return a.AloneShown(s, every) }
+
+// AloneShown says whether the pane s is drawn alone in its row because no
+// other pane of the row is shown.
+func (a Arrangement) AloneShown(s Slot, in Shown) bool { return a.alone(s, in) }
 
 // Move puts the pane in s at the edge e. Up and Down give it a row of its own
 // at the top or bottom of the screen. Left and Right put it at that end of its
 // row, in the place of the pane there, which takes the place s leaves; a pane
 // that is alone joins the row above it (the one below, for the top row) at
 // that end instead. Moves that change nothing are refused with the reason.
-func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
+func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) { return a.MoveShown(s, e, every) }
+
+// MoveShown is Move judging rows by the panes in that are shown: a pane whose
+// row mates are all hidden is alone, and it swaps with the shown pane at the
+// end of its row, not a hidden one.
+func (a Arrangement) MoveShown(s Slot, e Dir, in Shown) (Arrangement, error) {
 	row, col := a.find(s)
 	switch {
 	case s < SlotReader || s > SlotKeys || row < 0:
@@ -94,11 +122,19 @@ func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
 		return a, fmt.Errorf("no edge %s", e)
 	}
 	rows := a.Clone().Rows
-	alone := len(rows[row]) == 1
+	alone := a.alone(s, in)
+	showsPane := func(r int) bool {
+		return r != row && slices.ContainsFunc(rows[r], in.has)
+	}
 	switch {
 	case e == Up || e == Down:
 		top := e == Up
-		if alone && (top && row == 0 || !top && row == len(rows)-1) {
+		others := rows[row+1:]
+		if top {
+			others = rows[:row]
+		}
+		beyond := slices.ContainsFunc(others, func(r []Slot) bool { return slices.ContainsFunc(r, in.has) })
+		if alone && !beyond {
 			return a, fmt.Errorf("%s is already %s the other panes", s, map[bool]string{true: "above", false: "below"}[top])
 		}
 		rows[row] = slices.Delete(rows[row], col, col+1)
@@ -111,28 +147,40 @@ func (a Arrangement) Move(s Slot, e Dir) (Arrangement, error) {
 			rows = append(rows, []Slot{s})
 		}
 	case !alone:
-		edge := 0
+		edge := slices.IndexFunc(rows[row], in.has)
 		if e == Right {
-			edge = len(rows[row]) - 1
+			reversed := slices.Clone(rows[row])
+			slices.Reverse(reversed)
+			edge = len(reversed) - 1 - slices.IndexFunc(reversed, in.has)
 		}
 		if col == edge {
 			return a, fmt.Errorf("%s is already at the %s edge", s, e)
 		}
 		rows[row][col], rows[row][edge] = rows[row][edge], s
 	default:
-		into := row - 1
-		if row == 0 {
-			into = 1
+		into := -1
+		for r := row - 1; r >= 0 && into < 0; r-- {
+			if showsPane(r) {
+				into = r
+			}
 		}
-		if into >= len(rows) {
+		for r := row + 1; r < len(rows) && into < 0; r++ {
+			if showsPane(r) {
+				into = r
+			}
+		}
+		if into < 0 {
 			return a, fmt.Errorf("%s has no row to join", s)
 		}
+		rows[row] = slices.Delete(rows[row], col, col+1)
 		if e == Left {
 			rows[into] = slices.Insert(rows[into], 0, s)
 		} else {
 			rows[into] = append(rows[into], s)
 		}
-		rows = slices.Delete(rows, row, row+1)
+		if len(rows[row]) == 0 {
+			rows = slices.Delete(rows, row, row+1)
+		}
 	}
 	a.Rows = rows
 	return a, nil
@@ -153,14 +201,21 @@ func grown(m map[Slot]int, s Slot, cells int) map[Slot]int {
 // preset gives it and limit the most it may take. The reader takes what the
 // others leave, so it is refused.
 func (a Arrangement) Resize(s Slot, delta, base, limit int) (Arrangement, error) {
+	return a.ResizeShown(s, delta, base, limit, every)
+}
+
+// ResizeShown is Resize judging whether the pane is alone by the panes in that
+// are shown.
+func (a Arrangement) ResizeShown(s Slot, delta, base, limit int, in Shown) (Arrangement, error) {
 	if s == SlotReader {
 		return a, fmt.Errorf("the reader takes what the other panes leave; resize one of them")
 	}
 	if s < SlotReader || s > SlotKeys {
 		return a, fmt.Errorf("no pane %s", s)
 	}
-	size := min(max(a.Size(s, base)+delta, 1), max(limit, 1))
-	if a.Alone(s) {
+	alone := a.alone(s, in)
+	size := min(max(a.size(s, base, alone)+delta, 1), max(limit, 1))
+	if alone {
 		a.Tall = grown(a.Tall, s, size-base)
 	} else {
 		a.Grow = grown(a.Grow, s, size-base)
@@ -170,8 +225,15 @@ func (a Arrangement) Resize(s Slot, delta, base, limit int) (Arrangement, error)
 
 // Size is the cells of the pane s given its preset size: its height when it
 // is alone in its row, its width otherwise.
-func (a Arrangement) Size(s Slot, base int) int {
-	if a.Alone(s) {
+func (a Arrangement) Size(s Slot, base int) int { return a.size(s, base, a.Alone(s)) }
+
+// SizeShown is Size judging whether the pane is alone by the panes in that are shown.
+func (a Arrangement) SizeShown(s Slot, base int, in Shown) int {
+	return a.size(s, base, a.alone(s, in))
+}
+
+func (a Arrangement) size(s Slot, base int, alone bool) int {
+	if alone {
 		return max(base+a.Tall[s], 1)
 	}
 	return max(base+a.Grow[s], 1)

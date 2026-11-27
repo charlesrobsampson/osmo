@@ -81,16 +81,20 @@ func (m Model) place(paused bool) layout.Layout {
 	return m.placeTree(cols > 0 && cols < m.width, cols+barWidth, paused)
 }
 
+// paneShown is which optional panes the screen has room for and shows.
+func (m Model) paneShown(tree bool) layout.Shown {
+	return layout.Shown{
+		Tree:  tree,
+		Stats: m.stats && m.width >= treeMinWidth,
+		Keys:  m.keysOpen && !m.preset().Tabbed && m.height-m.statusRows() >= keysMinRows,
+	}
+}
+
 // placeTree is place with the tree's column shown or not, treeWidth wide
 // before any resizing. It does not ask the features for their columns, which
 // themselves ask where the tree is.
 func (m Model) placeTree(tree bool, treeWidth int, paused bool) layout.Layout {
-	rows := m.paneRows()
-	shown := layout.Shown{
-		Tree:  tree,
-		Stats: m.stats && m.width >= treeMinWidth,
-		Keys:  m.keysOpen && m.height-m.statusRows() >= keysMinRows,
-	}
+	rows, shown := m.paneRows(), m.paneShown(tree)
 	preset, dims := m.preset(), m.dims()
 	dims.Tree = treeWidth
 	placed, err := layout.Compute(preset.Arranged(shown, paused, dims, m.arrange), m.width, rows)

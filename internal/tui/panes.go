@@ -58,7 +58,7 @@ func (m *Model) movePane(s layout.Slot, d layout.Dir) string {
 	if s == layout.SlotKeys && m.preset().Tabbed {
 		return "keys is a tab of the stats pane in this layout"
 	}
-	next, err := m.arrange.Move(s, d)
+	next, err := m.arrange.MoveShown(s, d, m.paneShown(m.treeWanted()))
 	if err != nil {
 		return err.Error()
 	}
@@ -73,7 +73,8 @@ func (m *Model) resizePane(s layout.Slot, delta int) string {
 		return "keys is a tab of the stats pane in this layout"
 	}
 	dims, placed := m.dims(), m.place(true)
-	alone := m.arrange.Alone(s)
+	shown := m.paneShown(m.treeWanted())
+	alone := m.arrange.AloneShown(s, shown)
 	base, limit := dims.Wide(s), m.width
 	if alone {
 		base, limit = dims.Tall(s), m.paneRows()
@@ -95,13 +96,13 @@ func (m *Model) resizePane(s layout.Slot, delta int) string {
 		}
 	}
 	// A pane already past the limit, on a small screen, is not shrunk by growing.
-	limit = max(limit, m.arrange.Size(s, base))
+	limit = max(limit, m.arrange.SizeShown(s, base, shown))
 	// A pane alone with no set height shares what the others leave, so the
 	// change counts from the height it has now.
 	if alone && current.H > 0 {
-		delta += current.H - m.arrange.Size(s, base)
+		delta += current.H - m.arrange.SizeShown(s, base, shown)
 	}
-	next, err := m.arrange.Resize(s, delta, base, limit)
+	next, err := m.arrange.ResizeShown(s, delta, base, limit, shown)
 	if err != nil {
 		return err.Error()
 	}

@@ -201,3 +201,33 @@ func TestPropRows(t *testing.T) {
 		}
 	})
 }
+
+func TestHiddenPanesDoNotCountAsRowMates(t *testing.T) {
+	T, R, S, K := SlotTree, SlotReader, SlotStats, SlotKeys
+	onlyKeys := Shown{Keys: true}
+	tests := []struct {
+		name string
+		pane Slot
+		dir  Dir
+		in   Shown
+		want [][]Slot
+	}{
+		{"alone among hidden mates joins the shown row on the right", R, Right, onlyKeys, rowsOf([]Slot{T, S}, []Slot{K, R})},
+		{"alone among hidden mates joins the shown row on the left", R, Left, onlyKeys, rowsOf([]Slot{T, S}, []Slot{R, K})},
+		{"the shown end pane is the swap target", T, Right, Shown{Tree: true, Keys: true}, rowsOf([]Slot{R, T, S}, []Slot{K})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Natural().MoveShown(tt.pane, tt.dir, tt.in)
+			if err != nil || !reflect.DeepEqual(got.Rows, tt.want) {
+				t.Errorf("rows = %v (%v), want %v", got.Rows, err, tt.want)
+			}
+		})
+	}
+	if !Natural().AloneShown(R, onlyKeys) || Natural().Alone(R) {
+		t.Error("the reader is alone only among hidden mates")
+	}
+	if _, err := Natural().MoveShown(R, Right, Shown{Tree: true, Keys: true}); err == nil || !strings.Contains(err.Error(), "already at the right edge") {
+		t.Errorf("the reader is the last shown pane of its row, err = %v", err)
+	}
+}
