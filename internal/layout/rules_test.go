@@ -70,7 +70,9 @@ func TestRulesAreRevealedWithTheirPanes(t *testing.T) {
 	if len(rulesAt(flowing)) != 0 || !slices.Equal(rulesAt(paused), []int{17}) {
 		t.Errorf("rules flowing %v, paused %v; want none, then one at row 17", rulesAt(flowing), rulesAt(paused))
 	}
-	reader := func(l Layout) Rect { return l[slices.IndexFunc(l, func(p Placement) bool { return p.Slot == SlotReader })].Rect }
+	reader := func(l Layout) Rect {
+		return l[slices.IndexFunc(l, func(p Placement) bool { return p.Slot == SlotReader })].Rect
+	}
 	if reader(flowing) != reader(paused) {
 		t.Errorf("the reader moved from %v to %v when the panes were revealed", reader(flowing), reader(paused))
 	}
