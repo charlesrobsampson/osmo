@@ -354,6 +354,39 @@ means starting at the first word.
 
 The last document is one more small file, `last.json`, in the same directory, holding the absolute path of the last file opened.
 
+## Command line
+
+| Key | Does |
+|---|---|
+| : | open the command line on the bottom status row |
+
+`:` pauses the reader and opens a prompt. Enter runs the line, esc cancels,
+backspace and ctrl+u edit, up and down walk the lines already run, and ctrl+c
+quits. Words are split at spaces; single or double quotes keep a space in a
+word. Changes last until osmo quits and are never written to the config file.
+A line that is wrong changes nothing and says why in the status row.
+
+| Command | Does |
+|---|---|
+| `:set wpm=400` | change a setting now; `:set a=1 b=2` changes both or neither |
+| `:set wpm?` or `:set wpm` | show a setting's value |
+| `:map action keys` | move an action to `keys` (`:map quit x "Z Z"`); `none` unbinds it; a clash is refused |
+| `:map action` | show the keys of an action |
+| `:map` | open the full list of keys |
+| `:q` | quit, saving the place as the quit key does |
+| `:q!` | quit without saving the place |
+| `:help` | open the full help |
+| `:help wpm` | say what a setting is and what it takes |
+
+`:set` takes the keys of the config file (`wpm`, `mode`, `comma_mult`,
+`colors.pivot`, `color`, `blocks.table` and the rest), with `layout` for
+`preset`. Pacing is the timing keys, set one by one: `comma_mult`,
+`sentence_mult`, `paragraph_mult`, `long_word_len`, `long_word_mult`,
+`part_len` and `block_seconds`. The same limits as the file apply, and a
+mistyped name gets a suggestion. Colors, mode, layout and pacing change on the
+next frame. `alt_screen` is read at start, so changing it says so and waits for
+the next start.
+
 ## Changing keys
 
 A keymap is a preset with some actions moved. `home` is the keys in the tables
