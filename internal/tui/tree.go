@@ -151,9 +151,9 @@ func (m *Model) openTreeItem() {
 func (m Model) treeKey(name string) (Model, bool) {
 	switch name {
 	case "j", "down":
-		m.tree = m.tree.Move(1)
+		m.tree = m.tree.Move(max(m.matcher.Typed(), 1))
 	case "k", "up":
-		m.tree = m.tree.Move(-1)
+		m.tree = m.tree.Move(-max(m.matcher.Typed(), 1))
 	case "enter":
 		m.openTreeItem()
 	case "esc":

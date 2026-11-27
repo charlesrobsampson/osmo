@@ -186,13 +186,21 @@ func (m Model) peekKey(name string) (Model, bool) {
 	case keys.PeekClose, keys.PlayPause:
 		m.peek = peek{}
 	case keys.HoldForward:
-		m.scrollPeek(1)
+		m.scrollPeek(max(m.matcher.Typed(), 1))
 	case keys.HoldBack:
-		m.scrollPeek(-1)
+		m.scrollPeek(-max(m.matcher.Typed(), 1))
 	case keys.SentenceNext:
-		m.stepPeekSentence(1)
+		for range max(m.matcher.Typed(), 1) {
+			if !m.stepPeekSentence(1) {
+				break
+			}
+		}
 	case keys.SentencePrev:
-		m.stepPeekSentence(-1)
+		for range max(m.matcher.Typed(), 1) {
+			if !m.stepPeekSentence(-1) {
+				break
+			}
+		}
 	default:
 		return m, false
 	}
@@ -210,21 +218,23 @@ func (m *Model) scrollPeek(delta int) {
 	}
 }
 
-// stepPeekSentence moves to the previous or next sentence. A sentence is
+// stepPeekSentence moves to the previous or next sentence and says whether it
+// moved. A sentence is
 // shown whole; in a paragraph or section the view scrolls to it, and stops at
 // the edges of the span.
-func (m *Model) stepPeekSentence(delta int) {
+func (m *Model) stepPeekSentence(delta int) bool {
 	target, ok := m.doc.Sentence(m.peek.sent + delta)
 	if !ok {
-		return
+		return false
 	}
 	if span, wrapped := m.peekSpan(); wrapped {
 		if target.Start < span.Start || target.Start >= span.End {
-			return
+			return false
 		}
 		m.peek.line = m.lineOf(target.Start)
 	}
 	m.peek.sent += delta
+	return true
 }
 
 // peekRows draws peek in place of the word, with the word on the reader's row.
