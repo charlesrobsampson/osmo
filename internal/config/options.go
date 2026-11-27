@@ -33,6 +33,10 @@ type Config struct {
 	BlockImage   string
 	BlockDiagram string
 
+	// Keys is nil when the file has no keys section; KeyBindings gives the
+	// default then.
+	Keys *Keys
+
 	Colors Colors
 }
 

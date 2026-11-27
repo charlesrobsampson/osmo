@@ -19,6 +19,8 @@ osmo [flags] [path]
 
 Flags go before the path. A path cannot be combined with `-c`.
 
+`osmo keys` lists the keys in use and any clash (see Changing keys).
+
 ## Input
 
 - `osmo path` reads a file.
@@ -351,3 +353,32 @@ crash cannot leave a half-written file. A missing or corrupt state file just
 means starting at the first word.
 
 The last document is one more small file, `last.json`, in the same directory, holding the absolute path of the last file opened.
+
+## Changing keys
+
+A keymap is a preset with some actions moved. `home` is the keys in the tables
+above; `vim` is home with `w` and `b` for the next and previous heading, `(`
+and `)` for the previous and next sentence besides `h` and `l`, and `Z Z` to
+quit besides `q`. Choose one, and move actions, in the `keys` object of the
+config file (`osmo init` shows it as a comment):
+
+```
+"keys": {
+  "preset": "vim",
+  "bind": { "play_pause": ["space", "p"], "faster": [] }
+}
+```
+
+`bind` gives an action the keys it has, in place of the preset's; an empty list
+leaves it without a key. A key is written as in the tables: `j`, `G`, `space`,
+`ctrl+c`, and two or more separated by a space for a sequence, `g g`. Action
+names are the ones `osmo keys` prints.
+
+A keymap with a clash is refused, and the message names both actions: a key
+bound to two actions (`"q" is bound to both quit and play_pause`), or a key that
+is also the start of a longer one (`"g" (search) is the start of "g g" (top)`),
+which the longer could never be reached through. `osmo keys` prints every key
+by feature, then every clash on standard error, and exits 1 when there is one.
+The reader builds its keys from the same section when it starts. With a clash,
+an unknown preset or action, or a key osmo cannot read, it prints the message
+and does not start; `osmo config check` reports the same errors; `--no-config` ignores the section along with the rest of the file.
