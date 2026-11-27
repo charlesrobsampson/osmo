@@ -102,6 +102,12 @@ type Options struct {
 	// it is. Choosing another preset forgets it.
 	Arrangement *layout.Arrangement
 
+	// Layout is the name a saved layout was chosen by, and Panes the panes it
+	// shows: nil is the preset's own, empty is none. Layout is how :w knows the
+	// screen is still the one that name stands for.
+	Layout string
+	Panes  []string
+
 	// Blocks is what the reader does at each kind of block; a kind left out
 	// pauses.
 	Blocks BlockSettings

@@ -45,6 +45,9 @@ func readerOptions(c config.Config) tui.Options {
 		},
 	}
 	opts.Arrangement = arrangementOf(c.Arrange)
+	if l, ok := c.SavedLayout(c.Layout); ok {
+		opts.Layout, opts.Panes = c.Layout, l.Panes
+	}
 	if c.Title == "none" {
 		opts.TitleMode = tui.TitleNone
 	}

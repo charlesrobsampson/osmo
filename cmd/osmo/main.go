@@ -31,6 +31,8 @@ type options struct {
 	long     tui.Long // --long: how a long token is shown
 	longSet  bool     // --long was given, so it beats the config file
 	noConfig bool     // --no-config: ignore the config file
+	layout   string   // --layout: a preset or saved layout to start in
+	theme    string   // --theme: a saved theme to start with
 }
 
 func main() {
@@ -78,6 +80,19 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	}
 	if opts.longSet {
 		cfg.Long = opts.long.String()
+	}
+	if opts.layout != "" {
+		cfg, err = cfg.UseLayout(opts.layout)
+	}
+	if err == nil && opts.theme != "" {
+		cfg, err = cfg.UseTheme(opts.theme)
+	}
+	if err != nil {
+		if opts.noConfig {
+			err = fmt.Errorf("%w; --no-config leaves the config file out", err)
+		}
+		fmt.Fprintf(stderr, "osmo: --%v\n", err)
+		return 1
 	}
 	stdinData := env.stdinData != nil && env.stdinData()
 	src, err := selectInput(opts, stdinData)
@@ -235,6 +250,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&opts.follow, "follow", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
 	fs.BoolVar(&opts.noConfig, "no-config", false, "")
+	fs.StringVar(&opts.layout, "layout", "", "")
+	fs.StringVar(&opts.theme, "theme", "", "")
 	fs.Func("long", "", func(s string) (err error) {
 		opts.long, err = tui.ParseLong(s)
 		opts.longSet = err == nil
@@ -277,6 +294,8 @@ func usage(w io.Writer) {
 flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  --layout name  start in a preset or a layout saved with :w -l -n name
+  --theme name   start with colors saved with :w -c -n name
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
   --no-config  ignore the config file
   --version    print the version and exit

@@ -43,6 +43,9 @@ func (s *liveSettings) applied(changes []tui.Change) tui.Applied {
 		Color: color, TitleMode: opts.TitleMode, Long: opts.Long, LongLen: opts.LongLen,
 		Blocks: opts.Blocks, SaveEvery: opts.SaveEvery,
 	}
+	if l, ok := s.cfg.SavedLayout(s.cfg.Layout); ok {
+		applied.Screen = &tui.Screen{Preset: s.cfg.Preset, Panes: l.Panes, Arrangement: arrangementOf(s.cfg.Arrange)}
+	}
 	for _, c := range changes {
 		if c.Key == "alt_screen" {
 			applied.Note = "alt_screen is read when osmo starts"
@@ -66,6 +69,9 @@ func (s *liveSettings) Save(req tui.SaveRequest) (tui.SaveResult, error) {
 	}
 	cfg := s.cfg
 	cfg.Mode, cfg.Preset, cfg.Arrange = req.Mode, req.Preset, arrangementFile(req.Arrange)
+	if req.Parts.Layout {
+		cfg.Layout = req.Layout
+	}
 	if req.Parts.Keys {
 		preset, _ := cfg.KeyBindings()
 		bind, err := keys.Overrides(preset, req.Keymap)
@@ -93,6 +99,11 @@ func (s *liveSettings) Save(req tui.SaveRequest) (tui.SaveResult, error) {
 	}
 	if req.Name == "" {
 		s.base = s.base.Take(cfg, parts)
+	} else if saved, err := config.Load(s.path); err == nil {
+		// So that what was just saved can be chosen without a restart. Save
+		// read the file a moment ago, so this fails only if it changed since;
+		// the reader then keeps the names it had.
+		s.cfg.Named, s.base.Named = saved.Named, saved.Named
 	}
 	return tui.SaveResult{Path: s.path, Wrote: wrote}, nil
 }

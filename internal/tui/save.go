@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -44,6 +45,11 @@ type SaveRequest struct {
 	Mode   string
 	Preset string
 	Panes  []string // the panes shown: tree, stats, keys
+
+	// Layout is the saved layout the screen still is, or empty when it was
+	// chosen otherwise or changed since. Saving the layout part writes it as
+	// the layout to start in.
+	Layout string
 
 	// Arrange is where the panes sit and how big they are, saved with the
 	// layout.
@@ -91,6 +97,11 @@ type saveState struct {
 	// saves where they left the reader.
 	unsaved SaveParts
 
+	// chosen is the saved layout picked by name and chosenScreen the screen it
+	// made; the name stands only while the screen is still that one.
+	chosen       string
+	chosenScreen screenState
+
 	// The reader as it was when last saved or started, for :e!.
 	mode   readMode
 	screen screenState
@@ -125,6 +136,50 @@ func (m Model) shownPanes() []string {
 	return panes
 }
 
+// showPanes shows exactly the panes listed. Where a preset keeps the stats and
+// the keys in tabs of one slot, the first of them listed is the tab shown.
+func (m *Model) showPanes(panes []string) {
+	m.treeOpen, m.stats, m.keysOpen = false, false, false
+	for _, p := range panes {
+		switch {
+		case p == "tree":
+			m.treeOpen = true
+		case m.preset().Tabbed && !m.stats:
+			m.stats, m.slotTab = true, map[string]int{"stats": tabStats, "keys": tabKeys}[p]
+		case !m.preset().Tabbed && p == "stats":
+			m.stats = true
+		case !m.preset().Tabbed && p == "keys":
+			m.keysOpen = true
+		}
+	}
+}
+
+// chooseLayout makes the screen what a layout saved under name says.
+func (m *Model) chooseLayout(name string, s Screen) {
+	if i := layout.PresetIndex(s.Preset); i >= 0 {
+		m.setPreset(i)
+	}
+	if s.Panes != nil {
+		m.showPanes(s.Panes)
+	}
+	if s.Arrangement != nil {
+		m.arrange = s.Arrangement.Clone()
+	}
+	chosen := screenState{m.presetAt, m.treeOpen, m.stats, m.keysOpen, m.slotTab, m.arrange.Clone()}
+	st := ext[saveState](*m, saveExt)
+	st.chosen, st.chosenScreen = name, chosen
+	setExt(m, saveExt, st)
+}
+
+// chosenLayout is the name of the saved layout the screen still is, or "".
+func (m Model) chosenLayout() string {
+	s := ext[saveState](m, saveExt)
+	if s.chosen != "" && reflect.DeepEqual(m.screen(), s.chosenScreen) {
+		return s.chosen
+	}
+	return ""
+}
+
 // markSaved takes the reader as it is for what parts are, and forgets that
 // they changed.
 func (m *Model) markSaved(parts SaveParts) {
@@ -149,7 +204,7 @@ func partsOf(changes []Change) SaveParts {
 		switch {
 		case c.Key == "preset" || c.Key == "layout":
 			p.Layout = true
-		case strings.HasPrefix(c.Key, "colors."):
+		case c.Key == "theme" || strings.HasPrefix(c.Key, "colors."):
 			p.Colors = true
 		default:
 			p.Settings = true
@@ -206,7 +261,7 @@ func (m *Model) writeParts(parts SaveParts, name string) string {
 		return err.Error()
 	}
 	res, err := saver.Save(SaveRequest{Parts: parts, Name: name, Mode: modeNames[m.mode],
-		Preset: m.preset().Name, Panes: m.shownPanes(), Arrange: m.arrange, Keymap: m.keymap})
+		Preset: m.preset().Name, Panes: m.shownPanes(), Layout: m.chosenLayout(), Arrange: m.arrange, Keymap: m.keymap})
 	if err != nil {
 		return err.Error()
 	}

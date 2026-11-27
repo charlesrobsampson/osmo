@@ -91,6 +91,9 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	if opts.Arrangement != nil {
 		m.arrange = opts.Arrangement.Clone()
 	}
+	if opts.Layout != "" {
+		m.chooseLayout(opts.Layout, Screen{opts.Preset, opts.Panes, opts.Arrangement})
+	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
 	m.treeLabelCells = widestLabel(m.treeItems)

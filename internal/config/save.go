@@ -27,9 +27,9 @@ const (
 
 func partOf(o option) Part {
 	switch {
-	case o.key == "preset":
+	case o.key == "preset", o.key == "layout":
 		return PartLayout
-	case strings.HasPrefix(o.key, colorsGroup+"."):
+	case o.key == "theme", strings.HasPrefix(o.key, colorsGroup+"."):
 		return PartColors
 	}
 	return PartSettings
@@ -150,13 +150,18 @@ func plan(cur Config, snap Snapshot, parts Part, name string) ([]edit, error) {
 		return planNamed(cur, snap, parts, name)
 	}
 	var edits []edit
+	// A name that is dropped or changed stops covering what the file's own
+	// preset, arrangement and colors left unsaid because they matched it, so
+	// those are written out in full.
+	layoutNameChanges := parts&PartLayout != 0 && cur.Layout != snap.Config.Layout
+	themeNameChanges := parts&PartColors != 0 && cur.Theme != snap.Config.Theme
 	if parts&PartLayout != 0 {
 		if msg := snap.Config.Arrange.problem(); msg != "" {
 			return nil, fmt.Errorf("%s: %s", arrangeKey, msg)
 		}
 		want, have := snap.Config.Arrange.normal(), cur.Arrange.normal()
 		switch {
-		case reflect.DeepEqual(want, have):
+		case reflect.DeepEqual(want, have) && !layoutNameChanges:
 		case want == nil:
 			edits = append(edits, edit{path: []string{arrangeKey}, remove: true})
 		default:
@@ -171,7 +176,8 @@ func plan(cur Config, snap Snapshot, parts Part, name string) ([]edit, error) {
 		if err != nil {
 			return nil, err
 		}
-		if have, _ := json.Marshal(o.ptr(&cur)); !bytes.Equal(want, have) {
+		force := layoutNameChanges && o.key == "preset" || themeNameChanges && strings.HasPrefix(o.key, colorsGroup+".")
+		if have, _ := json.Marshal(o.ptr(&cur)); force || !bytes.Equal(want, have) {
 			edits = append(edits, edit{path: strings.Split(o.key, "."), value: string(want)})
 		}
 	}
@@ -233,6 +239,9 @@ func checked(o option, cfg *Config) ([]byte, error) {
 
 func planNamed(cur Config, snap Snapshot, parts Part, name string) ([]edit, error) {
 	if parts == PartLayout {
+		if slices.Contains(Presets(), name) {
+			return nil, fmt.Errorf("%q is a preset: a saved layout needs another name, or %s could never select it", name, name)
+		}
 		o, _ := find("preset")
 		preset, err := checked(o, &snap.Config)
 		if err != nil {

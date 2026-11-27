@@ -81,7 +81,7 @@ func Parse(src []byte) (Config, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Config{}, &Error{Line: lineAt(text, int(dec.InputOffset())), Msg: "unexpected text after the closing brace"}
 	}
-	return cfg, nil
+	return selectNamed(text, cfg)
 }
 
 func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) error {
@@ -159,7 +159,7 @@ func (o option) set(cfg *Config, raw json.RawMessage) string {
 		if json.Unmarshal(raw, p) != nil {
 			return "want text, one of " + strings.Join(o.enum, ", ")
 		}
-		if !slices.Contains(o.enum, *p) {
+		if o.enum != nil && !slices.Contains(o.enum, *p) {
 			return fmt.Sprintf("%q is not one of %s", *p, strings.Join(o.enum, ", "))
 		}
 		return ""

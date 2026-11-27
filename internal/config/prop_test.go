@@ -63,7 +63,10 @@ func TestRoundTrip(t *testing.T) {
 			hi := math.Min(o.max, 1e6)
 			switch o.ptr(&Config{}).(type) {
 			case *string:
-				v = rapid.SampledFrom(o.enum).Draw(t, o.key)
+				v = ""
+				if o.enum != nil { // layout and theme name saved sections
+					v = rapid.SampledFrom(o.enum).Draw(t, o.key)
+				}
 			case *int:
 				v = rapid.IntRange(int(o.min), int(hi)).Draw(t, o.key)
 			case *float64:
