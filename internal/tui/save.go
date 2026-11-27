@@ -252,18 +252,24 @@ func (m *Model) write(args []string) string {
 	if err != nil {
 		return err.Error()
 	}
-	return m.writeParts(parts, name)
-}
-
-func (m *Model) writeParts(parts SaveParts, name string) string {
-	saver, err := m.saver()
+	msg, err := m.writeParts(parts, name)
 	if err != nil {
 		return err.Error()
+	}
+	return msg
+}
+
+// writeParts saves the parts and returns what to tell the reader, or the
+// reason it did not save.
+func (m *Model) writeParts(parts SaveParts, name string) (string, error) {
+	saver, err := m.saver()
+	if err != nil {
+		return "", err
 	}
 	res, err := saver.Save(SaveRequest{Parts: parts, Name: name, Mode: modeNames[m.mode],
 		Preset: m.preset().Name, Panes: m.shownPanes(), Layout: m.chosenLayout(), Arrange: m.arrange, Keymap: m.keymap})
 	if err != nil {
-		return err.Error()
+		return "", err
 	}
 	what := strings.Join(parts.names(), ", ")
 	if name != "" {
@@ -272,9 +278,9 @@ func (m *Model) writeParts(parts SaveParts, name string) string {
 		m.markSaved(parts)
 	}
 	if !res.Wrote {
-		return fmt.Sprintf("nothing new to save for %s: %s is up to date", what, res.Path)
+		return fmt.Sprintf("nothing new to save for %s: %s is up to date", what, res.Path), nil
 	}
-	return fmt.Sprintf("saved %s to %s", what, res.Path)
+	return fmt.Sprintf("saved %s to %s", what, res.Path), nil
 }
 
 // discard is :e!: back to the settings, keys and layout of the start or the
