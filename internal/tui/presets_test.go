@@ -144,11 +144,12 @@ func TestTogglesShowAndHidePanes(t *testing.T) {
 	tests := []struct {
 		name string
 		key  rune
+		off  rune
 		want string // what appears on screen
 	}{
-		{"i shows the stats", 'i', "speed 60 wpm"},
-		{"K shows the keys", 'K', "for all keys"},
-		{"t shows the tree", 't', ">*- One"},
+		{"i shows the stats", 'i', 'i', "speed 60 wpm"},
+		{"K shows the keys", 'K', 'K', "for all keys"},
+		{"t shows the tree", 't', 'o', ">*- One"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,9 +161,9 @@ func TestTogglesShowAndHidePanes(t *testing.T) {
 			if !strings.Contains(m.Render(), tc.want) {
 				t.Errorf("%q missing after %c:\n%s", tc.want, tc.key, m.Render())
 			}
-			m, _ = send(t, m, press(tc.key))
+			m, _ = send(t, m, press(tc.off))
 			if strings.Contains(m.Render(), tc.want) {
-				t.Errorf("%q still shown after %c twice", tc.want, tc.key)
+				t.Errorf("%q still shown after %c", tc.want, tc.off)
 			}
 		})
 	}

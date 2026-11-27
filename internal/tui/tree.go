@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -75,16 +76,22 @@ func (m Model) treeShown() bool {
 	return m.treeOpen && m.treeFocus && !m.search.open && m.slotCols() > 0 && m.treeVisible()
 }
 
-// toggleTree opens the pane and gives it the keys, or closes it. Opening
-// selects the section being read.
-func (m *Model) toggleTree() {
+// toggleTreeFocus moves the keys between the tree and the reader and leaves
+// the pane open. A closed tree opens with the keys and selects the section
+// being read.
+func (m *Model) toggleTreeFocus() {
 	m.endHold()
-	if m.treeOpen && m.treeFocus {
-		m.treeOpen, m.treeFocus = false, false
+	if m.treeOpen {
+		m.treeFocus = !m.treeFocus
 		return
 	}
 	m.treeOpen, m.treeFocus = true, true
 	m.treeCur = -2 // force syncTree to select and center
+}
+
+func (m *Model) closeTree() {
+	m.endHold()
+	m.treeOpen, m.treeFocus = false, false
 }
 
 // syncTree keeps the list's highlight on the section being read. When the
@@ -115,8 +122,8 @@ func (m Model) treeKey(name string) (Model, bool) {
 			m.endHold()
 			m.engine.Seek(it.Value)
 		}
-	case "esc", "t":
-		m.toggleTree()
+	case "esc":
+		m.closeTree()
 	default:
 		return m, false
 	}
@@ -138,16 +145,27 @@ func init() {
 			if cols == 0 || m.search.open {
 				return nil, 0, false
 			}
-			return m.tree.View(cols, rows, m.opts.Color), cols, true
+			title := padCells("  Tree  [Reader]", cols)
+			if m.treeFocus {
+				title = padCells("  [Tree]  Reader", cols)
+			}
+			if m.opts.Color {
+				title = lipgloss.NewStyle().Bold(m.treeFocus).Underline(m.treeFocus).Render(title)
+			}
+			return append([]string{title}, m.tree.View(cols, rows-1, m.opts.Color)...), cols, true
 		},
 		sync: func(m Model) Model {
-			m.tree = m.tree.Resize(m.sideRows(0))
+			m.tree = m.tree.Resize(m.sideRows(1))
 			m.syncTree()
 			return m
 		},
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Tree: func(m *Model) tea.Cmd {
-				m.toggleTree()
+				m.toggleTreeFocus()
+				return nil
+			},
+			keys.TreeClose: func(m *Model) tea.Cmd {
+				m.closeTree()
 				return nil
 			},
 		}})

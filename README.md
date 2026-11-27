@@ -207,12 +207,13 @@ t closes the results and keeps the place.
 
 | Key | Does |
 |---|---|
-| t | show or hide the tree pane |
+| t | open the tree with the keys; with the tree open, move the keys between the tree and the reader |
+| o | close the tree, whoever has the keys |
 
 The tree pane (60 columns or wider) lists the headings, or the first words of
 each paragraph when there are none. A `*` marks the section being read and `>`
 the selection, so it works without color. While it is open, j, k and the arrow
-keys move the selection, enter jumps the reader there, and t or esc closes it.
+keys move the selection, enter jumps the reader there, and esc closes it. `t` hands the keys back to the reader and leaves the tree open; press it again to take them. The first row of the pane says which side has them: `[Tree]` when the tree does and `[Reader]` when the reader does (in bold and underlined too when color is on).
 
 ## Presets and panes
 
@@ -252,7 +253,7 @@ rebinding shows at once. A pane too short for every group, such as the keys
 row, shows the first groups and cuts the rest. Both panes are plain text.
 
 A tree that a preset shows leaves j and k to the reader; press `t` to give it
-the keys, and `t` again to close it.
+the keys, `t` again to hand them back, and `o` to close it.
 
 On a terminal with no color (`TERM` unset or `dumb`, or `NO_COLOR` set) the
 screen is plain text with the same layout, and the alternate screen is not

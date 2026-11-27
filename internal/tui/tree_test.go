@@ -6,6 +6,10 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 func tkey(t *testing.T, m Model, text string) Model {
@@ -92,12 +96,16 @@ func TestTreeToggleAndRender(t *testing.T) {
 		if shown := m.treeShown(); shown != (w >= treeMinWidth) {
 			t.Errorf("w=%d: tree shown = %v", w, shown)
 		}
-		if has := strings.Contains(lines[0], "One"); has != (w >= treeMinWidth) {
-			t.Errorf("w=%d: first row %q", w, lines[0])
+		if has := strings.Contains(lines[1], "One"); has != (w >= treeMinWidth) {
+			t.Errorf("w=%d: first item row %q", w, lines[1])
 		}
 		m = tkey(t, m, "t")
+		if !m.treeOpen || m.treeFocus {
+			t.Error("t did not hand the keys back and leave the tree open")
+		}
+		m = tkey(t, m, "o")
 		if m.treeOpen {
-			t.Error("t did not close the tree")
+			t.Error("o did not close the tree")
 		}
 	}
 }
@@ -168,12 +176,12 @@ func TestTreeFollowsReading500(t *testing.T) {
 	m = tsize(t, m, 80, 12)
 	m = tkey(t, m, "G")
 	m = tkey(t, m, "t")
-	if m.tree.hi != 499 || m.tree.sel != 499 || m.tree.top != 500-10 {
+	if m.tree.hi != 499 || m.tree.sel != 499 || m.tree.top != 500-9 {
 		t.Errorf("at end: hi=%d sel=%d top=%d", m.tree.hi, m.tree.sel, m.tree.top)
 	}
 	e.Seek(0)
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 12})
-	m = tkey(t, m, "t")
+	m = tkey(t, m, "o")
 	m = tkey(t, m, "t")
 	if m.tree.top != 0 {
 		t.Errorf("top = %d", m.tree.top)
@@ -199,8 +207,133 @@ func TestTreeRowsShowMarkersBesideDashes(t *testing.T) {
 	m = tkey(t, m, "j")
 	lines := strings.Split(m.Render(), "\n")
 	for i, want := range []string{" *- One", "> -- Two", "  - Three"} {
-		if !strings.HasPrefix(lines[i], want) {
-			t.Errorf("row %d = %q, want prefix %q", i, lines[i], want)
+		if !strings.HasPrefix(lines[i+1], want) {
+			t.Errorf("row %d = %q, want prefix %q", i+1, lines[i+1], want)
 		}
+	}
+}
+
+type treeState struct {
+	name        string
+	open, focus bool
+}
+
+var treeStates = []treeState{
+	{"closed", false, false},
+	{"shown without keys", true, false},
+	{"with keys", true, true},
+}
+
+func presetTreeModel(t *testing.T, preset string, st treeState) (Model, *timing.Engine) {
+	t.Helper()
+	m, e, _ := newTestMD(t, mdDoc)
+	m = tsize(t, m, 100, 14)
+	m.setPreset(layout.PresetIndex(preset))
+	m.treeOpen, m.treeFocus = st.open, st.focus
+	m.treeCur = -2
+	return m, e
+}
+
+func TestTreeKeyMovesTheKeysAndLeavesTheTreeOpen(t *testing.T) {
+	cases := []struct {
+		from        treeState
+		open, focus bool
+	}{
+		{treeStates[0], true, true},
+		{treeStates[1], true, true},
+		{treeStates[2], true, false},
+	}
+	for _, p := range layout.Presets() {
+		for _, c := range cases {
+			t.Run(p.Name+"/"+c.from.name, func(t *testing.T) {
+				m, _ := presetTreeModel(t, p.Name, c.from)
+				m = tkey(t, m, "t")
+				if m.treeOpen != c.open || m.treeFocus != c.focus {
+					t.Fatalf("after t: open=%v focus=%v, want %v %v", m.treeOpen, m.treeFocus, c.open, c.focus)
+				}
+				before := m.tree.sel
+				m = tkey(t, m, "j")
+				moved := m.tree.sel != before
+				if moved != c.focus {
+					t.Errorf("j moved the selection = %v with focus %v", moved, c.focus)
+				}
+			})
+		}
+	}
+}
+
+func TestTreeCloseKeyClosesFromEveryState(t *testing.T) {
+	for _, p := range layout.Presets() {
+		for _, st := range treeStates {
+			t.Run(p.Name+"/"+st.name, func(t *testing.T) {
+				m, _ := presetTreeModel(t, p.Name, st)
+				m = tkey(t, m, "o")
+				if m.treeOpen || m.treeFocus {
+					t.Errorf("o left open=%v focus=%v", m.treeOpen, m.treeFocus)
+				}
+				m = tkey(t, m, "t")
+				if !m.treeOpen || !m.treeFocus {
+					t.Errorf("t after o: open=%v focus=%v", m.treeOpen, m.treeFocus)
+				}
+			})
+		}
+	}
+}
+
+func TestTreeEscClosesOnlyWhileItHasTheKeys(t *testing.T) {
+	m, _ := presetTreeModel(t, "cockpit", treeStates[2])
+	if m = tkey(t, m, "esc"); m.treeOpen {
+		t.Error("esc did not close a tree with the keys")
+	}
+	m, _ = presetTreeModel(t, "cockpit", treeStates[1])
+	if m = tkey(t, m, "esc"); !m.treeOpen {
+		t.Error("esc closed a tree the reader has the keys of")
+	}
+}
+
+func TestTreeTitleShowsTheOwner(t *testing.T) {
+	for _, color := range []bool{false, true} {
+		for _, st := range treeStates[1:] {
+			t.Run(fmt.Sprintf("%s/color=%v", st.name, color), func(t *testing.T) {
+				m, _ := presetTreeModel(t, "cockpit", st)
+				m.opts.Color = color
+				lines := strings.Split(m.Render(), "\n")
+				plain := sgr.ReplaceAllString(lines[0], "")
+				want, other := "[Tree]", "[Reader]"
+				if !st.focus {
+					want, other = other, want
+				}
+				if !strings.Contains(plain, want) || strings.Contains(plain, other) {
+					t.Errorf("title row = %q, want %s", plain, want)
+				}
+				if !strings.Contains(strings.Join(lines[1:], "\n"), "One") {
+					t.Error("items missing under the title")
+				}
+				if styled := strings.Contains(lines[0], "\x1b["); styled != (color && st.focus) {
+					t.Errorf("color=%v focus=%v but title row is %q", color, st.focus, lines[0])
+				}
+			})
+		}
+	}
+}
+
+func TestHelpAndKeysPaneListTheTreeKeys(t *testing.T) {
+	m := helpScreen(t, 100, 100)
+	got := m.Render()
+	for _, want := range []string{"o or esc close", "t give the keys back", "o tree close"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q missing from the help:\n%s", want, got)
+		}
+	}
+	km := keys.Home()
+	if km["t"] != keys.Tree || km["o"] != keys.TreeClose {
+		t.Errorf("t = %q, o = %q", km["t"], km["o"])
+	}
+	if c := keys.Clashes(); len(c) != 0 {
+		t.Errorf("clashing keys: %v", c)
+	}
+	pane := strings.Join(paneRows(t, keysScreen(t)), "\n")
+	if !strings.Contains(pane, "o tree close") {
+		t.Errorf("close key missing from the keys pane:\n%s", pane)
 	}
 }
