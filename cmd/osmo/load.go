@@ -12,6 +12,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/clip"
+	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/tty"
 )
@@ -19,7 +20,7 @@ import (
 // environment is what the reader needs from the outside world.
 type environment struct {
 	getenv     func(string) string
-	home       func() (string, error)                   // the home directory; nil means the system's
+	home       func() (string, error)                   // the home directory; nil means there is none
 	isTerminal func() bool                              // standard output is a terminal
 	stdin      io.Reader                                // where piped text comes from
 	stdinData  func() bool                              // stdin is a pipe or file, not a terminal; nil means no
@@ -35,6 +36,7 @@ func systemEnv() environment {
 	return environment{
 		store:      state.DefaultStore(),
 		getenv:     os.Getenv,
+		home:       os.UserHomeDir,
 		isTerminal: func() bool { return tty.IsTerminal(os.Stdout) },
 		stdin:      os.Stdin,
 		stdinData:  stdinHasData,
@@ -88,4 +90,40 @@ func termCaps(getenv func(string) string) (color, altScreen bool) {
 		return false, false
 	}
 	return getenv("NO_COLOR") == "", true
+}
+
+// screenCaps is termCaps unless the config file says always or never.
+func screenCaps(cfg config.Config, getenv func(string) string) (color, altScreen bool) {
+	color, altScreen = termCaps(getenv)
+	force := func(setting string, auto bool) bool {
+		switch setting {
+		case "always":
+			return true
+		case "never":
+			return false
+		}
+		return auto
+	}
+	return force(cfg.Color, color), force(cfg.AltScreen, altScreen)
+}
+
+// configPath is where the config file would be. Without a home directory
+// and without XDG_CONFIG_HOME it is an error.
+func (e environment) configPath() (string, error) {
+	home := e.home
+	if home == nil {
+		// An empty home makes config.Path fail with its own message, the same one a failing home gives.
+		home = func() (string, error) { return "", nil }
+	}
+	return config.Path(e.getenv, home)
+}
+
+// loadConfig reads the config file. No file, and no place to keep one, are the
+// defaults: the reader has to work in a bare container or shell.
+func loadConfig(env environment) (config.Config, error) {
+	path, err := env.configPath()
+	if err != nil {
+		return config.Default(), nil
+	}
+	return config.Load(path)
 }

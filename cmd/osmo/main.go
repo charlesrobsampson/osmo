@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -22,11 +23,13 @@ const version = "0.0.0"
 
 // options holds the parsed command line.
 type options struct {
-	path    string   // document to read; empty means none given
-	resume  bool     // -c: continue the last document
-	follow  bool     // --follow: keep reading as the input grows
-	version bool     // --version: print the version and exit
-	long    tui.Long // --long: how a long token is shown
+	path     string   // document to read; empty means none given
+	resume   bool     // -c: continue the last document
+	follow   bool     // --follow: keep reading as the input grows
+	version  bool     // --version: print the version and exit
+	long     tui.Long // --long: how a long token is shown
+	longSet  bool     // --long was given, so it beats the config file
+	noConfig bool     // --no-config: ignore the config file
 }
 
 func main() {
@@ -61,6 +64,16 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		fmt.Fprintf(stdout, "osmo %s\n", version)
 		return 0
 	}
+	cfg := config.Default()
+	if !opts.noConfig {
+		if cfg, err = loadConfig(env); err != nil {
+			fmt.Fprintf(stderr, "osmo: %v\n", err)
+			return 1
+		}
+	}
+	if opts.longSet {
+		cfg.Long = opts.long.String()
+	}
 	stdinData := env.stdinData != nil && env.stdinData()
 	src, err := selectInput(opts, stdinData)
 	if err != nil {
@@ -82,7 +95,7 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		}
 		src = source{kind: fromFile, path: path}
 	}
-	if err := openReader(src, opts.long, env); err != nil {
+	if err := openReader(src, cfg, env); err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1
 	}
@@ -91,13 +104,13 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 
 // openReader loads the document and runs the reader on it, paused at the
 // first word, or at the saved place for a file.
-func openReader(src source, long tui.Long, env environment) error {
+func openReader(src source, cfg config.Config, env environment) error {
 	if !env.isTerminal() {
 		return errors.New("the reader needs a terminal on standard output")
 	}
 	at := -1
 	for {
-		next, err := readOnce(src, at, long, env)
+		next, err := readOnce(src, at, cfg, env)
 		if err != nil || next == nil {
 			return err
 		}
@@ -108,7 +121,7 @@ func openReader(src source, long tui.Long, env environment) error {
 // readOnce runs the reader on one document until it quits. at, when not
 // negative, is where to start instead of the saved place. It returns the
 // document to continue with when a capital mark asked for another one.
-func readOnce(src source, at int, long tui.Long, env environment) (*state.Global, error) {
+func readOnce(src source, at int, cfg config.Config, env environment) (*state.Global, error) {
 	var d *doc.Document
 	var err error
 	path := src.path
@@ -123,9 +136,10 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 	if err != nil {
 		return nil, err
 	}
-	engine := timing.New(d, timing.DefaultConfig(), timing.RealClock{})
+	engine := timing.New(d, timingConfig(cfg), timing.RealClock{})
 	var save func(pos, wpm int) error
-	topts := tui.Options{Long: long, Title: filepath.Base(path)}
+	topts := readerOptions(cfg)
+	topts.Title = filepath.Base(path)
 	if src.kind == fromStdin {
 		topts.Title = "stdin"
 	} else if abs, err := filepath.Abs(path); err == nil {
@@ -178,7 +192,7 @@ func readOnce(src source, at int, long tui.Long, env environment) (*state.Global
 		// Best effort: not knowing it costs only -c.
 		_ = env.store.SaveLast(path)
 	}
-	color, altScreen := termCaps(env.getenv)
+	color, altScreen := screenCaps(cfg, env.getenv)
 	// Asking the terminal what it draws costs a moment, so only a document
 	// with an image asks.
 	if env.caps != nil && slices.ContainsFunc(d.Blocks, func(b doc.Block) bool { return b.Kind == doc.BlockImage }) {
@@ -205,8 +219,10 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&opts.resume, "c", false, "")
 	fs.BoolVar(&opts.follow, "follow", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
+	fs.BoolVar(&opts.noConfig, "no-config", false, "")
 	fs.Func("long", "", func(s string) (err error) {
 		opts.long, err = tui.ParseLong(s)
+		opts.longSet = err == nil
 		return err
 	})
 
@@ -245,6 +261,7 @@ flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
+  --no-config  ignore the config file
   --version    print the version and exit
   --help       show this help
 `)
