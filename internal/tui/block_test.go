@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -96,7 +97,7 @@ func TestBlockOpenAndClose(t *testing.T) {
 		{"space opens the source", []tea.Msg{space}, "fmt.Println()", ""},
 		{"esc closes and stays on the marker", []tea.Msg{space, escape}, "[code go 1 line]", "fmt.Println()"},
 		{"space opens it again after esc", []tea.Msg{enter, escape, space}, "fmt.Println()", ""},
-		{"enter while open resumes", []tea.Msg{space, enter}, "[table 3x2]", "fmt.Println()"},
+		{"enter while open goes on to the next word", []tea.Msg{space, enter}, "alpha", "fmt.Println()"},
 		{"space while open resumes", []tea.Msg{space, space}, "[table 3x2]", "fmt.Println()"},
 		{"esc with nothing open does nothing", []tea.Msg{escape}, "[code go 1 line]", "fmt.Println()"},
 	}
@@ -368,6 +369,76 @@ func TestBlockKeysAreInTheHelp(t *testing.T) {
 	for _, want := range []string{"open the block the reader stopped at", "carry on after it", "close it and stay paused"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("help lacks %q", want)
+		}
+	}
+}
+
+func TestBlockEnterStepsSpacePlays(t *testing.T) {
+	tests := []struct {
+		name    string
+		text    string
+		keys    []tea.Msg
+		playing bool
+		pos     int
+		shows   string
+	}{
+		{"enter leaves the reader paused on the word after", blockText, []tea.Msg{space, enter}, false, 0, "alpha"},
+		{"space resumes", blockText, []tea.Msg{space, space}, true, 0, ""},
+		{"enter then space plays from the word", blockText, []tea.Msg{space, enter, space}, true, 0, ""},
+		{"enter on the closed marker only opens", blockText, []tea.Msg{enter}, false, 0, "fmt.Println()"},
+		{"back to back: enter reaches the second marker", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{enter, enter}, false, 0, "[table 2x2]"},
+		{"back to back: enter all the way to the word", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{enter, enter, enter, enter}, false, 0, "word."},
+		{"back to back: space stops at the second marker", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{space, space}, false, 0, "[table 2x2]"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := newBlockTest(t, tc.text)
+			for i, k := range tc.keys {
+				if i == len(tc.keys)-1 && tc.playing {
+					m, _ = send(t, m, k)
+					break
+				}
+				m = key(t, m, k)
+			}
+			if m.Playing() != tc.playing || m.engine.Pos() != tc.pos || !strings.Contains(m.Render(), tc.shows) {
+				t.Errorf("want playing=%v pos=%d showing %q, got playing=%v pos=%d:\n%s", tc.playing, tc.pos, tc.shows, m.Playing(), m.engine.Pos(), m.Render())
+			}
+		})
+	}
+}
+
+func TestBlockHintSaysWhatKeysDo(t *testing.T) {
+	m := resize(t, newBlockTest(t, blockText), 80, 9)
+	m = key(t, m, space)
+	row := strings.Split(m.Render(), "\n")[0]
+	for _, want := range []string{"space resumes", "enter next word", "esc closes"} {
+		if !strings.Contains(row, want) {
+			t.Errorf("hint %q missing in %q", want, row)
+		}
+	}
+}
+
+func TestBlockMarkerShowsWithPanes(t *testing.T) {
+	for i, p := range layout.Presets() {
+		preset := p.Name
+		for _, focus := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s focus=%v", preset, focus), func(t *testing.T) {
+				m := resize(t, newBlockTest(t, "# One\n\n"+blockText), 100, 20)
+				m.setPreset(i)
+				m.treeOpen, m.treeFocus = true, focus
+				m, _ = send(t, m, tea.WindowSizeMsg{Width: 100, Height: 20})
+				m = key(t, m, space) // plays to the stop before the code block
+				if focus && !m.treeShown() || m.sideCols() == 0 {
+					t.Fatalf("the tree should be on screen:\n%s", m.Render())
+				}
+				if got := m.Render(); !strings.Contains(got, "[code go 1 line]") {
+					t.Errorf("the marker should show:\n%s", got)
+				}
+				m = key(t, m, space)
+				if got := m.Render(); !strings.Contains(got, "fmt.Println()") {
+					t.Errorf("space should open the block:\n%s", got)
+				}
+			})
 		}
 	}
 }
