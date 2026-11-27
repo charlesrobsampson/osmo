@@ -23,6 +23,8 @@ func TestOptionsSetTheStart(t *testing.T) {
 		{"mode ticker", Options{Mode: "ticker"}, nil, []string{"beta"}, nil},
 		{"unknown mode", Options{Mode: "zoom"}, nil, []string{"alpha"}, []string{"beta"}},
 		{"mode keeps cycling", Options{Mode: "page"}, []string{"r"}, []string{"alpha"}, []string{"beta"}},
+		{"preset bare", Options{Preset: "bare"}, []string{" "}, nil, []string{"wpm", "a.txt"}},
+		{"preset quiet playing", Options{Preset: "quiet"}, []string{" "}, []string{"wpm"}, nil},
 		{"preset dash", Options{Preset: "dash"}, nil, []string{"speed"}, nil},
 		{"unknown preset", Options{Preset: "loud"}, nil, []string{"wpm"}, []string{"speed"}},
 		{"preset keeps cycling", Options{Preset: "guided"}, []string{"tab"}, []string{"speed"}, nil},

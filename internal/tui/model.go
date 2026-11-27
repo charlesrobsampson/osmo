@@ -75,7 +75,11 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		d = &doc.Document{}
 	}
 	m := Model{doc: d, engine: e, opts: opts, clock: opts.Clock, marks: &markState{data: opts.Marks, saved: true}}
-	m.setPreset(max(layout.PresetIndex(opts.Preset), layout.PresetIndex(layout.DefaultPreset)))
+	preset := layout.PresetIndex(opts.Preset)
+	if preset < 0 {
+		preset = layout.PresetIndex(layout.DefaultPreset)
+	}
+	m.setPreset(preset)
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
 	m.tree = newList(m.treeItems)

@@ -377,3 +377,24 @@ func TestFileAppliesToPipedText(t *testing.T) {
 		t.Errorf("piped text ignored the file:\n%s", v)
 	}
 }
+
+func TestFileBarePresetHidesTheStatusWhilePlaying(t *testing.T) {
+	tests := []struct {
+		cfg     string
+		showing bool
+	}{
+		{`{"preset": "bare"}`, false},
+		{`{"preset": "quiet"}`, true},
+		{``, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.cfg, func(t *testing.T) {
+			c := runConfigured(t, tt.cfg, nil, write(t, "a.txt", "alpha beta\n"))
+			m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 70, Height: 14})
+			m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+			if got := strings.Contains(m.View().Content, "wpm"); got != tt.showing {
+				t.Errorf("status shown %v while playing, want %v", got, tt.showing)
+			}
+		})
+	}
+}

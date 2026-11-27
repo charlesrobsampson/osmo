@@ -112,6 +112,7 @@ func screenCaps(cfg config.Config, getenv func(string) string) (color, altScreen
 func (e environment) configPath() (string, error) {
 	home := e.home
 	if home == nil {
+		// An empty home makes config.Path fail with its own message, the same one a failing home gives.
 		home = func() (string, error) { return "", nil }
 	}
 	return config.Path(e.getenv, home)

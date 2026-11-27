@@ -35,11 +35,11 @@ func readerOptions(c config.Config) tui.Options {
 		Mode:      c.Mode,
 		Preset:    c.Preset,
 		SaveEvery: seconds(c.SaveSeconds),
-		Blocks:    tui.BlockSettings{},
 	}
 	if c.Title == "none" {
 		opts.TitleMode = tui.TitleNone
 	}
+	opts.Blocks = tui.BlockSettings{}
 	for kind, name := range map[doc.BlockKind]string{
 		doc.BlockTable: c.BlockTable, doc.BlockCode: c.BlockCode,
 		doc.BlockImage: c.BlockImage, doc.BlockDiagram: c.BlockDiagram,
