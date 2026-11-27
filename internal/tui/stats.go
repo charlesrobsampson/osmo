@@ -98,6 +98,15 @@ func progressBar(width, done, total int) string {
 	return strings.Repeat("=", filled) + strings.Repeat("-", max(width-filled, 0))
 }
 
+// statsBody is the facts in the form that suits the pane: across it when it is
+// wide, a column when it is not.
+func (m Model) statsBody(width, rows int) []string {
+	if width >= statsGridMinCols {
+		return m.statsGridLines(width, rows)
+	}
+	return m.statsLines(width)
+}
+
 // statsSlot draws the right-hand slot: a bar down its left edge, and the stats
 // or, when the slot has tabs, the tab that is open under a header of the tabs.
 func (m Model) statsSlot(width, rows int) []string {
@@ -115,10 +124,10 @@ func (m Model) statsSlot(width, rows int) []string {
 		if m.slotTab == tabKeys {
 			body = append(body, m.keysLines(inner, rows-1)...)
 		} else {
-			body = append(body, m.statsLines(inner)...)
+			body = append(body, m.statsBody(inner, rows-1)...)
 		}
 	} else {
-		body = m.statsLines(inner)
+		body = m.statsBody(inner, rows)
 	}
 	out := m.divider(rows, false)
 	barRight := m.barRight(layout.SlotStats)
