@@ -221,7 +221,11 @@ func (m *Model) set(args []string) string {
 		shown = append(shown, note)
 	}
 	if write {
-		shown = append(shown, m.writeParts(partsOf(changes), ""))
+		msg, err := m.writeParts(partsOf(changes), "")
+		if err != nil {
+			msg = err.Error()
+		}
+		shown = append(shown, msg)
 	}
 	return strings.Join(shown, "  ")
 }

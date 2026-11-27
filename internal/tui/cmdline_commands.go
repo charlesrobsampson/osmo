@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
 // commandSpec is one word of the command line: what runs it and what :help commands
@@ -41,20 +39,27 @@ func commands() []commandSpec {
 		{"e!", ":e!", "discard changes: back to the settings, keys and\nlayout of the start or the last save",
 			":e!",
 			func(m *Model, _ []string) (tea.Cmd, string) { return nil, m.discard() }},
-		{"q", ":q", "quit, unless there are unsaved changes",
+		{"q", ":q", "quit, unless there are unsaved changes\nthe quit key twice quits too, saving nothing",
 			":q",
-			func(m *Model, _ []string) (tea.Cmd, string) {
-				next, cmd := m.act(keys.Quit)
-				*m = next
-				return cmd, ""
-			}},
+			(*Model).quitCommand},
 		{"q!", ":q!", "quit and drop unsaved changes",
 			":q!",
-			func(m *Model, _ []string) (tea.Cmd, string) {
-				m.endHold()
-				m.stop()
-				return tea.Quit, ""
-			}},
+			(*Model).forceQuit},
+		{"wq", ":wq [-l] [-c] [-k] [-s] [--all]", "save as :w does, then quit\nif the save fails, stay and say why",
+			":wq -s",
+			func(m *Model, a []string) (tea.Cmd, string) { return m.saveAndQuit("wq", a) }},
+		{"x", ":x [-l] [-c] [-k] [-s] [--all]", "like :wq, but only saves what has unsaved changes",
+			":x",
+			func(m *Model, a []string) (tea.Cmd, string) { return m.saveAndQuit("x", a) }},
+		{"qa", ":qa", "the same as :q",
+			":qa",
+			(*Model).quitCommand},
+		{"qa!", ":qa!", "the same as :q!",
+			":qa!",
+			(*Model).forceQuit},
+		{"wqa", ":wqa [-l] [-c] [-k] [-s] [--all]", "the same as :wq",
+			":wqa",
+			func(m *Model, a []string) (tea.Cmd, string) { return m.saveAndQuit("wq", a) }},
 		{"help", ":help [commands|setting]", "show the keys\ncommands explains every command\na setting name says what that setting does",
 			":help commands",
 			func(m *Model, args []string) (tea.Cmd, string) { return nil, m.commandHelp(args) }},

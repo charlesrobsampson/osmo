@@ -232,7 +232,7 @@ func (m Model) unsavedWarning() string {
 	if _, err := saver.Target(); err != nil {
 		return ""
 	}
-	return fmt.Sprintf("unsaved %s: :w to save, :q! to quit", strings.Join(unsaved.names(), ", "))
+	return fmt.Sprintf("unsaved %s: :w to save", strings.Join(unsaved.names(), ", "))
 }
 
 func (m Model) saver() (Saver, error) {
@@ -248,22 +248,28 @@ func (m Model) saver() (Saver, error) {
 
 // write is :w. A failure is only a message: the reader goes on.
 func (m *Model) write(args []string) string {
-	parts, name, err := parseWriteArgs(args)
+	parts, name, err := parseWriteArgs("w", args)
 	if err != nil {
 		return err.Error()
 	}
-	return m.writeParts(parts, name)
-}
-
-func (m *Model) writeParts(parts SaveParts, name string) string {
-	saver, err := m.saver()
+	msg, err := m.writeParts(parts, name)
 	if err != nil {
 		return err.Error()
+	}
+	return msg
+}
+
+// writeParts saves the parts and returns what to tell the reader, or the
+// reason it did not save.
+func (m *Model) writeParts(parts SaveParts, name string) (string, error) {
+	saver, err := m.saver()
+	if err != nil {
+		return "", err
 	}
 	res, err := saver.Save(SaveRequest{Parts: parts, Name: name, Mode: modeNames[m.mode],
 		Preset: m.preset().Name, Panes: m.shownPanes(), Layout: m.chosenLayout(), Arrange: m.arrange, Keymap: m.keymap})
 	if err != nil {
-		return err.Error()
+		return "", err
 	}
 	what := strings.Join(parts.names(), ", ")
 	if name != "" {
@@ -272,9 +278,9 @@ func (m *Model) writeParts(parts SaveParts, name string) string {
 		m.markSaved(parts)
 	}
 	if !res.Wrote {
-		return fmt.Sprintf("nothing new to save for %s: %s is up to date", what, res.Path)
+		return fmt.Sprintf("nothing new to save for %s: %s is up to date", what, res.Path), nil
 	}
-	return fmt.Sprintf("saved %s to %s", what, res.Path)
+	return fmt.Sprintf("saved %s to %s", what, res.Path), nil
 }
 
 // discard is :e!: back to the settings, keys and layout of the start or the
@@ -298,8 +304,9 @@ func (m *Model) discard() string {
 	return "dropped the changes since the last save"
 }
 
-// parseWriteArgs reads the words after :w: part flags, --all, and -n name.
-func parseWriteArgs(args []string) (parts SaveParts, name string, err error) {
+// parseWriteArgs reads the words after :w, or after :wq and :x, which are named
+// in the messages and do not take -n: part flags, --all, and -n name.
+func parseWriteArgs(cmd string, args []string) (parts SaveParts, name string, err error) {
 	all := false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -314,13 +321,16 @@ func parseWriteArgs(args []string) (parts SaveParts, name string, err error) {
 		case "--all":
 			all = true
 		case "-n":
+			if cmd != "w" {
+				return parts, "", fmt.Errorf("-n saves a named layout or theme and does not quit: use :w -l -n name, then :q")
+			}
 			if i+1 >= len(args) {
 				return parts, "", errors.New("-n wants a name: :w -l -n work")
 			}
 			i++
 			name = args[i]
 		default:
-			return parts, "", fmt.Errorf("unknown flag %q; :w takes -l (layout) -c (colors) -k (keys) -s (settings) --all and -n name", args[i])
+			return parts, "", fmt.Errorf("unknown flag %q; :%s takes -l (layout) -c (colors) -k (keys) -s (settings) --all%s", args[i], cmd, map[bool]string{true: " and -n name"}[cmd == "w"])
 		}
 	}
 	switch {
