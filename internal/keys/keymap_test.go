@@ -158,3 +158,28 @@ func TestMatcherBoundDigitIsNotACount(t *testing.T) {
 		t.Errorf("Feed(1) = %v, %q", res, act)
 	}
 }
+
+func TestMatcherTyped(t *testing.T) {
+	tests := []struct {
+		name string
+		keys []string
+		want int
+	}{
+		{"nothing typed", nil, 0},
+		{"digits wait for a key", []string{"1", "2"}, 12},
+		{"a lone zero is not a count", []string{"0"}, 0},
+		{"a matched key uses them", []string{"1", "2", "w"}, 0},
+		{"an unbound key drops them", []string{"1", "2", "x"}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := NewMatcher(Home())
+			for _, k := range tt.keys {
+				m.Feed(k)
+			}
+			if got := m.Typed(); got != tt.want {
+				t.Errorf("Typed() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}

@@ -30,6 +30,10 @@ func TestCheck(t *testing.T) {
 			[]string{`"x" is listed twice for quit`}},
 		{"every problem", []Binding{{"x", Quit}, {"x", Faster}, {"g", "a"}, {"g g", "b"}},
 			[]string{`"g" (a) is the start of "g g" (b), so "g g" can never be reached`, `"x" is bound to both quit and faster`}},
+		{"a digit is reserved for counts", []Binding{{"5", Faster}},
+			[]string{`"5" (faster) is reserved: digits typed before a key are a count`}},
+		{"zero is not reserved", []Binding{{"0", Top}}, nil},
+		{"a digit inside a chord is fine", []Binding{{",", MarkGo}, {", 5", Top}}, []string{`"," (mark_go) is the start of ", 5" (top), so ", 5" can never be reached`}},
 		{"a key that is not a prefix of another by letters", []Binding{{"g", "a"}, {"gg", "b"}}, nil},
 	}
 	for _, tt := range tests {
