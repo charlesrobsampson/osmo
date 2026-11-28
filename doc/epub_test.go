@@ -521,3 +521,68 @@ func TestEPUBBadBytesAreCountedAndTheRestIsRead(t *testing.T) {
 		t.Errorf("text %q note %q", text(d), d.Note())
 	}
 }
+
+// An EPUB 3 package as publishers write it: many <meta property> children with
+// text, a namespace declared on <metadata>, CRLF after the declaration, both
+// table-of-contents files, a non-linear spine item.
+func TestEPUB3PackageWithMetaElementsOpens(t *testing.T) {
+	opf := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n" + `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" prefix="rendition: http://www.idpf.org/vocab/rendition/#" xml:lang="en">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+<dc:identifier id="id">urn:uuid:0000</dc:identifier>
+<dc:title id="t1">The Modern Book</dc:title>
+<meta refines="#t1" property="title-type">main</meta>
+<dc:creator id="c1">A. Writer</dc:creator>
+<meta refines="#c1" property="role" scheme="marc:relators">aut</meta>
+<meta property="dcterms:modified">2024-01-01T00:00:00Z</meta>
+<meta property="rendition:layout">reflowable</meta>
+<meta name="cover" content="cover"/>
+</metadata>
+<manifest>
+<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+<item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
+<item id="notes" href="notes.xhtml" media-type="application/xhtml+xml"/>
+</manifest>
+<spine toc="ncx"><itemref idref="c1"/><itemref idref="c2"/><itemref idref="notes" linear="no"/></spine>
+</package>`
+	nav := xhtml("Contents", `<nav epub:type="toc"><ol><li><a href="c1.xhtml">First</a></li><li><a href="c2.xhtml">Second</a></li></ol></nav>`)
+	ncx := `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap>
+<navPoint id="a"><navLabel><text>First</text></navLabel><content src="c1.xhtml"/></navPoint>
+<navPoint id="b"><navLabel><text>Second</text></navLabel><content src="c2.xhtml"/></navPoint></navMap></ncx>`
+	chapter := func(title, body string) string {
+		return "<?xml version=\"1.0\"?>\r\n" + `<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><link rel="stylesheet" href="s.css"/><title>` + title + `</title></head><body>` + body + `</body></html>`
+	}
+	data := zipOf(t,
+		zipFile{"mimetype", mimetype},
+		zipFile{"META-INF/container.xml", container},
+		zipFile{"OEBPS/content.opf", opf},
+		zipFile{"OEBPS/nav.xhtml", nav},
+		zipFile{"OEBPS/toc.ncx", ncx},
+		zipFile{"OEBPS/c1.xhtml", chapter("First", `<h1>First</h1><p>Alpha beta.</p>`)},
+		zipFile{"OEBPS/c2.xhtml", chapter("Second", `<h1>Second</h1><p>Gamma delta.</p>`)},
+		zipFile{"OEBPS/notes.xhtml", chapter("Notes", `<p>Epsilon.</p>`)},
+	)
+	d := parseBook(t, data)
+	if d.Title() != "The Modern Book" || d.Author() != "A. Writer" {
+		t.Errorf("title %q author %q", d.Title(), d.Author())
+	}
+	if got, want := text(d), "First Alpha beta. Second Gamma delta. Epsilon."; !strings.Contains(got, "Alpha beta.") || !strings.Contains(got, "Gamma delta.") || !strings.Contains(got, "Epsilon.") {
+		t.Errorf("text %q, want it to hold %q", got, want)
+	}
+	if got, want := headingRows(d), []headingRow{{1, "First", -1}, {1, "Second", -1}}; !slices.Equal(got, want) {
+		t.Errorf("headings %+v, want %+v", got, want)
+	}
+}
+
+func TestEPUBBrokenPackageNamesTheLine(t *testing.T) {
+	data := zipOf(t,
+		zipFile{"mimetype", mimetype},
+		zipFile{"META-INF/container.xml", container},
+		zipFile{"OEBPS/content.opf", "<package>\n<metadata>\n<item id=\"a"},
+	)
+	_, err := doc.ParseEPUB(bytes.NewReader(data), int64(len(data)), doc.EPUBLimits{})
+	if err == nil || !strings.Contains(err.Error(), "line 3") {
+		t.Errorf("error %v, want the decoder's line", err)
+	}
+}

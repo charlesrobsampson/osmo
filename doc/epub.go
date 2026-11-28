@@ -208,7 +208,7 @@ func ParseEPUB(r io.ReaderAt, size int64, lim EPUBLimits) (*Document, error) {
 	}
 	var pkg opfPackage
 	if err := newXMLDecoder(bytes.NewReader(opfData)).Decode(&pkg); err != nil {
-		return nil, &refusal{"unsupported file type (EPUB): the package file is not readable", ErrUnsupported}
+		return nil, &refusal{"unsupported file type (EPUB): the package file is not readable: " + err.Error(), ErrUnsupported}
 	}
 	opfDir := path.Dir(opfPath)
 

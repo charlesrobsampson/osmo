@@ -76,12 +76,20 @@ func charsetReader(label string, in io.Reader) (io.Reader, error) {
 	return nil, errors.New("unsupported encoding " + label)
 }
 
+// newXMLDecoder reads package, navigation and container files, which are XML:
+// void-tag guessing would break their <meta>text</meta> elements.
 func newXMLDecoder(r io.Reader) *xml.Decoder {
 	dec := xml.NewDecoder(r)
 	dec.Strict = false
 	dec.Entity = xml.HTMLEntity
-	dec.AutoClose = xml.HTMLAutoClose
 	dec.CharsetReader = charsetReader
+	return dec
+}
+
+// newChapterDecoder also closes HTML void tags (<br>, <meta>, <img>) left open.
+func newChapterDecoder(r io.Reader) *xml.Decoder {
+	dec := newXMLDecoder(r)
+	dec.AutoClose = xml.HTMLAutoClose
 	return dec
 }
 
@@ -189,7 +197,7 @@ func parseChapter(data []byte, dir string, has func(string) bool) chapter {
 	// html and body, which also absorb the next stray end tags.
 	const standIn = "<html><body>"
 	base, prefix, restarts := 0, "", 0
-	dec := newXMLDecoder(bytes.NewReader(data))
+	dec := newChapterDecoder(bytes.NewReader(data))
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -206,7 +214,7 @@ func parseChapter(data []byte, dir string, has func(string) bool) chapter {
 			ch.skipped++
 			base, prefix = base+consumed, standIn
 			stack, skipDepth, heading, preDepth, tableDeep, inCell = nil, 0, 0, 0, 0, false
-			dec = newXMLDecoder(io.MultiReader(strings.NewReader(prefix), bytes.NewReader(data[base:])))
+			dec = newChapterDecoder(io.MultiReader(strings.NewReader(prefix), bytes.NewReader(data[base:])))
 			continue
 		}
 		switch t := tok.(type) {
