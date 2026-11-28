@@ -47,7 +47,7 @@ func TestFollowNames(t *testing.T) {
 		errText string
 	}{
 		{"none", `{}`, map[string]string{}, "", ""},
-		{"by role", `{"follow": {"names": {"user": "charley", "agent": "claude"}}}`, map[string]string{"user": "charley", "agent": "claude"}, "", ""},
+		{"by role", `{"follow": {"names": {"user": "alex", "agent": "claude"}}}`, map[string]string{"user": "alex", "agent": "claude"}, "", ""},
 		{"next to patterns", `{"follow": {"patterns": [], "names": {"commodore": "Ada Lovelace"}}}`, map[string]string{"commodore": "Ada Lovelace"}, "", ""},
 		{"names keep the default patterns", `{"follow": {"names": {"user": "x"}}}`, map[string]string{"user": "x"}, "", ""},
 		{"not an object", `{"follow": {"names": ["a"]}}`, nil, "follow.names", "want an object"},
@@ -81,12 +81,12 @@ func TestFollowNames(t *testing.T) {
 }
 
 func TestFollowNamesAreACopy(t *testing.T) {
-	cfg, err := Parse([]byte(`{"follow": {"names": {"user": "charley"}}}`))
+	cfg, err := Parse([]byte(`{"follow": {"names": {"user": "alex"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.FollowNames()["user"] = "changed"
-	if cfg.FollowNames()["user"] != "charley" {
+	if cfg.FollowNames()["user"] != "alex" {
 		t.Fatal("FollowNames shares its map")
 	}
 }

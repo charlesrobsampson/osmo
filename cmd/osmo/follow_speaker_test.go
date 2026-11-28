@@ -16,10 +16,10 @@ func TestFollowSaysWhoSpoke(t *testing.T) {
 		words string
 		who   []string
 	}{
-		{"default reads from: first", `{"follow": {"names": {"user": "charley", "agent": "claude"}}}`,
-			"from: charley hello from: claude hi from: Ada salute", []string{"charley", "claude", "Ada"}},
-		{"label leaves the words alone", `{"follow": {"speaker": "label", "names": {"user": "charley"}}}`,
-			"hello hi salute", []string{"charley", "agent", "Ada"}},
+		{"default reads from: first", `{"follow": {"names": {"user": "alex", "agent": "claude"}}}`,
+			"from: alex hello from: claude hi from: Ada salute", []string{"alex", "claude", "Ada"}},
+		{"label leaves the words alone", `{"follow": {"speaker": "label", "names": {"user": "alex"}}}`,
+			"hello hi salute", []string{"alex", "agent", "Ada"}},
 		{"off", `{"follow": {"speaker": "off"}}`, "hello hi salute", []string{"user", "agent", "Ada"}},
 		{"no config names: the role as written", `{}`, "from: user hello from: agent hi from: Ada salute", []string{"user", "agent", "Ada"}},
 	}
