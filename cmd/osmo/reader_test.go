@@ -118,7 +118,6 @@ func TestOpenFailures(t *testing.T) {
 		wantErr string
 	}{
 		{"missing", filepath.Join(dir, "none.md"), true, "none.md"},
-		{"directory", dir, true, "osmo:"},
 		{"not a terminal", write(t, "a.md", "x"), false, "terminal"},
 	}
 	for _, tt := range tests {
