@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log/slog"
 	"strings"
 	"time"
@@ -18,7 +19,14 @@ type fileReplier struct {
 	log  *slog.Logger
 }
 
-func (r fileReplier) Check() error { return convo.CanReply(r.path, r.read) }
+func (r fileReplier) Check() error {
+	// The status row is short, so it gets the reason without the path.
+	err := convo.CanReply(r.path, r.read)
+	if errors.Is(err, convo.ErrReadOnly) {
+		return convo.ErrReadOnly
+	}
+	return err
+}
 
 func (r fileReplier) Append(text string) (string, error) {
 	start := time.Now() // for the log only

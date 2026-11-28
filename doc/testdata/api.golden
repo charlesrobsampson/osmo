@@ -140,7 +140,7 @@ package github.com/charlesrobsampson/osmo/doc/convo
 const MaxInput = 64 << 20
 
 var (
-	ErrReadOnly	= errors.New("conversation is read through an adapter, so it cannot be replied to")
+	ErrReadOnly	= errors.New("it is a coding agent's own session file, which only that tool writes")
 
 	ErrEmptyReply	= errors.New("reply is empty")
 

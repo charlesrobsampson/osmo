@@ -17,7 +17,7 @@ import (
 var (
 	// ErrReadOnly means the file is an agent's own transcript, which only that
 	// tool writes to.
-	ErrReadOnly = errors.New("conversation is read through an adapter, so it cannot be replied to")
+	ErrReadOnly = errors.New("it is a coding agent's own session file, which only that tool writes")
 	// ErrEmptyReply means the reply has no text.
 	ErrEmptyReply = errors.New("reply is empty")
 	// ErrBadRole means the role is empty, or has a space in a file of turn markers.
