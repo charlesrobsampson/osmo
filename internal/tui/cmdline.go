@@ -70,7 +70,7 @@ type cmdState struct {
 	note    string
 }
 
-var pacingKeys = []string{"wpm", "comma_mult", "sentence_mult", "paragraph_mult",
+var pacingKeys = []string{"wpm", "comma_mult", "clause_mult", "long_sentence_words", "sentence_mult", "paragraph_mult",
 	"long_word_len", "long_word_mult", "part_len", "block_seconds"}
 
 func cmdOpen(m Model) bool { return ext[cmdState](m, cmdExt).open }

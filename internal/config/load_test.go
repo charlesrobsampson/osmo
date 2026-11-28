@@ -31,6 +31,8 @@ func TestLoadDefaults(t *testing.T) {
 		{"whole number with a fraction part of zero", ptr(`{"wpm": 450.0}`), func(c *Config) { c.WPM = 450 }},
 		{"exponent", ptr(`{"wpm": 3e2}`), func(*Config) {}},
 		{"float option", ptr(`{"comma_mult": 2.5}`), func(c *Config) { c.CommaMult = 2.5 }},
+		{"clause multiplier", ptr(`{"clause_mult": 2.25}`), func(c *Config) { c.ClauseMult = 2.25 }},
+		{"long sentence words", ptr(`{"long_sentence_words": 0}`), func(c *Config) { c.LongSentenceWords = 0 }},
 		{"a library folder", ptr(`{"library": "~/docs/reading"}`), func(c *Config) { c.Library = "~/docs/reading" }},
 		{"url in a string is not a comment", ptr(`{"title": "name"} // "http://x"`), func(*Config) {}},
 	}
@@ -68,6 +70,8 @@ func TestLoadErrors(t *testing.T) {
 		{"fraction for a whole number", `{"wpm": 1.5}`, ":1: wpm: want a whole number"},
 		{"huge number", `{"long_len": 1e30}`, ":1: long_len: 1e+30 is too large: must be at most 2147483647"},
 		{"text for a float", `{"comma_mult": true}`, ":1: comma_mult: want a number"},
+		{"clause below range", `{"clause_mult": 0.5}`, ":1: clause_mult: 0.5 is out of range: must be from 1 to 100"},
+		{"long sentence below range", `{"long_sentence_words": -3}`, ":1: long_sentence_words: -3 is too small: must be at least 0"},
 		{"number for free text", `{"library": 3}`, ":1: library: want text"},
 		{"number for text", `{"long": 3}`, ":1: long: want text, one of ticker, split, whole"},
 		{"unknown key", "{\n\"wpm\": 300,\n\"speed\": 5\n}", ":3: speed: unknown key"},

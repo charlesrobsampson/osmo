@@ -133,3 +133,21 @@ func TestTreeNumbersFromFileAndSet(t *testing.T) {
 		t.Errorf("numbers shown by default:\n%s", m.View().Content)
 	}
 }
+
+func TestCommandLineSetsTheClausePauses(t *testing.T) {
+	c := runConfigured(t, `{"wpm": 60}`, nil, write(t, "a.md", clauseText))
+	if c.f.started == nil {
+		t.Fatalf("the reader did not start: code %d, stderr %q", c.code, c.stderr)
+	}
+	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 70, Height: 14})
+	base := timeLeft(t, m.View().Content)
+	m, _ = command(t, m, "set clause_mult=1")
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	if got := timeLeft(t, m.View().Content); got >= base {
+		t.Errorf("time left %v with clause_mult=1, was %v", got, base)
+	}
+	m, _ = command(t, m, "set long_sentence_words=-1")
+	if got := lastLine(m); !strings.Contains(got, "long_sentence_words") {
+		t.Errorf("a negative limit was not refused: %q", got)
+	}
+}
