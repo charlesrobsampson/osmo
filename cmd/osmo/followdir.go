@@ -16,7 +16,7 @@ const transcriptExt = ".jsonl"
 // both being written do not take turns.
 type dirSource struct {
 	dir      string
-	tail     *tail // nil until the folder holds a transcript
+	tail     *tail
 	seen     map[string]bool
 	next     string // a newer file to move to when the one followed has nothing more
 	switched string
@@ -28,10 +28,11 @@ func openDirSource(dir string) (*dirSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	if newest != "" {
-		if d.tail, err = openTail(newest); err != nil {
-			return nil, err
-		}
+	if newest == "" {
+		return nil, fmt.Errorf("no %s transcript in %s to follow", transcriptExt, dir)
+	}
+	if d.tail, err = openTail(newest); err != nil {
+		return nil, err
 	}
 	return d, nil
 }
@@ -69,16 +70,12 @@ func (d *dirSource) Read() ([]byte, bool, bool, error) {
 	if newest != "" {
 		d.next = newest
 	}
-	if d.tail != nil {
-		if chunk, reset, _, err := d.tail.Read(); err != nil || len(chunk) > 0 || reset {
-			return chunk, reset, false, err
-		}
+	if chunk, reset, _, err := d.tail.Read(); err != nil || len(chunk) > 0 || reset {
+		return chunk, reset, false, err
 	}
 	if d.next != "" {
 		if next, err := openTail(d.next); err == nil {
-			if d.tail != nil {
-				d.tail.Close()
-			}
+			d.tail.Close()
 			d.tail, d.switched, d.next = next, filepath.Base(d.next), ""
 			chunk, _, _, err := d.tail.Read()
 			return chunk, true, false, err
@@ -94,8 +91,4 @@ func (d *dirSource) Switched() string {
 	return name
 }
 
-func (d *dirSource) Close() {
-	if d.tail != nil {
-		d.tail.Close()
-	}
-}
+func (d *dirSource) Close() { d.tail.Close() }

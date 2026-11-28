@@ -153,21 +153,13 @@ func TestFollowFolderSwitchesToANewerFile(t *testing.T) {
 	}
 }
 
-func TestFollowFolderWaitsForTheFirstTranscript(t *testing.T) {
+func TestFollowFolderWithNothingToFollowSaysSo(t *testing.T) {
 	dir := t.TempDir()
-	clk := timing.NewFakeClock()
-	env := environment{getenv: func(string) string { return "" }, clock: clk}
-	res, f, err := openFollow(source{kind: followFolder, path: dir}, config.Default(), env)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(f.Close)
-	if len(res.Turns()) != 0 {
-		t.Fatalf("%d turns in an empty folder", len(res.Turns()))
-	}
-	msg := next(t, f, clk, 1, func() { appendTo(t, filepath.Join(dir, "first.jsonl"), ccAsk) })
-	if msg.Switched != "first.jsonl" || len(msg.Result.Turns()) != 1 {
-		t.Fatalf("switched %q, %d turns", msg.Switched, len(msg.Result.Turns()))
+	appendTo(t, filepath.Join(dir, "notes.txt"), "not a transcript\n")
+	env := environment{getenv: func(string) string { return "" }, clock: timing.NewFakeClock()}
+	_, _, err := openFollow(source{kind: followFolder, path: dir}, config.Default(), env)
+	if err == nil || !strings.Contains(err.Error(), "no .jsonl transcript in") {
+		t.Errorf("error %v, want it to say the folder has no transcript", err)
 	}
 }
 

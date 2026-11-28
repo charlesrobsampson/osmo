@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"os"
 )
 
@@ -53,7 +52,7 @@ func selectInput(opts options, stdinData bool) (source, error) {
 	case opts.path != "":
 		if info, err := os.Stat(opts.path); err == nil && info.IsDir() {
 			if opts.follow {
-				return source{}, fmt.Errorf("--follow reads a file or standard input, and %s is a folder", opts.path)
+				return source{kind: followFolder, path: opts.path}, nil
 			}
 			return source{kind: fromFolder, path: opts.path}, nil
 		}
