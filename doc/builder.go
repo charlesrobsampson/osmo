@@ -13,9 +13,13 @@ type Builder struct {
 // Section appends body as a level-1 section titled title. The title is a heading
 // but not a word. Headings of body nest under it, one level deeper than they were
 // (at most MaxHeadingLevel), and its words, sentences, paragraphs and blocks keep
-// their order after everything already added. It returns the new heading's index
+// their order after everything already added. A nil body is an empty document, so
+// only the heading is added. It returns the new heading's index
 // and the span of body's words in the result.
 func (b *Builder) Section(title string, body *Document) (heading int, words Span) {
+	if body == nil {
+		body = &Document{}
+	}
 	d := &b.d
 	w, s, p := len(d.words), len(d.sentences), len(d.paragraphs)
 	for _, word := range body.words {

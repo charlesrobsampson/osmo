@@ -12,25 +12,23 @@ const (
 	MaxSize    = 64 << 20 // a larger input is refused
 )
 
-// unsupportedExt lists file types that are refused by name, with what to call
-// them in the message. It is the only such list: a later card that adds a
+// UnsupportedKind says what to call a file that is refused by its extension, with
+// the name to use in a message. It is the only such list: a later card that adds a
 // reader for a type removes its line here.
-var unsupportedExt = map[string]string{
-	".pdf":  "PDF",
-	".epub": "EPUB",
-	".docx": "Word",
-	".png":  "image",
-	".jpg":  "image",
-	".jpeg": "image",
-	".gif":  "image",
-	".zip":  "archive",
-	".gz":   "archive",
-}
-
-// UnsupportedKind says what to call a file that is refused by its extension.
 func UnsupportedKind(path string) (kind string, ok bool) {
-	kind, ok = unsupportedExt[strings.ToLower(filepath.Ext(path))]
-	return kind, ok
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".pdf":
+		return "PDF", true
+	case ".epub":
+		return "EPUB", true
+	case ".docx":
+		return "Word", true
+	case ".png", ".jpg", ".jpeg", ".gif":
+		return "image", true
+	case ".zip", ".gz":
+		return "archive", true
+	}
+	return "", false
 }
 
 // LooksLikeText reports whether b, the start of an input, can be text: no NUL

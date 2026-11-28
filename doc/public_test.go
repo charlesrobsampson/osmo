@@ -258,3 +258,29 @@ func TestPropParsingNeverPanicsAndHeadingsNest(t *testing.T) {
 		}
 	})
 }
+
+func TestBuilderTakesANilBody(t *testing.T) {
+	body, _ := doc.ParseText(strings.NewReader("two words"))
+	tests := []struct {
+		name  string
+		body  *doc.Document
+		words int
+	}{
+		{"nil body", nil, 0},
+		{"empty body", &doc.Document{}, 0},
+		{"body with words", body, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var b doc.Builder
+			heading, span := b.Section("x", tt.body)
+			d := b.Build()
+			if h, ok := d.Heading(heading); !ok || h.Title != "x" || h.Level != 1 {
+				t.Errorf("heading %d = %+v", heading, h)
+			}
+			if span.End-span.Start != tt.words || d.WordCount() != tt.words {
+				t.Errorf("span %+v, %d words, want %d", span, d.WordCount(), tt.words)
+			}
+		})
+	}
+}
