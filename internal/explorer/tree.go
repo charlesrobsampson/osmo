@@ -35,6 +35,7 @@ type Tree struct {
 	read   map[string]listing
 	rows   []Row
 	cursor int
+	filter string // lower case
 }
 
 type listing struct {
@@ -97,6 +98,17 @@ func (t *Tree) Collapse() {
 	}
 }
 
+// Filter is the text the listed names are cut down to, as it was given.
+func (t *Tree) Filter() string { return t.filter }
+
+// SetFilter lists only the rows whose name holds text, in any case, and the
+// folders above them, so each is seen where it is. Only the rows that are
+// listed are looked at, not the folders that are shut. Empty text lists all.
+func (t *Tree) SetFilter(text string) {
+	t.filter = strings.ToLower(text)
+	t.rebuild()
+}
+
 // CycleShow moves to the next show state, keeping the cursor on the same row
 // when it is still listed.
 func (t *Tree) CycleShow() {
@@ -113,10 +125,37 @@ func (t *Tree) rebuild() {
 	}
 	t.rows = t.rows[:0]
 	t.list(".", 0)
+	t.applyFilter()
 	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == path }); i >= 0 {
 		t.cursor = i
 	}
 	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
+}
+
+func (t *Tree) applyFilter() {
+	if t.filter == "" {
+		return
+	}
+	keep := make([]bool, len(t.rows))
+	for i := len(t.rows) - 1; i >= 0; i-- {
+		keep[i] = keep[i] || strings.Contains(strings.ToLower(t.rows[i].Name), t.filter)
+		if !keep[i] {
+			continue
+		}
+		for j := i - 1; j >= 0; j-- {
+			if t.rows[j].Depth < t.rows[i].Depth {
+				keep[j] = true
+				break
+			}
+		}
+	}
+	rows := t.rows[:0]
+	for i, r := range t.rows {
+		if keep[i] {
+			rows = append(rows, r)
+		}
+	}
+	t.rows = rows
 }
 
 func (t *Tree) list(dir string, depth int) {
