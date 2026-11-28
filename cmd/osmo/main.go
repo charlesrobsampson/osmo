@@ -136,39 +136,74 @@ func openReader(src source, cfg config.Config, env environment) error {
 		return errors.New("the reader needs a terminal on standard output")
 	}
 	at := -1
+	var back *comeBack
 	for {
-		next, err := readOnce(src, at, cfg, env)
-		if err != nil || next == nil {
+		next, err := readOnce(src, at, cfg, env, back)
+		if err != nil || next.zero() {
 			return err
 		}
-		src, at = source{kind: fromFile, path: next.Path}, next.Pos
+		src, at, back = source{kind: fromFile}, -1, nil
+		switch {
+		case next.switchTo != nil:
+			src.path, at = next.switchTo.Path, next.switchTo.Pos
+		case next.explore != nil:
+			document := next.explore.Path
+			picked, err := exploreFrom(document, next.settings.cfg, env)
+			if err != nil {
+				return err
+			}
+			src.path = picked
+			if picked == "" {
+				src.path, back = document, &comeBack{next.settings, next.explore.Session}
+			}
+		}
 	}
 }
 
+// comeBack is what a reader that left for the explorer needs to start again
+// as it was left: the settings it had changed and the rest of its session.
+type comeBack struct {
+	settings *liveSettings
+	session  tui.Session
+}
+
+// readEnd is how a reader ended, when it did not simply quit: switchTo is the
+// document a capital mark asked for, explore the explorer the reader asked for.
+type readEnd struct {
+	switchTo *state.Global
+	explore  *tui.Return
+	settings *liveSettings
+}
+
+func (e readEnd) zero() bool { return e.switchTo == nil && e.explore == nil }
+
 // readOnce runs the reader on one document until it quits. at, when not
-// negative, is where to start instead of the saved place. It returns the
-// document to continue with when a capital mark asked for another one.
-func readOnce(src source, at int, cfg config.Config, env environment) (*state.Global, error) {
+// negative, is where to start instead of the saved place; back, when not nil,
+// restores what a reader that went to the explorer had changed.
+func readOnce(src source, at int, cfg config.Config, env environment, back *comeBack) (readEnd, error) {
 	var d *doc.Document
 	var err error
 	path := src.path
 	if src.kind == fromStdin {
 		if env.stdin == nil {
-			return nil, errors.New("no standard input")
+			return readEnd{}, errors.New("no standard input")
 		}
 		d, err = parseInput(env.stdin, stdinName, false)
 	} else {
 		d, err = loadDocument(path)
 	}
 	if err != nil {
-		return nil, err
+		return readEnd{}, err
+	}
+	if back != nil {
+		cfg = back.settings.cfg
 	}
 	engine := timing.New(d, timingConfig(cfg), timing.RealClock{})
 	var save func(pos, wpm int) error
 	topts := readerOptions(cfg)
 	keymap, err := keys.FromConfig(cfg.KeyBindings())
 	if err != nil {
-		return nil, fmt.Errorf("config file: keys: %w", err)
+		return readEnd{}, fmt.Errorf("config file: keys: %w", err)
 	}
 	topts.Title = filepath.Base(path)
 	if src.kind == fromStdin {
@@ -176,7 +211,7 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	} else if abs, err := filepath.Abs(path); err == nil {
 		topts.ImageDir = filepath.Dir(abs)
 	}
-	var switchTo *state.Global
+	var end readEnd
 	// Piped text has no name to remember it by, so only files resume and
 	// become the document -c continues.
 	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
@@ -205,13 +240,17 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 			if _, err := loadDocument(p); err != nil {
 				return nil, err
 			}
-			switchTo = &state.Global{Path: p, Pos: pos}
+			end.switchTo = &state.Global{Path: p, Pos: pos}
+			return tea.Quit, nil
+		}
+		topts.Explore = func(r tui.Return) (tea.Cmd, error) {
+			end.explore = &r
 			return tea.Quit, nil
 		}
 	}
 	input, closeInput, err := env.keys()
 	if err != nil {
-		return nil, err
+		return readEnd{}, err
 	}
 	defer closeInput()
 	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
@@ -228,6 +267,10 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
 	settings := &liveSettings{cfg: cfg, base: cfg, getenv: env.getenv}
+	if back != nil {
+		settings = back.settings
+	}
+	end.settings = settings
 	settings.path, settings.pathErr = env.configPath()
 	if env.noConfig {
 		settings.pathErr = errors.New("not saved: the config file is off for this run (--no-config)")
@@ -235,8 +278,12 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 	topts.Settings = settings
 	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
 	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
-	err = env.start(tui.New(d, engine, topts).WithKeymap(keymap), input)
-	return switchTo, err
+	m := tui.New(d, engine, topts).WithKeymap(keymap)
+	if back != nil {
+		m = m.WithSession(back.session)
+	}
+	err = env.start(m, input)
+	return end, err
 }
 
 // errFlag marks errors the flag package has already reported on stderr.
