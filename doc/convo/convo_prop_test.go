@@ -25,44 +25,44 @@ func TestParseNeverBreaksTheDocument(t *testing.T) {
 				t.Fatal(err)
 			}
 			turnHeadings := 0
-			for _, h := range res.Doc.Headings() {
+			for _, h := range res.Doc().Headings() {
 				if h.Level == 1 {
 					turnHeadings++
 				}
 			}
-			if turnHeadings != len(res.Turns) {
-				t.Fatalf("level-1 headings %d, turns %d", turnHeadings, len(res.Turns))
+			if turnHeadings != len(res.Turns()) {
+				t.Fatalf("level-1 headings %d, turns %d", turnHeadings, len(res.Turns()))
 			}
-			for i, h := range res.Doc.Headings() {
-				if i > 0 && h.Pos < headingOf(t, res.Doc, i-1).Pos {
+			for i, h := range res.Doc().Headings() {
+				if i > 0 && h.Pos < headingOf(t, res.Doc(), i-1).Pos {
 					t.Fatalf("heading %d out of position order", i)
 				}
-				if h.Level < 1 || h.Level > 6 || h.Parent >= i || (h.Parent >= 0 && headingOf(t, res.Doc, h.Parent).Level >= h.Level) {
+				if h.Level < 1 || h.Level > 6 || h.Parent >= i || (h.Parent >= 0 && headingOf(t, res.Doc(), h.Parent).Level >= h.Level) {
 					t.Fatalf("heading %d = %+v has a bad level or parent", i, h)
 				}
-				if h.Pos < 0 || h.Pos > res.Doc.WordCount() {
+				if h.Pos < 0 || h.Pos > res.Doc().WordCount() {
 					t.Fatalf("heading %d position %d outside document", i, h.Pos)
 				}
 			}
 			prevBlock := 0
-			for i, b := range res.Doc.Blocks() {
-				if b.Pos < prevBlock || b.Pos > res.Doc.WordCount() {
+			for i, b := range res.Doc().Blocks() {
+				if b.Pos < prevBlock || b.Pos > res.Doc().WordCount() {
 					t.Fatalf("block %d position %d out of order or range", i, b.Pos)
 				}
 				prevBlock = b.Pos
 			}
 			next := 0
-			for i, turn := range res.Turns {
+			for i, turn := range res.Turns() {
 				if turn.Words.Start != next || turn.Words.End < turn.Words.Start {
 					t.Fatalf("turn %d words %+v, want start %d", i, turn.Words, next)
 				}
-				if headingOf(t, res.Doc, turn.Heading).Pos != turn.Words.Start {
+				if headingOf(t, res.Doc(), turn.Heading).Pos != turn.Words.Start {
 					t.Fatalf("turn %d heading pos mismatch", i)
 				}
 				next = turn.Words.End
 			}
-			if next != res.Doc.WordCount() {
-				t.Fatalf("turns cover %d words of %d", next, res.Doc.WordCount())
+			if next != res.Doc().WordCount() {
+				t.Fatalf("turns cover %d words of %d", next, res.Doc().WordCount())
 			}
 		}
 	})
@@ -80,18 +80,18 @@ func TestUnbalancedMarkupEndsWithItsTurn(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			last := res.Turns[len(res.Turns)-1]
+			last := res.Turns()[len(res.Turns())-1]
 			var got []string
 			for i := last.Words.Start; i < last.Words.End; i++ {
-				got = append(got, res.Doc.WordText(i))
+				got = append(got, res.Doc().WordText(i))
 			}
 			if last.Role != "user" || strings.Join(got, " ") != "After these words. Done." {
 				t.Fatalf("last turn = %+v words %q", last, got)
 			}
-			if h := headingOf(t, res.Doc, last.Heading); h.Level != 1 || h.Parent != -1 {
+			if h := headingOf(t, res.Doc(), last.Heading); h.Level != 1 || h.Parent != -1 {
 				t.Fatalf("last turn heading = %+v", h)
 			}
-			for _, b := range res.Doc.Blocks() {
+			for _, b := range res.Doc().Blocks() {
 				if b.Pos > last.Words.Start {
 					t.Fatalf("block at %d leaked into the last turn starting at %d", b.Pos, last.Words.Start)
 				}

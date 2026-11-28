@@ -47,12 +47,12 @@ func markdown(t *testing.T, s string) *doc.Document {
 func TestTurnReadsAsMarkdown(t *testing.T) {
 	res := parse(t, "=== agent ===\n"+richTurn, convo.Text)
 	want := markdown(t, richTurn)
-	if !reflect.DeepEqual(values(res.Doc.Words()), values(want.Words())) || !reflect.DeepEqual(values(res.Doc.Sentences()), values(want.Sentences())) ||
-		!reflect.DeepEqual(values(res.Doc.Paragraphs()), values(want.Paragraphs())) || !reflect.DeepEqual(values(res.Doc.Blocks()), values(want.Blocks())) {
-		t.Errorf("turn differs from the same Markdown document:\n%+v\n%+v", res.Doc, want)
+	if !reflect.DeepEqual(values(res.Doc().Words()), values(want.Words())) || !reflect.DeepEqual(values(res.Doc().Sentences()), values(want.Sentences())) ||
+		!reflect.DeepEqual(values(res.Doc().Paragraphs()), values(want.Paragraphs())) || !reflect.DeepEqual(values(res.Doc().Blocks()), values(want.Blocks())) {
+		t.Errorf("turn differs from the same Markdown document:\n%+v\n%+v", res.Doc(), want)
 	}
 	kinds := []doc.BlockKind{doc.BlockCode, doc.BlockTable, doc.BlockImage}
-	for i, b := range res.Doc.Blocks() {
+	for i, b := range res.Doc().Blocks() {
 		if b.Kind != kinds[i] {
 			t.Errorf("block %d kind = %s, want %s", i, b.Kind, kinds[i])
 		}
@@ -61,8 +61,8 @@ func TestTurnReadsAsMarkdown(t *testing.T) {
 
 func TestBlocksOfLaterTurnsShift(t *testing.T) {
 	res := parse(t, "=== user ===\nOne two.\n=== agent ===\nThree.\n\n```\ncode\n```\n\nFour.\n", convo.Text)
-	if b, _ := res.Doc.Block(0); res.Doc.BlockCount() != 1 || b.Pos != 3 {
-		t.Errorf("blocks = %+v, want one at word 3", values(res.Doc.Blocks()))
+	if b, _ := res.Doc().Block(0); res.Doc().BlockCount() != 1 || b.Pos != 3 {
+		t.Errorf("blocks = %+v, want one at word 3", values(res.Doc().Blocks()))
 	}
 }
 
@@ -105,7 +105,7 @@ func TestHeadingsNestUnderTheirTurn(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := outlineOf(parse(t, tt.in, convo.Text).Doc); !reflect.DeepEqual(got, tt.want) {
+			if got := outlineOf(parse(t, tt.in, convo.Text).Doc()); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("headings = %+v, want %+v", got, tt.want)
 			}
 		})
@@ -114,23 +114,23 @@ func TestHeadingsNestUnderTheirTurn(t *testing.T) {
 
 func TestHeadingPositionsAgreeWithTheDocument(t *testing.T) {
 	res := parse(t, "=== user ===\nHi there.\n=== agent ===\nBefore.\n\n# Plan\n\nStep one.\n=== user ===\nThanks.\n", convo.Text)
-	if len(res.Turns) != 3 {
-		t.Fatalf("turns = %d", len(res.Turns))
+	if len(res.Turns()) != 3 {
+		t.Fatalf("turns = %d", len(res.Turns()))
 	}
-	for i, turn := range res.Turns {
-		if h := headingOf(t, res.Doc, turn.Heading); h.Level != 1 || h.Pos != turn.Words.Start {
+	for i, turn := range res.Turns() {
+		if h := headingOf(t, res.Doc(), turn.Heading); h.Level != 1 || h.Pos != turn.Words.Start {
 			t.Errorf("turn %d heading = %+v, words %+v", i, h, turn.Words)
 		}
 	}
 	// "Plan" is a word of the agent turn: Before. Plan Step one.
 	var inner doc.Heading
-	for _, h := range res.Doc.Headings() {
+	for _, h := range res.Doc().Headings() {
 		if h.Title == "Plan" {
 			inner = h
 		}
 	}
-	if w := res.Doc.WordText(inner.Pos); w != "Plan" || inner.Pos < res.Turns[1].Words.Start || inner.Pos >= res.Turns[1].Words.End {
-		t.Errorf("Plan heading at word %d (%q), agent turn %+v", inner.Pos, w, res.Turns[1].Words)
+	if w := res.Doc().WordText(inner.Pos); w != "Plan" || inner.Pos < res.Turns()[1].Words.Start || inner.Pos >= res.Turns()[1].Words.End {
+		t.Errorf("Plan heading at word %d (%q), agent turn %+v", inner.Pos, w, res.Turns()[1].Words)
 	}
 }
 
@@ -139,25 +139,25 @@ func TestTurnThatIsOnlyAHeading(t *testing.T) {
 	if got := words(res, 0); got != "Done" {
 		t.Errorf("words = %q", got)
 	}
-	if headingOf(t, res.Doc, 0).Pos != 0 || headingOf(t, res.Doc, 1).Pos != 0 || headingOf(t, res.Doc, 2).Pos != 1 {
-		t.Errorf("heading positions = %+v", values(res.Doc.Headings()))
+	if headingOf(t, res.Doc(), 0).Pos != 0 || headingOf(t, res.Doc(), 1).Pos != 0 || headingOf(t, res.Doc(), 2).Pos != 1 {
+		t.Errorf("heading positions = %+v", values(res.Doc().Headings()))
 	}
 }
 
 func TestTurnThatIsOnlyABlock(t *testing.T) {
 	res := parse(t, "=== user ===\nhi\n=== agent ===\n```\ncode\n```\n=== user ===\nbye\n", convo.Text)
-	if got := res.Turns[1].Words; got.Start != 1 || got.End != 1 {
+	if got := res.Turns()[1].Words; got.Start != 1 || got.End != 1 {
 		t.Errorf("block-only turn words = %+v", got)
 	}
-	if b, _ := res.Doc.Block(0); res.Doc.BlockCount() != 1 || b.Pos != 1 {
-		t.Errorf("blocks = %+v", values(res.Doc.Blocks()))
+	if b, _ := res.Doc().Block(0); res.Doc().BlockCount() != 1 || b.Pos != 1 {
+		t.Errorf("blocks = %+v", values(res.Doc().Blocks()))
 	}
 }
 
 func TestMarkerInsideFenceStillStartsATurn(t *testing.T) {
 	res := parse(t, "=== agent ===\n```\nunclosed\n=== user ===\nhello\n", convo.Text)
-	if len(res.Turns) != 2 || res.Turns[1].Role != "user" || words(res, 1) != "hello" {
-		t.Errorf("turns = %+v", res.Turns)
+	if len(res.Turns()) != 2 || res.Turns()[1].Role != "user" || words(res, 1) != "hello" {
+		t.Errorf("turns = %+v", res.Turns())
 	}
 }
 
@@ -186,8 +186,8 @@ func TestFollowerReadsMarkdownLikeParse(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := parse(t, in, convo.Text)
-	if want.Doc.BlockCount() != 5 || want.Doc.HeadingCount() != 5 {
-		t.Fatalf("sample has %d blocks and %d headings, want 5 and 5", want.Doc.BlockCount(), want.Doc.HeadingCount())
+	if want.Doc().BlockCount() != 5 || want.Doc().HeadingCount() != 5 {
+		t.Fatalf("sample has %d blocks and %d headings, want 5 and 5", want.Doc().BlockCount(), want.Doc().HeadingCount())
 	}
 	sameResult(t, f.Result(), want)
 	if err := f.Close(); err != nil {

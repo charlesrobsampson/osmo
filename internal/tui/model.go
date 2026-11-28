@@ -100,7 +100,7 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2
 	if opts.Conversation != nil {
-		m = m.following(opts.Conversation, len(opts.Conversation.Turns))
+		m = m.following(opts.Conversation, opts.Conversation.TurnCount())
 	}
 	m.syncTree()
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}

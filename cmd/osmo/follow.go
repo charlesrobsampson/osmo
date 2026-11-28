@@ -80,7 +80,7 @@ func (f *feed) Next() tui.FollowMsg {
 		}
 		res := f.follower.Result()
 		f.log.Debug("follow change", "bytes", len(chunk), "reset", reset, "ended", ended, "failed", err != nil,
-			"turns", len(res.Turns), "words", res.Doc.WordCount(), "took", time.Since(start))
+			"turns", len(res.Turns()), "words", res.Doc().WordCount(), "took", time.Since(start))
 		if err != nil {
 			err = fmt.Errorf("follow: %w", err)
 		}

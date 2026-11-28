@@ -35,7 +35,7 @@ func newFollow(t *testing.T, text string, opts Options) *followSession {
 	cfg := timing.DefaultConfig()
 	cfg.WPM = 60
 	opts.Clock, opts.Conversation = clk, res
-	m := New(res.Doc, timing.New(res.Doc, cfg, clk), opts)
+	m := New(res.Doc(), timing.New(res.Doc(), cfg, clk), opts)
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 60, Height: 12})
 	return &followSession{t: t, m: m, src: src, clk: clk}
 }

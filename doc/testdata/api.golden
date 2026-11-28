@@ -1,0 +1,192 @@
+package github.com/charlesrobsampson/osmo/doc
+
+const (
+	SniffBytes	= 8 << 10
+	MaxSize		= 64 << 20
+)
+
+const MaxHeadingLevel = 6
+
+var ErrNoInput = errors.New("nothing to read")
+
+var ErrTooLarge = errors.New("input is too large")
+
+var ErrUnsupported = errors.New("unsupported file type")
+
+func LooksLikeText(b []byte) bool
+
+func Open(path string) (*os.File, error)
+
+func UnsupportedKind(path string) (kind string, ok bool)
+
+type Block struct {
+	Kind	BlockKind
+	Lang	string
+	Pos	int
+	Raw	string
+}
+
+type BlockKind string
+
+const (
+	BlockTable	BlockKind	= "table"
+	BlockCode	BlockKind	= "code"
+	BlockImage	BlockKind	= "image"
+	BlockDiagram	BlockKind	= "diagram"
+)
+
+type Builder struct {
+	// contains filtered or unexported fields
+}
+
+func (b *Builder) Build() *Document
+
+func (b *Builder) Clone() *Builder
+
+func (b *Builder) Section(title string, body *Document) (heading int, words Span)
+
+type Document struct {
+	// contains filtered or unexported fields
+}
+
+func Load(path string) (*Document, error)
+
+func ParseMarkdown(r io.Reader) (*Document, error)
+
+func ParseText(r io.Reader) (*Document, error)
+
+func Read(r io.Reader, name string, f Format) (*Document, error)
+
+func (d *Document) Block(i int) (Block, bool)
+
+func (d *Document) BlockCount() int
+
+func (d *Document) Blocks() iter.Seq2[int, Block]
+
+func (d *Document) Heading(i int) (Heading, bool)
+
+func (d *Document) HeadingCount() int
+
+func (d *Document) Headings() iter.Seq2[int, Heading]
+
+func (d *Document) Paragraph(i int) (Span, bool)
+
+func (d *Document) ParagraphCount() int
+
+func (d *Document) ParagraphOf(pos int) (int, bool)
+
+func (d *Document) Paragraphs() iter.Seq2[int, Span]
+
+func (d *Document) Sentence(i int) (Span, bool)
+
+func (d *Document) SentenceCount() int
+
+func (d *Document) SentenceOf(pos int) (int, bool)
+
+func (d *Document) Sentences() iter.Seq2[int, Span]
+
+func (d *Document) Word(pos int) (Word, bool)
+
+func (d *Document) WordCount() int
+
+func (d *Document) WordText(pos int) string
+
+func (d *Document) Words() iter.Seq2[int, Word]
+
+type Format int
+
+const (
+	FormatText	Format	= iota
+	FormatMarkdown
+)
+
+func FormatOf(name string) Format
+
+type Heading struct {
+	Level	int
+	Title	string
+	Pos	int
+	Parent	int
+}
+
+type Kind int
+
+const (
+	Supported	Kind	= iota
+	Text
+	Empty
+	Other
+	TooLarge
+)
+
+func Detect(name string, size int64, head []byte) Kind
+
+func (k Kind) Readable() bool
+
+type Span struct {
+	Start, End int
+}
+
+type Word struct {
+	Text		string
+	Sentence	int
+	Paragraph	int
+}
+
+package github.com/charlesrobsampson/osmo/doc/convo
+
+const MaxInput = 64 << 20
+
+var ErrTooLarge = errors.New("conversation is too large")
+
+type Follower struct {
+	// contains filtered or unexported fields
+}
+
+func NewFollower(f Format, patterns []*regexp.Regexp) *Follower
+
+func (f *Follower) Close() error
+
+func (f *Follower) Reset()
+
+func (f *Follower) Result() *Result
+
+func (f *Follower) Write(p []byte) error
+
+type Format int
+
+const (
+	Auto	Format	= iota
+	Text
+	JSONL
+)
+
+type Problem struct {
+	Line	int
+	Reason	string
+}
+
+type Result struct {
+	// contains filtered or unexported fields
+}
+
+func Parse(r io.Reader, f Format) (*Result, error)
+
+func (r *Result) Doc() *doc.Document
+
+func (r *Result) Problems() []Problem
+
+func (r *Result) TurnCount() int
+
+func (r *Result) Turns() []Turn
+
+type Turn struct {
+	Role		string
+	ID		string
+	NeedsDecision	bool
+	Declined	bool
+	Guess		bool
+	Heading		int
+	Words		doc.Span
+}
+

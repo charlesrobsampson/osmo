@@ -55,9 +55,9 @@ func (m Model) waitFeed() tea.Cmd {
 // following puts res's turns on screen: the tree marks the ones that need a
 // decision. base is how many of the turns the reader counts as already known.
 func (m Model) following(res *convo.Result, base int) Model {
-	m.doc = res.Doc
-	items := treeItems(res.Doc)
-	for _, t := range res.Turns {
+	m.doc = res.Doc()
+	items := treeItems(res.Doc())
+	for _, t := range res.Turns() {
 		switch {
 		case t.NeedsDecision:
 			items[t.Heading].Mark = decisionMark
@@ -69,7 +69,7 @@ func (m Model) following(res *convo.Result, base int) Model {
 	m.treeLabelCells = widestLabel(items)
 	m.tree = m.tree.SetItems(items).MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
 	st := ext[followState](m, followExt)
-	st.turns, st.base = res.Turns, min(base, len(res.Turns))
+	st.turns, st.base = res.Turns(), min(base, res.TurnCount())
 	setExt(&m, followExt, st)
 	return m
 }
@@ -87,7 +87,7 @@ func (m Model) followed(msg FollowMsg) (Model, tea.Cmd) {
 		if msg.Reset {
 			base = 0
 		}
-		m.engine.Grow(msg.Result.Doc)
+		m.engine.Grow(msg.Result.Doc())
 		m = m.following(msg.Result, base)
 	}
 	if msg.Ended || msg.Err != nil {

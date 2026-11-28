@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/charlesrobsampson/osmo/doc"
@@ -49,10 +50,22 @@ type Problem struct {
 // titled with its role and read as Markdown. A heading inside a turn is nested under
 // the turn's heading. The role is not a word of the document.
 type Result struct {
-	Doc      *doc.Document
-	Turns    []Turn
-	Problems []Problem
+	doc      *doc.Document
+	turns    []Turn
+	problems []Problem
 }
+
+// Doc is the whole conversation as one document.
+func (r *Result) Doc() *doc.Document { return r.doc }
+
+// Turns is a copy of the turns, in order.
+func (r *Result) Turns() []Turn { return slices.Clone(r.turns) }
+
+// TurnCount is the number of turns.
+func (r *Result) TurnCount() int { return len(r.turns) }
+
+// Problems is a copy of the lines that could not be used, in order.
+func (r *Result) Problems() []Problem { return slices.Clone(r.problems) }
 
 type rawTurn struct {
 	role, id      string
@@ -139,5 +152,5 @@ func (a *assembly) addTurn(t rawTurn) error {
 
 // result ends the assembly: the builder is spent.
 func (a *assembly) result() *Result {
-	return &Result{Doc: a.b.Build(), Turns: a.turns, Problems: a.problems}
+	return &Result{doc: a.b.Build(), turns: a.turns, problems: a.problems}
 }

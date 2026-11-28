@@ -30,7 +30,7 @@ func appendTo(t *testing.T, path, text string) {
 
 func wordsOf(msg tui.FollowMsg) string {
 	var w []string
-	for _, x := range msg.Result.Doc.Words() {
+	for _, x := range msg.Result.Doc().Words() {
 		w = append(w, x.Text)
 	}
 	return strings.Join(w, " ")
@@ -67,7 +67,7 @@ func newFileFeed(t *testing.T, initial string) (*feed, *timing.FakeClock, string
 		t.Fatal(err)
 	}
 	t.Cleanup(f.Close)
-	if got := len(res.Turns); got != strings.Count(initial, "===")/2 {
+	if got := len(res.Turns()); got != strings.Count(initial, "===")/2 {
 		t.Fatalf("opened with %d turns", got)
 	}
 	return f, clk, path
@@ -76,7 +76,7 @@ func newFileFeed(t *testing.T, initial string) (*feed, *timing.FakeClock, string
 func TestFollowedFileGrows(t *testing.T) {
 	f, clk, path := newFileFeed(t, convoText)
 	msg := next(t, f, clk, 1, func() { appendTo(t, path, "=== user ===\nyes please\n") })
-	if msg.Reset || msg.Ended || msg.Err != nil || len(msg.Result.Turns) != 3 || !strings.HasSuffix(wordsOf(msg), "yes please") {
+	if msg.Reset || msg.Ended || msg.Err != nil || len(msg.Result.Turns()) != 3 || !strings.HasSuffix(wordsOf(msg), "yes please") {
 		t.Fatalf("got %+v: %s", msg, wordsOf(msg))
 	}
 	// Half a line is not shown until its newline arrives.
@@ -97,7 +97,7 @@ func TestFollowedFileCutShort(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if !msg.Reset || wordsOf(msg) != "fresh start" || len(msg.Result.Turns) != 1 {
+	if !msg.Reset || wordsOf(msg) != "fresh start" || len(msg.Result.Turns()) != 1 {
 		t.Fatalf("reset %v, words %q", msg.Reset, wordsOf(msg))
 	}
 	msg = next(t, f, clk, 2, func() { appendTo(t, path, "more words\n") })
@@ -148,7 +148,7 @@ func TestFollowedPipe(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	if len(res.Turns) != 0 {
+	if len(res.Turns()) != 0 {
 		t.Fatal("a pipe starts empty")
 	}
 	go pw.Write([]byte("=== agent ===\nhello wor"))

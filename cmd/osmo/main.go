@@ -210,7 +210,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		conversation, following, err = openFollow(src, cfg, env)
 		if following != nil {
 			defer following.Close()
-			d = conversation.Doc
+			d = conversation.Doc()
 		}
 	case src.kind == fromStdin:
 		if env.stdin == nil {
