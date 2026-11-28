@@ -183,7 +183,24 @@ pivot reader shows one: `--long ticker|split|whole` at the start, and `L` while 
 - **split** shows each part as a word of its own.
 - **whole** is one flash of the whole token, as before. When it is wider than the reader, `<` and `>` move the window by half the width, so its end is always reachable; the window goes back to the pivot on the next word, and the line shows `…` where text is out of view.
 
-Each part is shown for a word's time scaled by its width (6 cells is one word) and never less than half a word; the pause for a comma, a sentence or a paragraph comes after the last part. `whole` times a token as a single word. The time left counts every part. Parts apply to the pivot read mode only, and the reading position is still the word: marks, search, copy and resume work on whole tokens, and a resume starts at the first part. Hold-to-read steps by words.
+Each part is shown for a word's time scaled by its width (6 cells is one word) and never less than half a word; the pause for a comma, a clause, a sentence or a paragraph comes after the last part. `whole` times a token as a single word. The time left counts every part. Parts apply to the pivot read mode only, and the reading position is still the word: marks, search, copy and resume work on whole tokens, and a resume starts at the first part. Hold-to-read steps by words.
+
+## Pauses
+
+A word is shown for a minute divided by `wpm`, times a pause multiplier. The largest that applies wins:
+
+| After | Key | Default |
+|---|---|---|
+| a comma or a dash | `comma_mult` | 1.5 |
+| a word ending in `;` or `:`, and a lone `·` (as in `### J53 · Session spend`) | `clause_mult` | 1.75 |
+| the last word of a sentence | `sentence_mult` | 2 |
+| the last word of a paragraph | `paragraph_mult` | 3 |
+
+A clause is never paused less than a comma. `·` inside a word (`a·b`) and a time such as `12:30` do not pause. `clause_mult` 1 gives the comma pause on `;` and `:` and none on `·`.
+
+A sentence of more than `long_sentence_words` words (default 40; 0 turns it off) is not left unbroken: after every 25 words with no pause the 25th word is shown a little longer, halfway between 1 and `clause_mult`. Any pause restarts the count. `clause_mult` 1 turns this off too.
+
+Only the delays change, never the words or their order, and every read mode uses the same delays. The keys are in the config file, `osmo init`'s template, `:set` and `config check`.
 
 ## Peek
 
@@ -524,7 +541,7 @@ A line that is wrong changes nothing and says why on the message row.
 `:set` takes the keys of the config file (`wpm`, `mode`, `comma_mult`,
 `colors.pivot`, `color`, `blocks.table` and the rest), with `layout` for
 `preset`. Pacing is the timing keys, set one by one: `comma_mult`,
-`sentence_mult`, `paragraph_mult`, `long_word_len`, `long_word_mult`,
+`clause_mult`, `long_sentence_words`, `sentence_mult`, `paragraph_mult`, `long_word_len`, `long_word_mult`,
 `part_len` and `block_seconds`. The same limits as the file apply, and a
 mistyped name gets a suggestion. Colors, mode, layout and pacing change on the
 next frame. `alt_screen` is read at start, so changing it says so and waits for
