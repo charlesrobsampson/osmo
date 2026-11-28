@@ -224,7 +224,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		if env.stdin == nil {
 			return readEnd{}, errors.New("no standard input")
 		}
-		d, err = doc.Read(env.stdin, "standard input", doc.FormatText)
+		d, err = doc.Read(env.stdin, "standard input", doc.FormatAuto)
 	default:
 		d, err = doc.Load(path)
 	}
