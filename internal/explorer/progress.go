@@ -3,6 +3,7 @@ package explorer
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
 	"strings"
@@ -37,7 +38,11 @@ func Measure(store *state.Store, fsys fs.FS, name, key string) (Progress, error)
 		return Progress{}, fmt.Errorf("count words in %s: %w", name, err)
 	}
 	parse := doc.ParseText
-	if ext := strings.ToLower(path.Ext(name)); ext == ".md" || ext == ".markdown" {
+	ext := strings.ToLower(path.Ext(name))
+	switch {
+	case doc.Detect(name, int64(len(raw)), raw[:min(len(raw), doc.SniffBytes)]) == doc.Book:
+		parse = func(r io.Reader) (*doc.Document, error) { return doc.Read(r, name, doc.FormatEPUB) }
+	case ext == ".md" || ext == ".markdown":
 		parse = doc.ParseMarkdown
 	}
 	d, err := parse(bytes.NewReader(raw))

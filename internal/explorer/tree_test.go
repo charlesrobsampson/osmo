@@ -1,6 +1,7 @@
 package explorer
 
 import (
+	"github.com/charlesrobsampson/osmo/internal/epubtest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -286,5 +287,27 @@ func TestRerootWithoutTheOldRootListedStartsAtTheTop(t *testing.T) {
 	tree.Reroot(os.DirFS(parent), "top")
 	if r, _ := tree.Selected(); r.Name != "b.txt" {
 		t.Errorf("selected %q, want the first row", r.Name)
+	}
+}
+
+func TestBooksAreListedWithMarkdown(t *testing.T) {
+	book := string(epubtest.Sample(t))
+	root := fixture(t, map[string]string{
+		"b.md": "words", "a.txt": "words", "book.epub": book, "renamed": book, "fake.epub": "not a zip", "mail.zip": "PK\x03\x04 not a book",
+	})
+	tests := []struct {
+		show Show
+		want string
+	}{
+		{ShowSupported, "b.md book.epub renamed"},
+		{ShowText, "a.txt b.md book.epub renamed"},
+		{ShowAll, "a.txt b.md book.epub fake.epub mail.zip renamed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.show.String(), func(t *testing.T) {
+			if got := names(New(os.DirFS(root), tt.show).Rows()); got != tt.want {
+				t.Errorf("rows %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
