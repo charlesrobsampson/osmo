@@ -153,6 +153,8 @@ type Adapter struct {
 	Record	func(line []byte) (Record, error)
 }
 
+func ClaudeCode() Adapter
+
 type Follower struct {
 	// contains filtered or unexported fields
 }

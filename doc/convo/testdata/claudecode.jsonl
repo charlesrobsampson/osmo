@@ -1,0 +1,14 @@
+{"type":"summary","summary":"Synthetic session","leafUuid":"l1"}
+{"type":"file-history-snapshot","messageId":"s0","snapshot":{}}
+{"type":"user","uuid":"u1","sessionId":"s1","isSidechain":false,"message":{"role":"user","content":"<system-reminder>Injected note.</system-reminder>\nPlease list the files."}}
+{"type":"assistant","uuid":"a1","sessionId":"s1","message":{"id":"msg_1","role":"assistant","content":[{"type":"thinking","thinking":"I should run ls."}]}}
+{"type":"assistant","uuid":"a2","sessionId":"s1","message":{"id":"msg_1","role":"assistant","content":[{"type":"text","text":"Listing them now."}]}}
+{"type":"assistant","uuid":"a3","sessionId":"s1","message":{"id":"msg_1","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls -la","description":"List"}}]}}
+{"type":"user","uuid":"u2","sessionId":"s1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"a.go\nb.go"}]}}
+{"type":"user","uuid":"u3","sessionId":"s1","isMeta":true,"message":{"role":"user","content":"Caveat: injected meta."}}
+{"type":"brand-new-kind","uuid":"x1"}
+{"type":"assistant","uuid":"s9","sessionId":"s1","isSidechain":true,"message":{"id":"msg_side","role":"assistant","content":[{"type":"text","text":"Sub-agent chatter."}]}}
+{"type":"assistant","uuid":"a4","sessionId":"s1","message":{"id":"msg_2","role":"assistant","content":[{"type":"text","text":"Two files. Shall I delete them?"}]}}
+{"type":"user","uuid":"u4","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"<command-name>/clear</command-name>"}]}}
+{"type":"user","uuid":"u5","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"No, keep them."},{"type":"image","source":{}}]}}
+{"type":"assistant","uuid":"a5","sessionId":"s1","message":{"id":"msg_3","role":"assistant","content":[{"type":"text","text":"Kept."}]}}
