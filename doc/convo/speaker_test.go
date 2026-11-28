@@ -18,7 +18,7 @@ func parseWith(t *testing.T, in string, o convo.Options) *convo.Result {
 }
 
 func TestSpeakerNames(t *testing.T) {
-	names := map[string]string{"user": "charley", "agent": "claude"}
+	names := map[string]string{"user": "alex", "agent": "claude"}
 	tests := []struct {
 		name  string
 		in    string
@@ -28,7 +28,7 @@ func TestSpeakerNames(t *testing.T) {
 		words []string // words read per turn
 	}{
 		{"role maps through the config", "=== user ===\nhello there\n=== agent ===\nhi\n", names, convo.SpeakerWords,
-			[]string{"charley", "claude"}, []string{"from: charley hello there", "from: claude hi"}},
+			[]string{"alex", "claude"}, []string{"from: alex hello there", "from: claude hi"}},
 		{"name in a marker beats the config", "=== agent name=hal ===\nhi\n", names, convo.SpeakerWords,
 			[]string{"hal"}, []string{"from: hal hi"}},
 		{"name in JSON beats the config", `{"role":"agent","name":"Ada Lovelace","text":"hi"}`, names, convo.SpeakerWords,
@@ -38,9 +38,9 @@ func TestSpeakerNames(t *testing.T) {
 		{"no names at all", "=== user ===\nhi\n", nil, convo.SpeakerWords,
 			[]string{"user"}, []string{"from: user hi"}},
 		{"label adds no words", "=== user ===\nhello there\n", names, convo.SpeakerLabel,
-			[]string{"charley"}, []string{"hello there"}},
+			[]string{"alex"}, []string{"hello there"}},
 		{"off adds no words", "=== user ===\nhello there\n", names, convo.SpeakerOff,
-			[]string{"charley"}, []string{"hello there"}},
+			[]string{"alex"}, []string{"hello there"}},
 		{"a name is not Markdown", "=== agent name=*a*_b#1 ===\nhi\n", nil, convo.SpeakerWords,
 			[]string{"*a*_b#1"}, []string{"from: *a*_b#1 hi"}},
 		{"an empty turn still says who", "=== agent ===\n", names, convo.SpeakerWords,
@@ -75,14 +75,14 @@ func TestSpeakerNames(t *testing.T) {
 }
 
 func TestSpeakerHeadingStaysTheRole(t *testing.T) {
-	res := parseWith(t, "=== user ===\nhi\n", convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "charley"}})
+	res := parseWith(t, "=== user ===\nhi\n", convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "alex"}})
 	if h, _ := res.Doc().Heading(0); h.Title != "user" {
 		t.Errorf("heading = %q, want user", h.Title)
 	}
 }
 
 func TestSpeakerSameInBothForms(t *testing.T) {
-	o := convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "charley"}}
+	o := convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "alex"}}
 	text := parseWith(t, "=== user ===\nCan you help?\n=== agent name=claude id=a1 ===\nYes.\n", o)
 	jsonl := parseWith(t, `{"role":"user","text":"Can you help?"}`+"\n"+`{"role":"agent","name":"claude","id":"a1","text":"Yes."}`+"\n", o)
 	if !reflect.DeepEqual(text.Doc(), jsonl.Doc()) || !reflect.DeepEqual(text.Turns(), jsonl.Turns()) {
@@ -92,7 +92,7 @@ func TestSpeakerSameInBothForms(t *testing.T) {
 
 func TestSpeakerFollowAppends(t *testing.T) {
 	in := "=== user ===\nhello\n=== agent name=claude ===\nfirst line\nsecond line\n=== user ===\nthanks\n"
-	o := convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "charley"}}
+	o := convo.Options{Speaker: convo.SpeakerWords, Names: map[string]string{"user": "alex"}}
 	for _, size := range []int{1, 7, 0} {
 		f, err := convo.NewFollowerWith(o)
 		if err != nil {

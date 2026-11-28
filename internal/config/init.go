@@ -42,7 +42,7 @@ const templateFollow = `
   // does not name its speaker; osmo never guesses the name of the person. The
   // speaker is read as "from: <name>" at the start of a turn, or with
   // follow.speaker "label" shown above the word.
-  // "names": { "user": "charley", "agent": "claude" }
+  // "names": { "user": "alex", "agent": "claude" }
   //
   // Replying: the reply key adds a turn to a followed conversation file
   // with this role; osmo --role beats it. Set it when the person in the

@@ -4,6 +4,14 @@ A terminal reader that shows text one word at a time in a fixed spot, at a speed
 
 Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode).
 
+## Install
+
+```
+go install github.com/charlesrobsampson/osmo/cmd/osmo@latest
+```
+
+This needs Go; it puts the `osmo` program in `$(go env GOPATH)/bin`.
+
 ## Usage
 
 ```
@@ -299,7 +307,7 @@ started.
 
 (`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["x"] }`.)
 
-Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: charley`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "charley", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
+Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: alex`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "alex", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
 
 A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
 
@@ -697,8 +705,10 @@ The key is whatever is bound to quit. `:q` does not take the offer; it names `:q
 The document model is a Go package: `github.com/charlesrobsampson/osmo/doc` turns
 text, Markdown and files into a read-only document of words, sentences, paragraphs,
 headings and blocks, and `github.com/charlesrobsampson/osmo/doc/convo` does the same
-for agent conversations. What is public and stable, and how versions are told, is in
-[docs/api.md](docs/api.md).
+for agent conversations. `github.com/charlesrobsampson/osmo/edit` opens the user's
+editor for a draft, and `github.com/charlesrobsampson/osmo/reader` is the reader as a
+Bubble Tea component for a host program's pane. What is public and stable, and how
+versions are told, is in [docs/api.md](docs/api.md).
 
 ## Changing keys
 
@@ -728,3 +738,5 @@ by feature, then every clash on standard error, and exits 1 when there is one.
 The reader builds its keys from the same section when it starts. With a clash,
 an unknown preset or action, or a key osmo cannot read, it prints the message
 and does not start; `osmo config check` reports the same errors; `--no-config` ignores the section along with the rest of the file.
+
+License: MIT
