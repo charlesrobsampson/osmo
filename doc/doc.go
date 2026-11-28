@@ -2,7 +2,9 @@
 // words with positions, sentences, paragraphs, headings with levels and parents,
 // and marked blocks (table, code, image, diagram). It reads plain text and
 // Markdown, from bytes (ParseText, ParseMarkdown), from any reader (Read) or from a
-// file (Load), and refuses input that is not text or is over MaxSize. Detect and
+// file (Load), reads JSON (ParseJSON) and EPUB books (ParseEPUB, with the standard
+// library alone) as section trees, and refuses input that is not text or a book or
+// is over MaxSize. Detect and
 // UnsupportedKind tell what a file is from its name and its first bytes. Package
 // doc/convo reads agent conversations into the same kind of document.
 //
