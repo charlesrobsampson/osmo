@@ -90,7 +90,7 @@ r.Focus()
   to its own commands still count. `Focus()` gives the keys, and `Blur()` takes them, pauses
   the reader and returns a command that reports the position.
 - **Messages.** All carry `Options.ID`, so a host with several readers can tell them apart.
-  `PositionMsg{Pos, WPM}` is sent when the reader pauses, loses focus, saves on its timer
+  `PositionMsg{Pos, WPM}` is sent when the reader pauses at a new place, always on `Blur`, saves on its timer
   (`SaveEvery`, 30 seconds) if it moved, and is done; not for every word, `Pos()` reads the
   position at any time. `HeadingMsg` is sent when the reader moves into another section, and
   `Heading()` is the section now (`Index`, `Level`, `Title`, `Parent`, which are indexes into
@@ -99,7 +99,7 @@ r.Focus()
 - **Restore and start.** The position comes from `Store` under `Options.Key` (`FromPath` uses
   the absolute path when there is none; a document that is not a file needs a key to be
   kept). `StartPos`, `StartTitle` or `StartHeading` (at most one) win over the saved place.
-  `Seek(pos)` moves a running reader. `Store` is an interface with `Load` and `Save`; a
+  `Seek(pos)` moves a running reader and reports a changed section, but not the position. `Store` is an interface with `Load` and `Save`; a
   failed `Save` is tried again and never stops the reader. `DirStore(dir)` keeps files in
   a directory the host chooses, and also keeps the marks.
 - **Injected, or off.** `Clock` (a fake one in the host's tests), `Store` (nil keeps

@@ -65,7 +65,7 @@ type Options struct {
 }
 
 // Theme is every color the reader draws, as 256-color numbers; Word may be -1
-// for the terminal's own.
+// for the terminal's own. A Theme with every field zero is the default theme.
 type Theme struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
 	TreeNumbers, TreeNumberCurrent                                                      int

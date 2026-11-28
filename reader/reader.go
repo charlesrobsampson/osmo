@@ -13,6 +13,7 @@ import (
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
@@ -46,6 +47,12 @@ func New(d *doc.Document, o Options) (Model, error) {
 	km, err := keys.FromConfig(cmp.Or(o.KeyPreset, "home"), o.Keys)
 	if err != nil {
 		return Model{}, fmt.Errorf("reader keys: %w", err)
+	}
+	if !tui.ValidMode(o.Mode) {
+		return Model{}, fmt.Errorf("reader mode %q is not a read mode", o.Mode)
+	}
+	if o.Preset != "" && layout.PresetIndex(o.Preset) < 0 {
+		return Model{}, fmt.Errorf("reader preset %q is not a layout preset", o.Preset)
 	}
 	saved := Position{}
 	if o.Store != nil && o.Key != "" {
@@ -222,12 +229,15 @@ func (m *Model) SetSize(w, h int) {
 // Focus gives the reader the keys.
 func (m *Model) Focus() { m.focused = true }
 
-// Blur takes the keys away, pauses the reader and saves the place.
+// Blur takes the keys away, pauses the reader and saves the place. The command
+// it returns always reports the position, even when it did not move.
 func (m *Model) Blur() tea.Cmd {
 	m.focused = false
 	m.in = m.in.Pause()
 	m.in.Flush()
-	return m.reports()
+	m.out.saved = nil
+	id, p := m.opts.ID, Position{m.in.Pos(), m.in.WPM()}
+	return tea.Batch(m.reports(), func() tea.Msg { return PositionMsg{ID: id, Pos: p.Pos, WPM: p.WPM} })
 }
 
 // Focused reports whether the reader has the keys.

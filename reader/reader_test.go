@@ -216,6 +216,43 @@ func TestKeysOption(t *testing.T) {
 	}
 }
 
+func TestModeAndPresetAreChecked(t *testing.T) {
+	tests := []struct {
+		name string
+		o    Options
+		ok   bool
+	}{
+		{"defaults", Options{}, true},
+		{"a mode", Options{Mode: "scroll"}, true},
+		{"a preset", Options{Preset: "quiet"}, true},
+		{"bogus mode", Options{Mode: "bogus"}, false},
+		{"bogus preset", Options{Preset: "zzz"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := FromString("x", tt.o); (err == nil) != tt.ok {
+				t.Errorf("error %v, want ok %v", err, tt.ok)
+			}
+		})
+	}
+}
+
+func TestBlurAlwaysReportsAndAZeroThemeIsTheDefault(t *testing.T) {
+	r := sized(t, Options{ID: "a"}, guide)
+	r.Focus()
+	h := newHost(t, r)
+	h.run(h.r.Blur())
+	h.settle()
+	if got := h.got(PositionMsg{}); len(got) != 1 || got[0].(PositionMsg).ID != "a" {
+		t.Errorf("position messages %+v, want one from a though nothing moved", got)
+	}
+	plain := sized(t, Options{Color: true}, guide)
+	zero := sized(t, Options{Color: true, Theme: &Theme{}}, guide)
+	if plain.Render() != zero.Render() {
+		t.Error("a zero Theme draws differently from the default")
+	}
+}
+
 func TestNothingQuitsOrWrites(t *testing.T) {
 	r := sized(t, Options{Clock: newClock(), ID: "a"}, guide)
 	r.Focus()

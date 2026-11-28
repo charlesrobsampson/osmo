@@ -1,5 +1,7 @@
 package tui
 
+import "slices"
+
 // Pos is the position of the word shown.
 func (m Model) Pos() int { return m.engine.Pos() }
 
@@ -24,3 +26,9 @@ func (m Model) Pause() Model {
 
 // Flush hands the position and speed to Options.Save if they changed.
 func (m Model) Flush() { m.save() }
+
+// WPM is the speed now.
+func (m Model) WPM() int { return m.engine.Config().WPM }
+
+// ValidMode says whether name is a read mode; empty is the default.
+func ValidMode(name string) bool { return name == "" || slices.Contains(modeNames[:], name) }
