@@ -97,11 +97,11 @@ func TestFollowedFileCutShort(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if !msg.Reset || wordsOf(msg) != "fresh start" || len(msg.Result.Turns()) != 1 {
+	if !msg.Reset || wordsOf(msg) != "from: agent fresh start" || len(msg.Result.Turns()) != 1 {
 		t.Fatalf("reset %v, words %q", msg.Reset, wordsOf(msg))
 	}
 	msg = next(t, f, clk, 2, func() { appendTo(t, path, "more words\n") })
-	if msg.Reset || wordsOf(msg) != "fresh start more words" {
+	if msg.Reset || wordsOf(msg) != "from: agent fresh start more words" {
 		t.Fatalf("reset %v, words %q after growth", msg.Reset, wordsOf(msg))
 	}
 }
@@ -120,11 +120,11 @@ func TestFollowedFileRotated(t *testing.T) {
 		t.Fatalf("the old file's last lines were lost: reset %v, %q", msg.Reset, wordsOf(msg))
 	}
 	msg = next(t, f, clk, 1, nil)
-	if !msg.Reset || wordsOf(msg) != "new file" {
+	if !msg.Reset || wordsOf(msg) != "from: agent new file" {
 		t.Fatalf("reset %v, words %q", msg.Reset, wordsOf(msg))
 	}
 	msg = next(t, f, clk, 2, func() { appendTo(t, path, "and more\n") })
-	if msg.Reset || wordsOf(msg) != "new file and more" {
+	if msg.Reset || wordsOf(msg) != "from: agent new file and more" {
 		t.Fatalf("reset %v, words %q after growth", msg.Reset, wordsOf(msg))
 	}
 }
@@ -135,7 +135,7 @@ func TestFollowedFileGoneForAMoment(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg := next(t, f, clk, 1, func() { appendTo(t, path, "=== agent ===\nback again\n") })
-	if wordsOf(msg) != "back again" || !msg.Reset || msg.Err != nil {
+	if wordsOf(msg) != "from: agent back again" || !msg.Reset || msg.Err != nil {
 		t.Fatalf("reset %v err %v words %q", msg.Reset, msg.Err, wordsOf(msg))
 	}
 }
@@ -167,7 +167,7 @@ func TestFollowedPipe(t *testing.T) {
 			t.Fatal(last.Err)
 		}
 	}
-	if wordsOf(last) != "hello world" {
+	if wordsOf(last) != "from: agent hello world" {
 		t.Fatalf("got %q", wordsOf(last))
 	}
 }
@@ -183,7 +183,7 @@ func TestFollowedPipeEndsWithTheLastLine(t *testing.T) {
 	for !last.Ended {
 		last = f.Next()
 	}
-	if wordsOf(last) != "no newline" {
+	if wordsOf(last) != "from: agent no newline" {
 		t.Fatalf("got %q", wordsOf(last))
 	}
 }
@@ -240,7 +240,7 @@ func TestFollowRunsTheReaderOnAConversation(t *testing.T) {
 		t.Fatalf("code %d, stderr %q", code, errb.String())
 	}
 	v := viewOf(t, f.started)
-	if !strings.Contains(v, "Fix") || !strings.Contains(v, "user") {
+	if !strings.Contains(v, "from:") || !strings.Contains(v, "user") {
 		t.Fatalf("the first turn is not shown:\n%s", v)
 	}
 	if f.started.Init() == nil {

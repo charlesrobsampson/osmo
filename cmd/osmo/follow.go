@@ -61,6 +61,16 @@ func (f *feed) SetShow(show string) {
 	f.show <- parseShow(show)
 }
 
+func parseSpeaker(s string) convo.Speaker {
+	switch s {
+	case "words":
+		return convo.SpeakerWords
+	case "label":
+		return convo.SpeakerLabel
+	}
+	return convo.SpeakerOff
+}
+
 func parseShow(s string) convo.Show {
 	switch s {
 	case "tools":
@@ -152,7 +162,7 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		}
 		adapters = append(adapters, a)
 	}
-	opts := convo.Options{Adapters: adapters, Show: parseShow(cfg.FollowShow), Patterns: patterns}
+	opts := convo.Options{Adapters: adapters, Show: parseShow(cfg.FollowShow), Speaker: parseSpeaker(cfg.FollowSpeaker), Names: cfg.FollowNames(), Patterns: patterns}
 	switch env.format {
 	case "", "auto":
 	case "text":
