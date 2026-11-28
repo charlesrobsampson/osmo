@@ -17,7 +17,7 @@ func (m Model) View() tea.View {
 	if m.opts.Mouse {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
-	v.KeyboardEnhancements = keyboardEnhancements()
+	v.KeyboardEnhancements = KeyboardEnhancements()
 	return v
 }
 

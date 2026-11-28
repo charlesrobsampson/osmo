@@ -1,0 +1,85 @@
+package reader
+
+import (
+	"os/exec"
+	"time"
+)
+
+// Options sets up one reader. The zero value is a plain reader that keeps
+// nothing, copies through the program and shows no images.
+type Options struct {
+	// ID is sent in every message, so a host with several readers can tell them apart.
+	ID string
+
+	// Key is where the position is kept in Store. FromPath uses the absolute
+	// path when it is empty; a document that is not a file needs one to be kept.
+	Key   string
+	Store Store
+
+	// Clock times playing; nil is the real clock.
+	Clock Clock
+
+	// Clipboard puts text on the clipboard. nil asks the program to, with
+	// tea.SetClipboard, so the host's output does the writing.
+	Clipboard func(text string) error
+
+	// Viewer opens an image the terminal cannot draw. nil shows the alt text.
+	Viewer func(path string) *exec.Cmd
+
+	// ImageDir is what an image's relative path is read from; FromPath sets it.
+	ImageDir string
+
+	// Color draws with Theme (nil is the default theme). Off is plain text.
+	Color bool
+	Theme *Theme
+
+	// Keys replaces the keys of an action, by name, over the KeyPreset (home
+	// when empty). An empty list unbinds the action.
+	Keys      map[string][]string
+	KeyPreset string
+
+	// Mouse and KeyRelease are what the reader will ask for through Needs and
+	// View. Mouse messages must come with positions relative to the pane.
+	Mouse      bool
+	KeyRelease bool
+
+	// Start, when set, is where to begin instead of the saved place: a
+	// position, or a heading by title or by index. At most one.
+	StartPos     *int
+	StartTitle   string
+	StartHeading *int
+
+	// WPM is the speed when nothing is saved; zero is 300.
+	WPM int
+
+	// Mode and Preset name the read mode and layout to start in.
+	Mode   string
+	Preset string
+
+	// SaveEvery is the time between position messages and saves; zero is 30 seconds.
+	SaveEvery time.Duration
+
+	// Markdown reads FromString text as Markdown (headings, blocks) rather
+	// than plain text.
+	Markdown bool
+}
+
+// Theme is every color the reader draws, as 256-color numbers; Word may be -1
+// for the terminal's own. A Theme with every field zero is the default theme.
+type Theme struct {
+	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
+	TreeNumbers, TreeNumberCurrent                                                      int
+	Decision, Guess                                                                     int
+}
+
+// Clock is the time the reader plays by. A host's tests give a fake one.
+type Clock interface {
+	Now() time.Time
+	NewTimer(d time.Duration) Timer
+}
+
+// Timer fires once.
+type Timer interface {
+	C() <-chan time.Time
+	Stop() bool
+}

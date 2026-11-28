@@ -8,10 +8,12 @@ import (
 
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 // copiedMsg is the answer of a copy command.
 type copiedMsg struct {
+	owner *timing.Engine
 	words int
 	err   error
 }
@@ -80,12 +82,16 @@ func (m Model) spanText(span doc.Span, blocks bool) string {
 // copyText hands text to the sink in a command. A failure only shows in the
 // status row; the reader goes on.
 func (m *Model) copyText(text string, words int) tea.Cmd {
+	if clip := m.opts.Clipboard; clip != nil {
+		owner := m.engine
+		return tea.Sequence(clip(text), func() tea.Msg { return copiedMsg{owner: owner, words: words} })
+	}
 	if m.opts.Copy == nil {
 		setExt(m, copyExt, "copy unavailable")
 		return nil
 	}
-	send := m.opts.Copy
-	return func() tea.Msg { return copiedMsg{words: words, err: send(text)} }
+	send, owner := m.opts.Copy, m.engine
+	return func() tea.Msg { return copiedMsg{owner: owner, words: words, err: send(text)} }
 }
 
 // copySpan copies the words of span, and with blocks the blocks inside it.

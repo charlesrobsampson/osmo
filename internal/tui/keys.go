@@ -82,10 +82,10 @@ func (m Model) act(a keys.Action) (Model, tea.Cmd) {
 	return m, cmd
 }
 
-// keyboardEnhancements is what the reader asks the terminal for. Release events
+// KeyboardEnhancements is what the reader asks the terminal for. Release events
 // of plain letter keys only come with "all keys as escape codes", and then the
 // typed text only with "associated text".
-func keyboardEnhancements() tea.KeyboardEnhancements {
+func KeyboardEnhancements() tea.KeyboardEnhancements {
 	return tea.KeyboardEnhancements{
 		ReportEventTypes:           true,
 		ReportAllKeysAsEscapeCodes: true,

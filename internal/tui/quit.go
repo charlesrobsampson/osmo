@@ -50,12 +50,28 @@ func (m Model) quitKeyName() string {
 	return names[0]
 }
 
-// quit remembers the place and ends the program.
+// Done is what a quit action tells Options.Quit.
+type Done struct {
+	Pos int
+	// Saved is false for a quit that leaves the place as it was (:q!).
+	Saved bool
+}
+
+// end is where every quit action finishes: the host's Options.Quit decides
+// what that means, and without one the program ends.
+func (m *Model) end(saved bool) tea.Cmd {
+	if m.opts.Quit == nil {
+		return tea.Quit
+	}
+	return m.opts.Quit(Done{Pos: m.engine.Pos(), Saved: saved})
+}
+
+// quit remembers the place and ends the reading.
 func (m *Model) quit() tea.Cmd {
 	m.endHold()
 	m.stop()
 	m.save()
-	return tea.Quit
+	return m.end(true)
 }
 
 // quitFromKey is the quit key: it quits, or warns of unsaved changes and
@@ -82,7 +98,7 @@ func (m *Model) quitCommand(_ []string) (tea.Cmd, string) {
 func (m *Model) forceQuit(_ []string) (tea.Cmd, string) {
 	m.endHold()
 	m.stop()
-	return tea.Quit, ""
+	return m.end(false), ""
 }
 
 // saveAndQuit is :wq and :x. :x writes only when a part

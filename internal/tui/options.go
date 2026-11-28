@@ -75,8 +75,13 @@ type Options struct {
 	// as a message. nil means the host has no explorer.
 	Explore func(Return) (tea.Cmd, error)
 
-	// Copy puts text on the clipboard. nil turns copying off.
+	// Copy puts text on the clipboard. nil turns copying off, unless Clipboard
+	// is set.
 	Copy func(text string) error
+
+	// Clipboard is Copy for a host that lets the program do the writing: it
+	// returns the command that puts text on the clipboard. It wins over Copy.
+	Clipboard func(text string) tea.Cmd
 
 	// Long is how a long token is shown (ticker by default), and LongLen the
 	// width in cells over which a token is long; zero is DefaultLongLen.
@@ -109,6 +114,11 @@ type Options struct {
 	// SpeakerLabel shows who spoke the turn the reader is in, above the word, in
 	// a conversation whose turns do not say it in their words.
 	SpeakerLabel bool
+
+	// Quit is what the quit actions end with, after the place is saved (not
+	// for :q!). nil ends the program with tea.Quit; a host that owns the
+	// program returns a command with its own message instead.
+	Quit func(Done) tea.Cmd
 
 	// Mouse asks the terminal to report clicks and the wheel. A terminal that
 	// reports them selects text with Shift held.

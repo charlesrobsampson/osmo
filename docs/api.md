@@ -6,6 +6,7 @@ osmo's document model is a Go package other programs can import:
 |---|---|
 | `github.com/charlesrobsampson/osmo/doc` | Documents from plain text and Markdown: words, sentences, paragraphs, headings with levels and parents, and table, code, image and diagram blocks. Reading from bytes, a reader or a file, and telling what a file is. |
 | `github.com/charlesrobsampson/osmo/edit` | Hand a draft to the person's own editor and get the text back (see `edit` below). `edit/tea` is the Bubble Tea v2 wrapper. |
+| `github.com/charlesrobsampson/osmo/reader` | The reader as a Bubble Tea v2 component for a host's pane (see the embedding contract below). The list of its exported names is `reader/testdata/api.golden`. |
 | `github.com/charlesrobsampson/osmo/doc/convo` | Agent conversations (text with turn markers, or JSON lines) as a document whose turns are level-1 sections; `Follower` for a conversation still being written. The format is in [conversation-format.md](conversation-format.md). |
 
 ```go
@@ -57,6 +58,65 @@ to the surface is always a reviewed change to that file.
 `doc` and `doc/convo` import only the standard library and goldmark. They never write
 to the terminal, read the environment or the home directory, or start goroutines;
 tests check the imports and the calls. `edit` has its own rules, below.
+
+## Embedding contract: `reader`
+
+`reader.New(doc, opts)` (and `FromString`, `FromPath`) make a `reader.Model` for a host
+program to keep in a field and put in a pane. Its `Update` returns a `reader.Model`, not a
+`tea.Model`: the host keeps the one it returns. `examples/host` is a small host.
+
+```go
+r, err := reader.FromPath("plan.md", reader.Options{ID: "plan", Store: reader.DirStore(dir), Color: true})
+r.SetSize(w, h)
+r.Focus()
+// host Init:   return r.Init()
+// host Update: r, cmd = r.Update(msg)   // forward every message, then handle the ones below
+// host View:   r.View().Content in the pane; r.Needs() for the terminal settings
+```
+
+- **The component never ends the program.** `q`, `:q`, `:x` and `:q!` send `DoneMsg{ID, Reason,
+  Pos}` instead of `tea.Quit`; the host decides what it means (close the pane, go back to a
+  list, quit). `Reason` is `Quit` (the place was saved) or `QuitWithoutSaving`. `:wq` needs a
+  config file to write and the component has none, so it answers that it cannot.
+- **The host owns the terminal.** The component never asks for the alternate screen and
+  never writes to standard output. `View` returns a `tea.View` with the reader's text in
+  `Content`, plus `MouseMode` and `KeyboardEnhancements` when `Options.Mouse` and
+  `Options.KeyRelease` are set; `Needs()` says the same as a value, for a host that builds
+  its own `tea.View`. Mouse messages must come with positions relative to the pane.
+- **Size.** The pane's size is `SetSize(w, h)`. A `tea.WindowSizeMsg` is ignored, because it
+  is the host's whole screen. `Render` returns exactly `h` lines, none wider than `w` cells.
+- **Focus.** A new reader has no focus. Without it, key, key release, mouse and paste
+  messages are dropped, so the reader does not take the host's keys; timers and the answers
+  to its own commands still count. `Focus()` gives the keys, and `Blur()` takes them, pauses
+  the reader and returns a command that reports the position.
+- **Messages.** All carry `Options.ID`, so a host with several readers can tell them apart.
+  `PositionMsg{Pos, WPM}` is sent when the reader pauses at a new place, always on `Blur`, saves on its timer
+  (`SaveEvery`, 30 seconds) if it moved, and is done; not for every word, `Pos()` reads the
+  position at any time. `HeadingMsg` is sent when the reader moves into another section, and
+  `Heading()` is the section now (`Index`, `Level`, `Title`, `Parent`, which are indexes into
+  the document's headings, so a host can walk up for a breadcrumb). Before the first heading
+  it is `Index -1` and `Heading()` returns false.
+- **Restore and start.** The position comes from `Store` under `Options.Key` (`FromPath` uses
+  the absolute path when there is none; a document that is not a file needs a key to be
+  kept). `StartPos`, `StartTitle` or `StartHeading` (at most one) win over the saved place.
+  `Seek(pos)` moves a running reader and reports a changed section, but not the position. `Store` is an interface with `Load` and `Save`; a
+  failed `Save` is tried again and never stops the reader. `DirStore(dir)` keeps files in
+  a directory the host chooses, and also keeps the marks.
+- **Injected, or off.** `Clock` (a fake one in the host's tests), `Store` (nil keeps
+  nothing), `Clipboard` (nil asks the program to write it with `tea.SetClipboard`, so the
+  host's output does the writing; the host sees it as a command, not a write) and `Viewer`
+  for images the terminal cannot draw (nil shows the alt text).
+- **Keys and colors.** `Options.Keys` replaces the keys of an action by name over the
+  `KeyPreset` (home when empty); an empty list unbinds it; `New` returns an error for an
+  unknown action or key, or a clash. Each reader has its own keymap, so one reader's override
+  changes no other. `Color` off is plain text; `Theme` is 256-color numbers, no styling
+  library type appears in the package's types.
+- **Two readers in one program share nothing.** Bubble Tea hands a command's message to the
+  host, which forwards it to every reader; each reader's own messages are stamped and a reader
+  ignores another's.
+- **Not in the component yet:** following a conversation and replying, the file explorer,
+  capital marks across documents, `:set` and saving layouts (the command line answers that
+  they are not available here).
 
 ## What is not public
 
