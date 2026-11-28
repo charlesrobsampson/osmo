@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"strings"
 
@@ -18,8 +19,11 @@ type ExplorerOptions struct {
 	Root string // where the tree's files are on disk: what the reader and the state know them by
 	// Tree is what is listed. Giving the same one again keeps what was open,
 	// where the cursor was and the show state.
-	Tree  *explorer.Tree
-	Store *state.Store // where the reader left off in each file; nil means nowhere
+	Tree *explorer.Tree
+	// OpenDir lists a folder, for going up to the one above Root. Nil means
+	// the explorer cannot go up.
+	OpenDir func(dir string) (fs.FS, error)
+	Store   *state.Store // where the reader left off in each file; nil means nowhere
 	// Opener opens a file that is not text in the system viewer; nil means
 	// there is none.
 	Opener block.Opener
@@ -79,6 +83,7 @@ type explorerProgressMsg struct {
 type explorerViewedMsg struct{ err error }
 
 func NewExplorer(opts ExplorerOptions) Explorer {
+	opts.Tree.SetParentRow(opts.OpenDir != nil && filepath.Dir(opts.Root) != opts.Root)
 	return Explorer{
 		opts:     opts,
 		tree:     opts.Tree,
@@ -137,6 +142,9 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 	case "l", "right":
 		e.tree.Expand()
 	case "h", "left":
+		if r, ok := e.tree.Selected(); !ok || (r.Depth == 0 && !r.Expanded) {
+			return e.goUp(), nil
+		}
 		e.tree.Collapse()
 	case "a":
 		e.tree.CycleShow()
@@ -157,6 +165,24 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 		return e.leave(name)
 	}
 	return e, nil
+}
+
+// goUp lists the folder above the one listed, with the folder just left open
+// and under the cursor. When the folder above cannot be read it stays put.
+func (e Explorer) goUp() Explorer {
+	parent := filepath.Dir(e.opts.Root)
+	if e.opts.OpenDir == nil || parent == e.opts.Root {
+		return e
+	}
+	fsys, err := e.opts.OpenDir(parent)
+	if err != nil {
+		e.message = "cannot go up: " + err.Error()
+		return e
+	}
+	e.tree.Reroot(fsys, filepath.Base(e.opts.Root))
+	e.opts.Root = parent
+	e.tree.SetParentRow(filepath.Dir(parent) != parent)
+	return e
 }
 
 // leave goes back to the reader the explorer was opened from, or quits. Esc
@@ -297,6 +323,8 @@ func (e Explorer) open() (Explorer, tea.Cmd) {
 	row, ok := e.tree.Selected()
 	switch {
 	case !ok:
+	case row.Path == explorer.ParentPath:
+		return e.goUp(), nil
 	case row.Dir && row.Expanded:
 		e.tree.Collapse()
 	case row.Dir:
@@ -401,10 +429,11 @@ func (e Explorer) header() string {
 	case recent:
 		return "osmo  recent documents"
 	}
+	head := "osmo  show: " + e.tree.Show().String()
 	if f := e.tree.Filter(); f != "" {
-		return "osmo  show: " + e.tree.Show().String() + "  filter: " + f
+		head += "  filter: " + f
 	}
-	return "osmo  show: " + e.tree.Show().String()
+	return head + "  " + e.opts.Root
 }
 
 func (e Explorer) footer() string {
@@ -419,7 +448,7 @@ func (e Explorer) footer() string {
 	case recent:
 		return "j/k move  enter open  r back  q " + e.leaveWord()
 	}
-	return "j/k move  enter open  h/l fold  a show  q " + e.leaveWord() + "  / filter  f find  r recent"
+	return "j/k move  enter open  h/l fold/up  a show  q " + e.leaveWord() + "  / filter  f find  r recent"
 }
 
 func (e Explorer) leaveWord() string {

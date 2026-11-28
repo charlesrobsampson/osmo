@@ -204,3 +204,75 @@ func TestTreeListsAnyFileSystem(t *testing.T) {
 		t.Errorf("path %q, want sub", r.Path)
 	}
 }
+
+func TestRerootKeepsTheOldRootOpenAndSelected(t *testing.T) {
+	parent := fixture(t, map[string]string{
+		"top/docs/inner/x.md": "x",
+		"top/a.md":            "a",
+		"top/docs/b.md":       "b",
+		"other/o.md":          "o",
+		"zed.md":              "z",
+	})
+	root := filepath.Join(parent, "top")
+	tree := New(os.DirFS(root), ShowText)
+	tree.Move(100)
+	tree.Move(-100)
+	tree.Expand() // docs
+	tree.SetFilter("")
+	tree.Reroot(os.DirFS(parent), "top")
+	if got, want := names(tree.Rows()), "other/ top/ -docs/ --inner/ --b.md -a.md zed.md"; got != want {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+	if r, _ := tree.Selected(); r.Name != "top" || !r.Expanded {
+		t.Errorf("selected %+v, want the open old root", r)
+	}
+}
+
+func TestRerootKeepsShowAndFilter(t *testing.T) {
+	parent := fixture(t, map[string]string{"top/notes.md": "n", "top/skip.md": "s", "top/blob.bin": "a\x00b", "notes.md": "n"})
+	tree := New(os.DirFS(filepath.Join(parent, "top")), ShowAll)
+	tree.SetFilter("NOTES")
+	tree.Reroot(os.DirFS(parent), "top")
+	if tree.Show() != ShowAll || tree.Filter() != "notes" {
+		t.Errorf("show %v filter %q", tree.Show(), tree.Filter())
+	}
+	if got, want := names(tree.Rows()), "top/ -notes.md notes.md"; got != want {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+}
+
+func TestParentRowIsFirstSurvivesFilterAndDoesNotExpand(t *testing.T) {
+	root := fixture(t, map[string]string{"a.md": "a", "b.md": "b"})
+	tree := New(os.DirFS(root), ShowText)
+	tree.SetParentRow(true)
+	tree.SetFilter("b")
+	if got := names(tree.Rows()); got != "../ b.md" {
+		t.Errorf("rows %q", got)
+	}
+	tree.Move(-5)
+	tree.Expand()
+	tree.Collapse()
+	if got := names(tree.Rows()); got != "../ b.md" {
+		t.Errorf("after expand and collapse on the parent row: %q", got)
+	}
+	tree.SetParentRow(false)
+	if got := names(tree.Rows()); got != "b.md" {
+		t.Errorf("rows %q", got)
+	}
+}
+
+func TestExpandOnAnOpenFolderMovesIn(t *testing.T) {
+	root := fixture(t, map[string]string{"docs/z.md": "z", "vacant/": ""})
+	tree := New(os.DirFS(root), ShowText)
+	tree.Expand()
+	tree.Expand()
+	if r, _ := tree.Selected(); r.Name != "z.md" {
+		t.Errorf("selected %q, want z.md", r.Name)
+	}
+	tree.Move(1)
+	tree.Expand() // an empty folder: opens, nothing to move into
+	tree.Expand()
+	if r, _ := tree.Selected(); r.Name != "vacant" {
+		t.Errorf("selected %q, want vacant", r.Name)
+	}
+}
