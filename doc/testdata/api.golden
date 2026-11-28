@@ -139,11 +139,21 @@ package github.com/charlesrobsampson/osmo/doc/convo
 
 const MaxInput = 64 << 20
 
+var (
+	ErrReadOnly	= errors.New("conversation is read through an adapter, so it cannot be replied to")
+
+	ErrEmptyReply	= errors.New("reply is empty")
+
+	ErrBadRole	= errors.New("reply role is empty or has a space")
+)
+
 var ErrSkip = errors.New("record kind is not read")
 
 var ErrTooLarge = errors.New("conversation is too large")
 
 var ErrUnknownAdapter = errors.New("no adapter named")
+
+func AppendReply(path string, o Options, r Reply) (id string, err error)
 
 type Adapter struct {
 	Name	string
@@ -240,6 +250,11 @@ type Record struct {
 type RecordError struct{ Reason string }
 
 func (e *RecordError) Error() string
+
+type Reply struct {
+	Role	string
+	Text	string
+}
 
 type Result struct {
 	// contains filtered or unexported fields

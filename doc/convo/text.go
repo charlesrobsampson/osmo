@@ -25,13 +25,8 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 		body = body[:0]
 	}
 	for i, line := range lines {
-		marker := strings.TrimRight(line, " \t")
-		if !strings.HasPrefix(marker, markerOpen) || !strings.HasSuffix(marker, markerClose) || len(marker) < len(markerOpen)+len(markerClose) {
-			body = append(body, line)
-			continue
-		}
-		fields := strings.Fields(marker[len(markerOpen) : len(marker)-len(markerClose)])
-		if len(fields) == 0 {
+		fields, isMarker := markerFields(line)
+		if !isMarker {
 			body = append(body, line)
 			continue
 		}
@@ -60,4 +55,15 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 	}
 	closeTurn()
 	return turns, problems
+}
+
+// markerFields is what is between the === of a line that looks like a turn marker, split
+// at spaces. A line that has nothing there is ordinary text.
+func markerFields(line string) ([]string, bool) {
+	marker := strings.TrimRight(line, " \t")
+	if !strings.HasPrefix(marker, markerOpen) || !strings.HasSuffix(marker, markerClose) || len(marker) < len(markerOpen)+len(markerClose) {
+		return nil, false
+	}
+	fields := strings.Fields(marker[len(markerOpen) : len(marker)-len(markerClose)])
+	return fields, len(fields) > 0
 }
