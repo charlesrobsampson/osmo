@@ -134,6 +134,7 @@ const (
 	Empty
 	Other
 	TooLarge
+	JSON
 )
 
 func Detect(name string, size int64, head []byte) Kind
