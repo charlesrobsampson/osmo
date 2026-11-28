@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -76,7 +78,8 @@ func runSession(t *testing.T, args []string, marks map[rune]string, keys ...tea.
 			t.Fatal(err)
 		}
 	}
-	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": t.TempDir()}, true)
+	xdg := t.TempDir()
+	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": xdg}, true)
 	f.env.store = store
 	f.env.getwd = func() (string, error) { return s.dir, nil }
 	f.env.start = func(m tea.Model, _ io.Reader) error {
@@ -86,9 +89,21 @@ func runSession(t *testing.T, args []string, marks map[rune]string, keys ...tea.
 		}
 		return nil
 	}
+	args = slices.Clone(args)
 	for i, a := range args {
-		if a == "a.md" || a == "b.md" {
+		switch a {
+		case "a.md", "b.md":
 			args[i] = filepath.Join(s.dir, a)
+		case "DIR":
+			args[i] = s.dir
+		case "-L":
+			cfgFile := filepath.Join(xdg, "osmo", "config.json")
+			if err := os.MkdirAll(filepath.Dir(cfgFile), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(cfgFile, []byte(`{"library": `+strconv.Quote(s.dir)+`}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	var out, errb bytes.Buffer
@@ -121,6 +136,8 @@ func TestQuitAfterSwitchingEndsAtOnce(t *testing.T) {
 		{"file with q back", []string{"a.md"}, cat([]tea.Msg{ch('E'), quit}, []tea.Msg{ch('E'), quit}, pickB, []tea.Msg{ch('E'), quit}, []tea.Msg{quit})},
 		{"file with :explore and :Ex", []string{"a.md"}, cat(line("explore"), []tea.Msg{esc}, line("Ex"), []tea.Msg{esc}, []tea.Msg{quit})},
 		{"bare", nil, cat([]tea.Msg{enter}, back, pickB, back, pickA, []tea.Msg{quit, quit})},
+		{"folder", []string{"DIR"}, cat([]tea.Msg{enter}, back, pickB, back, pickA, []tea.Msg{quit, quit})},
+		{"library", []string{"-L"}, cat([]tea.Msg{enter}, back, pickB, back, pickA, []tea.Msg{quit, quit})},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -146,8 +163,10 @@ func TestCapitalMarksDoNotStackEither(t *testing.T) {
 		bare = append(bare, p...)
 	}
 	for name, run := range map[string]*session{
-		"file": runSession(t, []string{"a.md"}, marks, file...),
-		"bare": runSession(t, nil, marks, bare...),
+		"file":    runSession(t, []string{"a.md"}, marks, file...),
+		"bare":    runSession(t, nil, marks, bare...),
+		"folder":  runSession(t, []string{"DIR"}, marks, bare...),
+		"library": runSession(t, []string{"-L"}, marks, bare...),
 	} {
 		if !run.ended || run.leftOver() != 0 {
 			t.Errorf("%s: ended %v with %d key presses left over", name, run.ended, run.leftOver())
@@ -155,13 +174,30 @@ func TestCapitalMarksDoNotStackEither(t *testing.T) {
 	}
 }
 
+// trailingQuits is more than any start needs, so how many were used shows
+// how many it took.
+const trailingQuits = 4
+
 func TestQuitsNeededDoNotGrowWithSwitches(t *testing.T) {
+	// rapid reports its own failures on rt; the parent t is only for the
+	// temporary folders and fixtures runSession makes.
 	outer := t
+	starts := []struct {
+		name  string
+		args  []string
+		first []tea.Msg // picks the file the explorer starts on
+		want  int
+	}{
+		{"file", []string{"a.md"}, nil, 1},
+		{"bare", nil, []tea.Msg{enter}, 2},
+		{"folder", []string{"DIR"}, []tea.Msg{enter}, 2},
+		{"library", []string{"-L"}, []tea.Msg{enter}, 2},
+	}
 	rapid.Check(t, func(rt *rapid.T) {
 		n := rapid.IntRange(0, 10).Draw(rt, "switches")
 		var keys []tea.Msg
 		for range n {
-			switch rapid.IntRange(0, 3).Draw(rt, "switch") {
+			switch rapid.IntRange(0, 5).Draw(rt, "switch") {
 			case 0:
 				keys = append(keys, ch('E'), esc)
 			case 1:
@@ -170,19 +206,20 @@ func TestQuitsNeededDoNotGrowWithSwitches(t *testing.T) {
 				keys = append(keys, ch('E'), ch('j'), enter, ch('E'), ch('k'), enter)
 			case 3:
 				keys = append(keys, ch('\''), ch('B'), ch('\''), ch('A'))
+			case 4:
+				keys = append(keys, line("explore")...)
+				keys = append(keys, esc)
+			case 5:
+				keys = append(keys, line("Ex")...)
+				keys = append(keys, esc)
 			}
 		}
 		marks := map[rune]string{'A': "a.md", 'B': "b.md"}
-		for _, bare := range []bool{false, true} {
-			args, want, k := []string{"a.md"}, 1, keys
-			if bare {
-				// Picking a.md first puts the reader where the file run starts.
-				args, want, k = nil, 2, append([]tea.Msg{enter}, keys...)
-			}
-			k = append(k, quit, quit, quit, quit)
-			s := runSession(outer, args, marks, k...)
-			if got := 4 - s.leftOver(); !s.ended || got != want {
-				rt.Fatalf("bare=%v after %d switches: %d quits needed, want %d (ended %v)", bare, n, got, want, s.ended)
+		for _, start := range starts {
+			k := slices.Concat(start.first, keys, slices.Repeat([]tea.Msg{quit}, trailingQuits))
+			s := runSession(outer, start.args, marks, k...)
+			if got := trailingQuits - s.leftOver(); !s.ended || got != start.want {
+				rt.Fatalf("%s after %d switches: %d quits needed, want %d (ended %v)", start.name, n, got, start.want, s.ended)
 			}
 		}
 	})
