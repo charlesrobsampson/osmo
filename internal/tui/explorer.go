@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -557,11 +558,11 @@ func (e Explorer) info(r explorer.Row) string {
 		return r.Err
 	case r.Dir:
 		return ""
-	case r.Kind == explorer.TooLarge:
+	case r.Kind == doc.TooLarge:
 		return "too large"
 	case !r.Kind.Readable():
 		return "not text"
-	case r.Kind == explorer.Empty:
+	case r.Kind == doc.Empty:
 		return words(0)
 	}
 	p, ok := e.progress[e.onDisk(r.Path)]

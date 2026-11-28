@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -35,7 +35,7 @@ func newFollow(t *testing.T, text string, opts Options) *followSession {
 	cfg := timing.DefaultConfig()
 	cfg.WPM = 60
 	opts.Clock, opts.Conversation = clk, res
-	m := New(res.Doc, timing.New(res.Doc, cfg, clk), opts)
+	m := New(res.Doc(), timing.New(res.Doc(), cfg, clk), opts)
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 60, Height: 12})
 	return &followSession{t: t, m: m, src: src, clk: clk}
 }
@@ -127,7 +127,7 @@ func TestNewTurnCount(t *testing.T) {
 		{func(*followSession) {}, ""},
 		{func(s *followSession) { s.append("=== user ===\nGo on\n") }, "1 new turn"},
 		{func(s *followSession) { s.append("=== agent ===\nSure\n=== tool ===\nok\n") }, "3 new turns"},
-		{func(s *followSession) { s.m.engine.Seek(s.m.doc.Headings[2].Pos) }, "2 new turns"},
+		{func(s *followSession) { s.m.engine.Seek(s.m.heading(2).Pos) }, "2 new turns"},
 		{func(s *followSession) { s.key("G") }, ""},
 		{func(s *followSession) { s.append("=== user ===\nMore\n") }, "1 new turn"},
 		{func(s *followSession) { s.key("G") }, ""},
@@ -145,7 +145,7 @@ func TestNewTurnCount(t *testing.T) {
 func TestLatestTurnKey(t *testing.T) {
 	s := newFollow(t, followStart+"=== user ===\nok\n", Options{})
 	s.key("G")
-	if want := s.m.doc.Headings[2].Pos; s.m.engine.Pos() != want {
+	if want := s.m.heading(2).Pos; s.m.engine.Pos() != want {
 		t.Fatalf("G went to %d, want the last turn at %d", s.m.engine.Pos(), want)
 	}
 	s.key("gg")
@@ -168,7 +168,7 @@ func TestBottomKeyWithoutFollowIsTheLastWord(t *testing.T) {
 
 func TestDecisionKeys(t *testing.T) {
 	text := "=== user ===\nq\n=== agent decision ===\nfirst?\n=== tool ===\nx\n=== agent ===\nShall I go?\n=== agent ===\nplain\n"
-	pos := func(s *followSession, turn int) int { return s.m.doc.Headings[turn].Pos }
+	pos := func(s *followSession, turn int) int { return s.m.heading(turn).Pos }
 	tests := []struct {
 		name string
 		from int // turn
@@ -246,11 +246,11 @@ func TestEndOfStream(t *testing.T) {
 		t.Fatalf("last row %q lacks %q", lastRow(s.m), followEndNote)
 	}
 	s.key("G")
-	if s.m.engine.Pos() != s.m.doc.Headings[1].Pos {
+	if s.m.engine.Pos() != s.m.heading(1).Pos {
 		t.Fatal("G does not work after the stream ended")
 	}
 	s.key("[")
-	if s.m.engine.Pos() != s.m.doc.Headings[1].Pos { // only turn 1 is marked, and the reader is at it
+	if s.m.engine.Pos() != s.m.heading(1).Pos { // only turn 1 is marked, and the reader is at it
 		t.Fatalf("[ moved to %d", s.m.engine.Pos())
 	}
 	s.m, _ = send(t, s.m, FollowMsg{Err: errTest})

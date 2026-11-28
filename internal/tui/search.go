@@ -53,11 +53,7 @@ func (m *Model) setQuery(q string) {
 	s.matches = s.idx.Find(q)
 	items := make([]listItem, len(s.matches))
 	for i, mt := range s.matches {
-		start, end := max(mt.Pos-snippetBefore, 0), min(mt.Pos+mt.Words+snippetAfter, len(m.doc.Words))
-		words := make([]string, 0, end-start)
-		for _, w := range m.doc.Words[start:end] {
-			words = append(words, w.Text)
-		}
+		words := m.wordTexts(mt.Pos-snippetBefore, mt.Pos+mt.Words+snippetAfter)
 		items[i] = listItem{Text: strings.Join(words, " "), Value: mt.Pos}
 	}
 	s.results = newList(items).Resize(m.sideRows(0))

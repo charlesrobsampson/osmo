@@ -11,8 +11,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/config"
-	"github.com/charlesrobsampson/osmo/internal/convo"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )
@@ -79,7 +80,7 @@ func (f *feed) Next() tui.FollowMsg {
 		}
 		res := f.follower.Result()
 		f.log.Debug("follow change", "bytes", len(chunk), "reset", reset, "ended", ended, "failed", err != nil,
-			"turns", len(res.Turns), "words", res.Doc.WordCount(), "took", time.Since(start))
+			"turns", len(res.Turns()), "words", res.Doc().WordCount(), "took", time.Since(start))
 		if err != nil {
 			err = fmt.Errorf("follow: %w", err)
 		}
@@ -119,9 +120,6 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		}
 		f.source = newReaderSource(env.stdin, f.done)
 		return f.follower.Result(), f, nil
-	}
-	if err := checkExt(src.path); err != nil {
-		return nil, nil, err
 	}
 	tail, err := openTail(src.path)
 	if err != nil {
@@ -174,18 +172,14 @@ type tail struct {
 }
 
 func openTail(path string) (*tail, error) {
-	f, err := os.Open(path)
+	f, err := doc.Open(path)
 	if err != nil {
-		return nil, openError(path, err)
+		return nil, err
 	}
 	info, err := f.Stat()
 	if err != nil {
 		f.Close()
-		return nil, openError(path, err)
-	}
-	if info.IsDir() {
-		f.Close()
-		return nil, fmt.Errorf("%s is a directory", path)
+		return nil, fmt.Errorf("cannot read %s: %w", path, err)
 	}
 	return &tail{path: path, file: f, info: info}, nil
 }

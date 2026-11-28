@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 
@@ -109,7 +110,7 @@ func TestStdinOverCap(t *testing.T) {
 	if testing.Short() {
 		t.Skip("allocates 64 MiB")
 	}
-	f := stdinEnv(strings.Repeat("a ", maxInput/2+1))
+	f := stdinEnv(strings.Repeat("a ", doc.MaxSize/2+1))
 	var out, errb bytes.Buffer
 	if code := runWith(nil, &out, &errb, f.env); code != 1 || !strings.Contains(errb.String(), "larger than") {
 		t.Errorf("code %d stderr %q", code, errb.String())
@@ -193,7 +194,7 @@ func TestPathErrors(t *testing.T) {
 
 func TestTextCutOffMidCharacterIsText(t *testing.T) {
 	// A sample boundary may fall inside a multi-byte character.
-	text := strings.Repeat("a", sniffBytes-1) + "é words\n"
+	text := strings.Repeat("a", doc.SniffBytes-1) + "é words\n"
 	f := newFakeEnv(nil, true)
 	var out, errb bytes.Buffer
 	if code := runWith([]string{write(t, "a.txt", text)}, &out, &errb, f.env); code != 0 {

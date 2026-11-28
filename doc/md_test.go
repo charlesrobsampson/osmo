@@ -92,7 +92,7 @@ type wantHeading struct {
 
 func headings(d *Document) []wantHeading {
 	var out []wantHeading
-	for _, h := range d.Headings {
+	for _, h := range d.headings {
 		out = append(out, wantHeading{h.Level, h.Title, h.Pos, h.Parent})
 	}
 	return out
@@ -219,8 +219,8 @@ func TestMarkdownBlocks(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := parseMD(t, tt.in)
-			if !reflect.DeepEqual(d.Blocks, tt.blocks) {
-				t.Fatalf("blocks = %+v, want %+v", d.Blocks, tt.blocks)
+			if !reflect.DeepEqual(d.blocks, tt.blocks) {
+				t.Fatalf("blocks = %+v, want %+v", d.blocks, tt.blocks)
 			}
 			if tt.para != nil {
 				if got := paragraphs(d); !reflect.DeepEqual(got, tt.para) {
@@ -264,8 +264,8 @@ func TestMarkdownTextHasNoStructure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Headings) != 0 || len(d.Blocks) != 0 {
-		t.Fatalf("ParseText gave headings %v blocks %v", d.Headings, d.Blocks)
+	if len(d.headings) != 0 || len(d.blocks) != 0 {
+		t.Fatalf("ParseText gave headings %v blocks %v", d.headings, d.blocks)
 	}
 }
 

@@ -53,12 +53,7 @@ func (m Model) saveMarks() {
 }
 
 func (m Model) snippet(pos int) string {
-	end := min(pos+markSnippetWords, len(m.doc.Words))
-	words := make([]string, 0, markSnippetWords)
-	for _, w := range m.doc.Words[min(pos, end):end] {
-		words = append(words, w.Text)
-	}
-	return strings.Join(words, " ")
+	return strings.Join(m.wordTexts(pos, pos+markSnippetWords), " ")
 }
 
 // openMark goes to pos in the document at path: here when path is empty or is

@@ -604,6 +604,14 @@ again quits without saving. Only the very next key counts: any other key cancels
 the offer and does what it normally does, and the warning comes back on the next quit.
 The key is whatever is bound to quit. `:q` does not take the offer; it names `:q!`.
 
+## Use as a library
+
+The document model is a Go package: `github.com/charlesrobsampson/osmo/doc` turns
+text, Markdown and files into a read-only document of words, sentences, paragraphs,
+headings and blocks, and `github.com/charlesrobsampson/osmo/doc/convo` does the same
+for agent conversations. What is public and stable, and how versions are told, is in
+[docs/api.md](docs/api.md).
+
 ## Changing keys
 
 A keymap is a preset with some actions moved. `home` is the keys in the tables

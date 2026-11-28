@@ -1,4 +1,4 @@
-package explorer
+package doc
 
 import (
 	"bytes"
@@ -6,6 +6,42 @@ import (
 	"strings"
 	"unicode/utf8"
 )
+
+const (
+	SniffBytes = 8 << 10  // how much of the start is checked for text
+	MaxSize    = 64 << 20 // a larger input is refused
+)
+
+// UnsupportedKind says what to call a file that is refused by its extension, with
+// the name to use in a message. It is the only such list: a later card that adds a
+// reader for a type removes its line here.
+func UnsupportedKind(path string) (kind string, ok bool) {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".pdf":
+		return "PDF", true
+	case ".epub":
+		return "EPUB", true
+	case ".docx":
+		return "Word", true
+	case ".png", ".jpg", ".jpeg", ".gif":
+		return "image", true
+	case ".zip", ".gz":
+		return "archive", true
+	}
+	return "", false
+}
+
+// LooksLikeText reports whether b, the start of an input, can be text: no NUL
+// byte and valid UTF-8, allowing a character cut off at the end of the sample.
+func LooksLikeText(b []byte) bool {
+	if bytes.IndexByte(b, 0) >= 0 {
+		return false
+	}
+	for i := 0; i < 3 && i < len(b) && !utf8.Valid(b); i++ {
+		b = b[:len(b)-1]
+	}
+	return utf8.Valid(b)
+}
 
 // Kind says what osmo can do with a file.
 type Kind int
@@ -45,33 +81,4 @@ func Detect(name string, size int64, head []byte) Kind {
 		return Supported
 	}
 	return Text
-}
-
-// Show is which files the tree lists. The zero value is the default.
-type Show int
-
-const (
-	ShowText      Show = iota // Markdown and text
-	ShowAll                   // every file
-	ShowSupported             // Markdown only
-)
-
-func (s Show) String() string {
-	return [...]string{"text", "all", "supported"}[s]
-}
-
-// Next is the state a key press cycles to.
-func (s Show) Next() Show {
-	return [...]Show{ShowAll, ShowSupported, ShowText}[s]
-}
-
-// Includes says whether files of kind k are listed.
-func (s Show) Includes(k Kind) bool {
-	switch s {
-	case ShowSupported:
-		return k == Supported
-	case ShowText:
-		return k.Readable()
-	}
-	return true
 }

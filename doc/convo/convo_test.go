@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 func parse(t *testing.T, in string, f convo.Format) *convo.Result {
@@ -21,10 +21,10 @@ func parse(t *testing.T, in string, f convo.Format) *convo.Result {
 }
 
 func words(res *convo.Result, turn int) string {
-	span := res.Turns[turn].Words
+	span := res.Turns()[turn].Words
 	var out []string
-	for _, w := range res.Doc.Words[span.Start:span.End] {
-		out = append(out, w.Text)
+	for i := span.Start; i < span.End; i++ {
+		out = append(out, res.Doc().WordText(i))
 	}
 	return strings.Join(out, " ")
 }
@@ -117,7 +117,7 @@ func TestPlainText(t *testing.T) {
 			res := parse(t, tt.in, convo.Text)
 			checkTurns(t, res, tt.turns, tt.texts)
 			var lines []int
-			for _, p := range res.Problems {
+			for _, p := range res.Problems() {
 				lines = append(lines, p.Line)
 			}
 			if !reflect.DeepEqual(lines, tt.problems) {
@@ -129,18 +129,18 @@ func TestPlainText(t *testing.T) {
 
 func checkTurns(t *testing.T, res *convo.Result, want []convo.Turn, texts []string) {
 	t.Helper()
-	if len(res.Turns) != len(want) {
-		t.Fatalf("got %d turns, want %d: %+v", len(res.Turns), len(want), res.Turns)
+	if len(res.Turns()) != len(want) {
+		t.Fatalf("got %d turns, want %d: %+v", len(res.Turns()), len(want), res.Turns())
 	}
-	if len(res.Doc.Headings) != len(want) {
-		t.Fatalf("got %d headings, want %d", len(res.Doc.Headings), len(want))
+	if res.Doc().HeadingCount() != len(want) {
+		t.Fatalf("got %d headings, want %d", res.Doc().HeadingCount(), len(want))
 	}
 	for i, w := range want {
-		got := res.Turns[i]
+		got := res.Turns()[i]
 		if got.Role != w.Role || got.ID != w.ID || got.NeedsDecision != w.NeedsDecision {
 			t.Errorf("turn %d = %+v, want %+v", i, got, w)
 		}
-		h := res.Doc.Headings[got.Heading]
+		h := headingOf(t, res.Doc(), got.Heading)
 		if h.Level != 1 || h.Title != w.Role || h.Parent != -1 || h.Pos != got.Words.Start {
 			t.Errorf("turn %d heading = %+v, turn %+v", i, h, got)
 		}
@@ -216,7 +216,7 @@ func TestJSONLines(t *testing.T) {
 			res := parse(t, tt.in, convo.JSONL)
 			checkTurns(t, res, tt.turns, tt.texts)
 			var lines []int
-			for _, p := range res.Problems {
+			for _, p := range res.Problems() {
 				lines = append(lines, p.Line)
 			}
 			if !reflect.DeepEqual(lines, tt.problems) {
@@ -234,16 +234,16 @@ func TestProblemsNeverCarryText(t *testing.T) {
 		`{"text":"` + secret + `"}` + "\n",
 	} {
 		res := parse(t, in, convo.JSONL)
-		if len(res.Problems) != 1 {
-			t.Fatalf("%q: problems = %v", in, res.Problems)
+		if len(res.Problems()) != 1 {
+			t.Fatalf("%q: problems = %v", in, res.Problems())
 		}
-		if strings.Contains(res.Problems[0].Reason, secret) {
-			t.Errorf("reason leaks text: %q", res.Problems[0].Reason)
+		if strings.Contains(res.Problems()[0].Reason, secret) {
+			t.Errorf("reason leaks text: %q", res.Problems()[0].Reason)
 		}
 	}
 	res := parse(t, "=== agent "+secret+" ===\n", convo.Text)
-	if len(res.Problems) != 1 || strings.Contains(res.Problems[0].Reason, secret) {
-		t.Errorf("text marker problem = %v", res.Problems)
+	if len(res.Problems()) != 1 || strings.Contains(res.Problems()[0].Reason, secret) {
+		t.Errorf("text marker problem = %v", res.Problems())
 	}
 }
 
@@ -263,17 +263,17 @@ func TestAutoDetect(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res := parse(t, tt.in, convo.Auto)
-			if len(res.Problems) != tt.problems {
-				t.Errorf("problems = %v, want %d", res.Problems, tt.problems)
+			if len(res.Problems()) != tt.problems {
+				t.Errorf("problems = %v, want %d", res.Problems(), tt.problems)
 			}
 			if tt.role == "" {
-				if len(res.Turns) != 0 {
-					t.Errorf("turns = %+v, want none", res.Turns)
+				if len(res.Turns()) != 0 {
+					t.Errorf("turns = %+v, want none", res.Turns())
 				}
 				return
 			}
-			if len(res.Turns) != 1 || res.Turns[0].Role != tt.role {
-				t.Errorf("turns = %+v, want one %q turn", res.Turns, tt.role)
+			if len(res.Turns()) != 1 || res.Turns()[0].Role != tt.role {
+				t.Errorf("turns = %+v, want one %q turn", res.Turns(), tt.role)
 			}
 		})
 	}
@@ -282,12 +282,12 @@ func TestAutoDetect(t *testing.T) {
 func TestForcedFormat(t *testing.T) {
 	jsonLine := `{"role":"agent","text":"hi"}`
 	res := parse(t, jsonLine, convo.Text)
-	if len(res.Turns) != 1 || res.Turns[0].Role != "text" || words(res, 0) != jsonLine {
-		t.Errorf("forced text: %+v", res.Turns)
+	if len(res.Turns()) != 1 || res.Turns()[0].Role != "text" || words(res, 0) != jsonLine {
+		t.Errorf("forced text: %+v", res.Turns())
 	}
 	res = parse(t, "=== agent ===\nhi\n", convo.JSONL)
-	if len(res.Turns) != 0 || len(res.Problems) != 2 {
-		t.Errorf("forced JSON lines: turns %v problems %v", res.Turns, res.Problems)
+	if len(res.Turns()) != 0 || len(res.Problems()) != 2 {
+		t.Errorf("forced JSON lines: turns %v problems %v", res.Turns(), res.Problems())
 	}
 }
 
@@ -317,12 +317,12 @@ func TestDocumentMatchesTurnsParsedApart(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		turn := res.Turns[i]
+		turn := res.Turns()[i]
 		if turn.Words.Start != wantWords || turn.Words.End != wantWords+d.WordCount() {
 			t.Errorf("turn %d words = %+v, want start %d count %d", i, turn.Words, wantWords, d.WordCount())
 		}
-		for j, w := range d.Words {
-			got := res.Doc.Words[wantWords+j]
+		for j, w := range d.Words() {
+			got, _ := res.Doc().Word(wantWords + j)
 			if got.Text != w.Text || got.Sentence != w.Sentence+wantSentences || got.Paragraph != w.Paragraph+wantParagraphs {
 				t.Errorf("turn %d word %d = %+v, want %+v shifted", i, j, got, w)
 			}
@@ -331,11 +331,11 @@ func TestDocumentMatchesTurnsParsedApart(t *testing.T) {
 		wantSentences += d.SentenceCount()
 		wantParagraphs += d.ParagraphCount()
 	}
-	if res.Doc.WordCount() != wantWords || res.Doc.SentenceCount() != wantSentences || res.Doc.ParagraphCount() != wantParagraphs {
-		t.Errorf("document counts = %d/%d/%d, want %d/%d/%d", res.Doc.WordCount(), res.Doc.SentenceCount(), res.Doc.ParagraphCount(), wantWords, wantSentences, wantParagraphs)
+	if res.Doc().WordCount() != wantWords || res.Doc().SentenceCount() != wantSentences || res.Doc().ParagraphCount() != wantParagraphs {
+		t.Errorf("document counts = %d/%d/%d, want %d/%d/%d", res.Doc().WordCount(), res.Doc().SentenceCount(), res.Doc().ParagraphCount(), wantWords, wantSentences, wantParagraphs)
 	}
-	if p := res.Doc.Headings[1].Pos; p != res.Turns[2].Words.Start {
-		t.Errorf("empty turn heading Pos = %d, want next word %d", p, res.Turns[2].Words.Start)
+	if p := headingOf(t, res.Doc(), 1).Pos; p != res.Turns()[2].Words.Start {
+		t.Errorf("empty turn heading Pos = %d, want next word %d", p, res.Turns()[2].Words.Start)
 	}
 }
 
@@ -353,8 +353,8 @@ func TestVeryLongTurns(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			res := parse(t, c.in, c.f)
-			if len(res.Problems) != 0 || len(res.Turns) != 1 || res.Doc.WordCount() != n {
-				t.Errorf("problems %d turns %d words %d", len(res.Problems), len(res.Turns), res.Doc.WordCount())
+			if len(res.Problems()) != 0 || len(res.Turns()) != 1 || res.Doc().WordCount() != n {
+				t.Errorf("problems %d turns %d words %d", len(res.Problems()), len(res.Turns()), res.Doc().WordCount())
 			}
 		})
 	}

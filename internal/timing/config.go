@@ -7,7 +7,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/internal/cells"
 )
 
 // Limits on the speed. Anything outside is clamped, never rejected.
@@ -29,7 +30,7 @@ const (
 // LongWordMult. Multipliers below 1 count as 1. LongWordLen 0 turns the long
 // word delay off.
 //
-// PartLen is the width in cells that splits a long token (see doc.Parts) into parts
+// PartLen is the width in cells that splits a long token (see cells.Parts) into parts
 // that are shown one after the other, each for a word's time scaled by its width
 // over partRefCells and never under half a word. The pause of the token falls on
 // its last part, and LongWordMult is not applied on top. 0 shows every token whole.
@@ -89,15 +90,15 @@ const minPartMult = 0.5
 
 // pause is the multiplier for the clause, sentence or paragraph end at pos.
 func (c Config) pause(d *doc.Document, pos int) float64 {
-	w := d.Words[pos]
+	w, _ := d.Word(pos)
 	mult := 1.0
 	if endsComma(w.Text) {
 		mult = c.CommaMult
 	}
-	if w.Sentence >= 0 && w.Sentence < len(d.Sentences) && d.Sentences[w.Sentence].End-1 == pos {
+	if sp, ok := d.Sentence(w.Sentence); ok && sp.End-1 == pos {
 		mult = math.Max(mult, c.SentenceMult)
 	}
-	if w.Paragraph >= 0 && w.Paragraph < len(d.Paragraphs) && d.Paragraphs[w.Paragraph].End-1 == pos {
+	if sp, ok := d.Paragraph(w.Paragraph); ok && sp.End-1 == pos {
 		mult = math.Max(mult, c.ParagraphMult)
 	}
 	return mult
@@ -107,11 +108,11 @@ func (c Config) base() float64 { return float64(time.Minute) / float64(c.WPM) }
 
 // delay is how long the word at pos is shown whole. c must be normalized.
 func (c Config) delay(d *doc.Document, pos int) time.Duration {
-	if pos < 0 || pos >= len(d.Words) {
+	if pos < 0 || pos >= d.WordCount() {
 		return 0
 	}
 	mult := c.pause(d, pos)
-	if c.LongWordLen > 0 && wordLen(d.Words[pos].Text) >= c.LongWordLen {
+	if c.LongWordLen > 0 && wordLen(d.WordText(pos)) >= c.LongWordLen {
 		mult *= c.LongWordMult
 	}
 	return time.Duration(math.Round(c.base() * mult))
@@ -120,16 +121,16 @@ func (c Config) delay(d *doc.Document, pos int) time.Duration {
 // partDelays is how long each part of the word at pos is shown, or nil when the
 // word is shown whole. c must be normalized.
 func (c Config) partDelays(d *doc.Document, pos int) []time.Duration {
-	if c.PartLen <= 0 || pos < 0 || pos >= len(d.Words) {
+	if c.PartLen <= 0 || pos < 0 || pos >= d.WordCount() {
 		return nil
 	}
-	parts := doc.Parts(d.Words[pos].Text, c.PartLen)
+	parts := cells.Parts(d.WordText(pos), c.PartLen)
 	if len(parts) < 2 {
 		return nil
 	}
 	delays := make([]time.Duration, len(parts))
 	for i, p := range parts {
-		mult := math.Max(minPartMult, float64(doc.Width(p.Text))/partRefCells)
+		mult := math.Max(minPartMult, float64(cells.Width(p.Text))/partRefCells)
 		if i == len(parts)-1 {
 			mult *= c.pause(d, pos)
 		}

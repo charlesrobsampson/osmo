@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 // Match is a hit: Words words starting at word Pos.
@@ -29,8 +29,8 @@ type text struct {
 
 func newText(d *doc.Document, fold bool) text {
 	var b strings.Builder
-	offs := make([]int, len(d.Words))
-	for i, w := range d.Words {
+	offs := make([]int, d.WordCount())
+	for i, w := range d.Words() {
 		if i > 0 {
 			b.WriteByte(' ')
 		}
