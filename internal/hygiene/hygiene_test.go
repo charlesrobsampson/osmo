@@ -99,6 +99,8 @@ func TestViolations(t *testing.T) {
 		{"noreply email", "a.md", "noreply" + "@example.org", nil, 0},
 		{"token", "a.txt", "key sk-an" + "t-abc", nil, 1},
 		{"aws key", "a.txt", "AK" + "IAABCDEFGH", nil, 1},
+		{"old example name, any case", "a.md", "from: Ch" + "arley", nil, 1},
+		{"neutral example name", "a.md", "from: alex", nil, 0},
 		{"plan folder", "a.md", "see osmo-pl" + "an/x", nil, 1},
 		{"listed term, any case", "a.md", "The Acme Portal", []string{"acme portal"}, 1},
 		{"no list, no term", "a.md", "The Acme Portal", nil, 0},
