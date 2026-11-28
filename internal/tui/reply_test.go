@@ -20,7 +20,10 @@ type fileReplier struct {
 	path, role string
 	calls      int
 	fail       error
+	unfit      error // what Check says
 }
+
+func (r *fileReplier) Check() error { return r.unfit }
 
 func (r *fileReplier) Append(text string) (string, error) {
 	r.calls++
@@ -202,6 +205,15 @@ func TestReplyIsOffWithoutAFile(t *testing.T) {
 	m, _ = typeKeys(t, m, "a")
 	if !strings.Contains(m.Render(), "osmo --follow") {
 		t.Errorf("a document does not say reply needs --follow:\n%s", m.Render())
+	}
+}
+
+func TestReplyChecksTheFileBeforeTheEditorOpens(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.rep.unfit = errors.New("it is a tool transcript")
+	r.m, _ = typeKeys(t, r.m, "a")
+	if len(r.editor.reqs) != 0 || !strings.Contains(r.screen(), "cannot reply here: it is a tool transcript") {
+		t.Errorf("editor opened %d times; screen:\n%s", len(r.editor.reqs), r.screen())
 	}
 }
 

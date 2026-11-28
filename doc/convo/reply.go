@@ -1,6 +1,7 @@
 package convo
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -48,23 +49,9 @@ func AppendReply(path string, o Options, r Reply) (id string, err error) {
 		return "", fmt.Errorf("reply to %s: %w", path, err)
 	}
 	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, MaxInput+1))
-	switch {
-	case err != nil:
-		return "", fmt.Errorf("reply to %s: read: %w", path, err)
-	case len(raw) > MaxInput:
-		return "", fmt.Errorf("reply to %s: %w (limit %d bytes)", path, ErrTooLarge, MaxInput)
-	}
-	s := strings.ToValidUTF8(string(raw), "�")
-	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
-	lines := strings.Split(s, "\n")
-
-	fl, err := NewFollowerWith(o)
+	raw, lines, err := readLines(f, o)
 	if err != nil {
 		return "", fmt.Errorf("reply to %s: %w", path, err)
-	}
-	if fl.forced != nil || fl.detect(lines) != nil {
-		return "", fmt.Errorf("reply to %s: %w", path, ErrReadOnly)
 	}
 	format := o.Format
 	if format == Auto {
@@ -122,6 +109,64 @@ func AppendReply(path string, o Options, r Reply) (id string, err error) {
 		return "", fmt.Errorf("reply to %s: write: %w", path, io.ErrShortWrite)
 	}
 	return id, nil
+}
+
+// CanReply says whether AppendReply would take a reply for the conversation in path:
+// the error is the one it would give for the file itself (ErrReadOnly for a tool's
+// transcript), so a person is told before writing, not after.
+func CanReply(path string, o Options) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("reply to %s: %w", path, err)
+	}
+	defer f.Close()
+	// Only the first non-blank line says whose transcript it is, so a long file is not read.
+	var first []string
+	in := bufio.NewReader(f)
+	for len(first) == 0 {
+		line, err := in.ReadString('\n')
+		if strings.TrimSpace(line) != "" {
+			first = append(first, line)
+		}
+		if err != nil {
+			break
+		}
+	}
+	return checkWritable(first, o, path)
+}
+
+// readLines reads the conversation as bytes and as the lines Parse sees, and refuses
+// the transcript of a tool.
+func readLines(r io.Reader, o Options) (raw []byte, lines []string, err error) {
+	raw, err = io.ReadAll(io.LimitReader(r, MaxInput+1))
+	switch {
+	case err != nil:
+		return nil, nil, fmt.Errorf("read: %w", err)
+	case len(raw) > MaxInput:
+		return nil, nil, fmt.Errorf("%w (limit %d bytes)", ErrTooLarge, MaxInput)
+	}
+	s := strings.ToValidUTF8(string(raw), "�")
+	lines = strings.Split(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n"), "\n")
+	if err := checkWritable(lines, o, ""); err != nil {
+		return nil, nil, err
+	}
+	return raw, lines, nil
+}
+
+// checkWritable refuses the transcript of a tool, found by its first non-blank line or
+// named in o.
+func checkWritable(lines []string, o Options, path string) error {
+	fl, err := NewFollowerWith(o)
+	if err != nil {
+		return err
+	}
+	if fl.forced != nil || fl.detect(lines) != nil {
+		if path != "" {
+			return fmt.Errorf("reply to %s: %w", path, ErrReadOnly)
+		}
+		return ErrReadOnly
+	}
+	return nil
 }
 
 // nextID is the role's initial and the number after the highest number of that

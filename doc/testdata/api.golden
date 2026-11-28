@@ -155,6 +155,8 @@ var ErrUnknownAdapter = errors.New("no adapter named")
 
 func AppendReply(path string, o Options, r Reply) (id string, err error)
 
+func CanReply(path string, o Options) error
+
 type Adapter struct {
 	Name	string
 

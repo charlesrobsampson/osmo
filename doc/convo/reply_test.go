@@ -126,6 +126,11 @@ func TestAppendReplyRefuses(t *testing.T) {
 			if _, err := convo.AppendReply(path, tt.opts, tt.reply); !errors.Is(err, tt.want) {
 				t.Fatalf("err = %v, want %v", err, tt.want)
 			}
+			if tt.want == convo.ErrReadOnly {
+				if err := convo.CanReply(path, tt.opts); !errors.Is(err, tt.want) {
+					t.Errorf("CanReply = %v, want %v", err, tt.want)
+				}
+			}
 			if got := fileText(t, path); got != tt.file {
 				t.Errorf("file changed by a refused reply")
 			}
@@ -133,6 +138,16 @@ func TestAppendReplyRefuses(t *testing.T) {
 	}
 	if _, err := convo.AppendReply(filepath.Join(t.TempDir(), "none"), convo.Options{}, convo.Reply{Role: "user", Text: "hi"}); err == nil {
 		t.Error("a missing file was created or accepted")
+	}
+}
+
+func TestCanReply(t *testing.T) {
+	path := writeFile(t, "=== a ===\nx\n")
+	if err := convo.CanReply(path, convo.Options{Adapters: []convo.Adapter{convo.ClaudeCode()}}); err != nil {
+		t.Errorf("a plain conversation: %v", err)
+	}
+	if err := convo.CanReply(filepath.Join(t.TempDir(), "none"), convo.Options{}); err == nil {
+		t.Error("a missing file can be replied to")
 	}
 }
 

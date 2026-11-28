@@ -18,8 +18,11 @@ const (
 )
 
 // Replier adds a turn to the conversation being followed and says its id. The host
-// builds it over the file, so the model never opens a file itself.
+// builds it over the file, so the model never opens a file itself. Check says
+// before the person writes whether Append can work, so a reply is never lost to a
+// file that cannot take it.
 type Replier interface {
+	Check() error
 	Append(text string) (id string, err error)
 }
 
@@ -37,6 +40,10 @@ type repliedMsg struct {
 
 func (m *Model) startReply() tea.Cmd {
 	st := ext[replyState](*m, replyExt)
+	var cannot error
+	if m.opts.Reply != nil && !st.editing {
+		cannot = m.opts.Reply.Check()
+	}
 	switch {
 	case st.editing:
 		st.note = "a reply is already open"
@@ -44,6 +51,8 @@ func (m *Model) startReply() tea.Cmd {
 		st.note = "reply needs a followed conversation: osmo --follow file"
 	case m.opts.Reply == nil:
 		st.note = "cannot reply here: " + m.opts.ReplyWhy
+	case cannot != nil:
+		st.note = "cannot reply here: " + cannot.Error()
 	default:
 		fol := ext[followState](*m, followExt)
 		pos := m.engine.Pos()
