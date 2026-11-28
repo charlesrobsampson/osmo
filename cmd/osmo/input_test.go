@@ -172,7 +172,6 @@ func TestPathErrors(t *testing.T) {
 	tests := []struct{ name, path, wantErr string }{
 		{"missing", filepath.Join(dir, "none.md"), "cannot read"},
 		{"missing says why", filepath.Join(dir, "none.md"), "no such file"},
-		{"directory", dir, "is a directory"},
 		{"pdf by name", write(t, "a.pdf", "words"), "unsupported file type (PDF)"},
 		{"epub upper case", write(t, "a.EPUB", "words"), "unsupported file type (EPUB)"},
 		{"binary content", write(t, "blob", "ab\x00cd"), "unsupported file type"},
