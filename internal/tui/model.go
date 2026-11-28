@@ -99,6 +99,9 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	m.treeLabelCells = widestLabel(m.treeItems)
 	m.tree = newList(m.treeItems)
 	m.treeCur = -2
+	if opts.Conversation != nil {
+		m = m.following(opts.Conversation, len(opts.Conversation.Turns))
+	}
 	m.syncTree()
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
 	m.markSaved(SaveParts{Layout: true, Settings: true})
@@ -117,10 +120,11 @@ func (m Model) Playing() bool { return m.playing }
 // Init starts the save timer, if there is something to save to. The reader
 // itself starts paused.
 func (m Model) Init() tea.Cmd {
+	save := m.saveTick()
 	if m.opts.Save == nil && m.opts.SaveMarks == nil {
-		return nil
+		save = nil
 	}
-	return m.saveTick()
+	return tea.Batch(save, m.waitFeed())
 }
 
 func (m Model) saveTick() tea.Cmd {
@@ -189,6 +193,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.endHold()
 			m.newHold()
 		}
+	case FollowMsg:
+		return m.followed(msg)
 	case imageLoadedMsg:
 		return m.imageLoaded(msg)
 	case imageViewedMsg:

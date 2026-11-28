@@ -1,0 +1,177 @@
+package tui
+
+import (
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/internal/keys"
+)
+
+const (
+	followExt     = "follow"
+	decisionMark  = '!' // the turn's author said it needs a decision
+	guessMark     = '?' // a pattern in the config thinks it does
+	followEndNote = "ended"
+)
+
+// Feed brings the changes of a followed conversation. Next waits until there is
+// one. The host owns the feed and stops it; the model asks for the next change
+// only after the last one was handled.
+type Feed interface {
+	Next() FollowMsg
+}
+
+// FollowMsg is the followed conversation after a change. Reset says the source
+// was cut short or replaced, so the words are not an extension of the old ones.
+// Ended says nothing more will come, and Err that following failed and stops.
+type FollowMsg struct {
+	Result *convo.Result
+	Reset  bool
+	Ended  bool
+	Err    error
+}
+
+// followState is what follow mode keeps between messages.
+type followState struct {
+	turns []convo.Turn
+	base  int // turns the reader has caught up with: those after it are new
+	ended bool
+	err   error
+}
+
+func (m Model) waitFeed() tea.Cmd {
+	if m.opts.Feed == nil {
+		return nil
+	}
+	feed := m.opts.Feed
+	return func() tea.Msg { return feed.Next() }
+}
+
+// following puts res's turns on screen: the tree marks the ones that need a
+// decision. base is how many of the turns the reader counts as already known.
+func (m Model) following(res *convo.Result, base int) Model {
+	m.doc = res.Doc
+	items := treeItems(res.Doc)
+	for _, t := range res.Turns {
+		switch {
+		case t.NeedsDecision:
+			items[t.Heading].Mark = decisionMark
+		case t.Guess:
+			items[t.Heading].Mark = guessMark
+		}
+	}
+	m.treeItems = items
+	m.treeLabelCells = widestLabel(items)
+	m.tree = m.tree.SetItems(items).MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
+	st := ext[followState](m, followExt)
+	st.turns, st.base = res.Turns, min(base, len(res.Turns))
+	setExt(&m, followExt, st)
+	return m
+}
+
+func (m Model) followed(msg FollowMsg) (Model, tea.Cmd) {
+	st := ext[followState](m, followExt)
+	st.ended, st.err = msg.Ended, msg.Err
+	setExt(&m, followExt, st)
+	if msg.Result != nil {
+		if msg.Reset {
+			m.stop()
+			m.treeCur = -2
+		}
+		base := st.base
+		if msg.Reset {
+			base = 0
+		}
+		m.engine.Grow(msg.Result.Doc)
+		m = m.following(msg.Result, base)
+	}
+	if msg.Ended || msg.Err != nil {
+		return m, nil
+	}
+	return m, m.waitFeed()
+}
+
+// turnAt is the index of the turn the position is in, or -1 before the first.
+func turnAt(turns []convo.Turn, pos int) int {
+	return sort.Search(len(turns), func(i int) bool { return turns[i].Words.Start > pos }) - 1
+}
+
+// newTurns is how many turns came after the reader's and after the last time
+// the reader had caught up.
+func (m Model) newTurns() int {
+	st := ext[followState](m, followExt)
+	return max(len(st.turns)-max(st.base, turnAt(st.turns, m.engine.Pos())+1), 0)
+}
+
+// latestTurn is where G goes in follow mode: the first word of the last turn.
+func (m Model) latestTurn() (int, bool) {
+	st := ext[followState](m, followExt)
+	if len(st.turns) == 0 {
+		return 0, false
+	}
+	return st.turns[len(st.turns)-1].Words.Start, true
+}
+
+func followNote(m Model) string {
+	st := ext[followState](m, followExt)
+	var notes []string
+	switch n := m.newTurns(); n {
+	case 0:
+	case 1:
+		notes = append(notes, "1 new turn")
+	default:
+		notes = append(notes, strconv.Itoa(n)+" new turns")
+	}
+	if st.err != nil {
+		notes = append(notes, "follow stopped: "+st.err.Error())
+	} else if st.ended {
+		notes = append(notes, followEndNote)
+	}
+	return strings.Join(notes, sep)
+}
+
+// jumpDecision goes to the next marked turn after the reader, or with back the
+// last one before it, wrapping round at the ends.
+func (m *Model) jumpDecision(back bool) {
+	turns := ext[followState](*m, followExt).turns
+	marked := slices.DeleteFunc(slices.Clone(turns), func(t convo.Turn) bool { return !t.NeedsDecision && !t.Guess })
+	if len(marked) == 0 {
+		return
+	}
+	pos := m.engine.Pos()
+	if back {
+		i := sort.Search(len(marked), func(i int) bool { return marked[i].Words.Start >= pos }) - 1
+		m.jump(marked[(i+len(marked))%len(marked)].Words.Start)
+		return
+	}
+	i := sort.Search(len(marked), func(i int) bool { return marked[i].Words.Start > pos })
+	m.jump(marked[i%len(marked)].Words.Start)
+}
+
+func init() {
+	register(feature{name: "follow",
+		status: func(m Model) (string, string) { return "", followNote(m) },
+		sync: func(m Model) Model {
+			st := ext[followState](m, followExt)
+			if len(st.turns) > 0 && turnAt(st.turns, m.engine.Pos()) == len(st.turns)-1 && st.base != len(st.turns) {
+				st.base = len(st.turns)
+				setExt(&m, followExt, st)
+			}
+			return m
+		},
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.DecisionNext: func(m *Model) tea.Cmd {
+				m.jumpDecision(false)
+				return nil
+			},
+			keys.DecisionPrev: func(m *Model) tea.Cmd {
+				m.jumpDecision(true)
+				return nil
+			},
+		}})
+}

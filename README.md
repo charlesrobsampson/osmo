@@ -218,6 +218,17 @@ returns to where you pressed `/`. After enter, esc and t both close the results
 and keep the new place; `,,` goes back along the jump trail to where the search
 started.
 
+## Follow mode
+
+`osmo --follow` reads a conversation (see `docs/conversation-format.md`) from a file or from a pipe and keeps reading as it grows. New turns are added without moving the reader, whether it is paused or flowing; the status row says `3 new turns` until the reader reaches the last turn.
+
+| Key | Does |
+|---|---|
+| G | in follow mode, jump to the first word of the latest turn |
+| ], [ | next, previous turn that needs a decision, wrapping round |
+
+A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern.
+
 ## Tree
 
 | Key | Does |
