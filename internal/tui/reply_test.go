@@ -1,0 +1,290 @@
+package tui
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/doc/convo"
+	"github.com/charlesrobsampson/osmo/edit"
+	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/keys"
+)
+
+// fileReplier adds replies to a real file in a temporary directory.
+type fileReplier struct {
+	path, role string
+	calls      int
+	fail       error
+	unfit      error // what Check says
+}
+
+func (r *fileReplier) Check() error { return r.unfit }
+
+func (r *fileReplier) Append(text string) (string, error) {
+	r.calls++
+	if r.fail != nil {
+		return "", r.fail
+	}
+	return convo.AppendReply(r.path, convo.Options{}, convo.Reply{Role: r.role, Text: text})
+}
+
+// fakeEditor stands in for the person's editor: it keeps the request it got and
+// answers with what the test says the person wrote.
+type fakeEditor struct {
+	reqs   []edit.Request
+	answer edittea.DoneMsg
+}
+
+func (f *fakeEditor) open(req edit.Request) tea.Cmd {
+	f.reqs = append(f.reqs, req)
+	return func() tea.Msg { return f.answer }
+}
+
+type replySession struct {
+	*followSession
+	file   string
+	editor *fakeEditor
+	rep    *fileReplier
+}
+
+func newReply(t *testing.T, text, role string) *replySession {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "talk")
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := &replySession{file: file, editor: &fakeEditor{}, rep: &fileReplier{path: file, role: role}}
+	r.followSession = newFollow(t, text, Options{Reply: r.rep, Edit: r.editor.open})
+	return r
+}
+
+// reply presses the reply key, lets the editor answer, and runs what the model
+// asks for next, as the runtime would.
+func (r *replySession) reply(answer edittea.DoneMsg) {
+	r.t.Helper()
+	r.editor.answer = answer
+	var cmd tea.Cmd
+	r.m, cmd = typeKeys(r.t, r.m, "a")
+	for cmd != nil {
+		var msg tea.Msg = cmd()
+		if _, ok := msg.(tea.BatchMsg); ok {
+			return
+		}
+		r.m, cmd = send(r.t, r.m, msg)
+	}
+}
+
+func (r *replySession) disk() string {
+	b, err := os.ReadFile(r.file)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestReplyAppendsTheTurn(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.reply(edittea.DoneMsg{Result: edit.Result{Text: "Yes, commit them.\n", Changed: true}})
+	if got, want := r.disk(), followStart+"\n=== user id=u1 ===\nYes, commit them.\n"; got != want {
+		t.Errorf("file:\n%q\nwant:\n%q", got, want)
+	}
+	if !strings.Contains(r.screen(), "replied as u1") {
+		t.Errorf("status row does not say it:\n%s", r.screen())
+	}
+	r.key("x")
+	if strings.Contains(r.screen(), "replied as") {
+		t.Errorf("the note outlived a key:\n%s", r.screen())
+	}
+}
+
+func TestReplyQuotesTheTurnTheReaderIsIn(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup func(*replySession)
+		want  string
+		not   string
+	}{
+		{"first turn", func(r *replySession) { r.m.engine.Seek(1) }, "Replying to user\n\nFix the build please", "I changed"},
+		{"second turn", func(r *replySession) { r.m.engine.Seek(6) }, "Replying to agent\n\nI changed two files. Shall I commit them?", "Fix the build"},
+		{"tree cursor beats the reader", func(r *replySession) {
+			r.m.engine.Seek(1)
+			r.m, _ = typeKeys(t, r.m, "tj")
+		}, "Replying to agent", "Fix the build"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newReply(t, followStart, "user")
+			tt.setup(r)
+			r.reply(edittea.DoneMsg{Result: edit.Result{Cancelled: true}})
+			if len(r.editor.reqs) != 1 {
+				t.Fatalf("editor opened %d times, want 1", len(r.editor.reqs))
+			}
+			got := r.editor.reqs[0].Context
+			if !strings.Contains(got, tt.want) || strings.Contains(got, tt.not) {
+				t.Errorf("context %q, want it to hold %q and not %q", got, tt.want, tt.not)
+			}
+		})
+	}
+}
+
+func TestReplyQuoteShowsTheTurnId(t *testing.T) {
+	r := newReply(t, "=== charles id=c1 ===\nHello.\n", "charles")
+	r.reply(edittea.DoneMsg{Result: edit.Result{Cancelled: true}})
+	if got := r.editor.reqs[0].Context; !strings.HasPrefix(got, "Replying to charles (c1)") {
+		t.Errorf("context %q", got)
+	}
+}
+
+func TestReplyWritesNothing(t *testing.T) {
+	tests := []struct {
+		name   string
+		answer edittea.DoneMsg
+		note   string
+	}{
+		{"cancelled", edittea.DoneMsg{Result: edit.Result{Cancelled: true, Text: "half"}}, "reply cancelled"},
+		{"empty", edittea.DoneMsg{Result: edit.Result{Text: ""}}, "reply cancelled"},
+		{"only spaces", edittea.DoneMsg{Result: edit.Result{Text: " \n\t\n"}}, "reply cancelled"},
+		{"no editor", edittea.DoneMsg{Err: edit.ErrNoEditor}, "no editor found"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newReply(t, followStart, "user")
+			r.reply(tt.answer)
+			if r.disk() != followStart || r.rep.calls != 0 {
+				t.Errorf("file changed or written to: %q", r.disk())
+			}
+			if !strings.Contains(r.screen(), tt.note) {
+				t.Errorf("status row lacks %q:\n%s", tt.note, r.screen())
+			}
+			r.reply(edittea.DoneMsg{Result: edit.Result{Text: "now"}})
+			if !strings.Contains(r.disk(), "now") {
+				t.Error("the reader did not go on to take a reply after the failure")
+			}
+		})
+	}
+}
+
+func TestReplyWriteFailureOnlyShows(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.rep.fail = errors.New("disk is full")
+	r.reply(edittea.DoneMsg{Result: edit.Result{Text: "hello"}})
+	if !strings.Contains(r.screen(), "reply not saved: disk is full") {
+		t.Errorf("status row:\n%s", r.screen())
+	}
+	if r.m.engine.Pos() < 0 {
+		t.Error("reader stopped")
+	}
+}
+
+func TestReplyIsOffWithoutAFile(t *testing.T) {
+	tests := []struct {
+		name string
+		opts Options
+		want string
+	}{
+		{"no replier", Options{ReplyWhy: "a pipe has no file"}, "a pipe has no file"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ed := &fakeEditor{}
+			tt.opts.Edit = ed.open
+			s := newFollow(t, followStart, tt.opts)
+			s.key("a")
+			if len(ed.reqs) != 0 || !strings.Contains(s.screen(), tt.want) {
+				t.Errorf("editor opened %d times; screen:\n%s", len(ed.reqs), s.screen())
+			}
+		})
+	}
+	// A plain document is not a conversation.
+	m := newPresetModel(t, 80, 24)
+	m, _ = typeKeys(t, m, "a")
+	if !strings.Contains(m.Render(), "osmo --follow") {
+		t.Errorf("a document does not say reply needs --follow:\n%s", m.Render())
+	}
+}
+
+func TestReplyChecksTheFileBeforeTheEditorOpens(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.rep.unfit = errors.New("it is a tool transcript")
+	r.m, _ = typeKeys(t, r.m, "a")
+	if len(r.editor.reqs) != 0 || !strings.Contains(r.screen(), "cannot reply here: it is a tool transcript") {
+		t.Errorf("editor opened %d times; screen:\n%s", len(r.editor.reqs), r.screen())
+	}
+}
+
+func TestReplyKeyOpensOneEditorAtATime(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.editor.answer = edittea.DoneMsg{Result: edit.Result{Cancelled: true}}
+	r.m, _ = typeKeys(t, r.m, "a")
+	r.m, _ = typeKeys(t, r.m, "a")
+	if len(r.editor.reqs) != 1 || !strings.Contains(r.screen(), "already open") {
+		t.Errorf("editor opened %d times; screen:\n%s", len(r.editor.reqs), r.screen())
+	}
+}
+
+func TestReplyPausesTheReader(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.m, _ = send(t, r.m, space)
+	if !r.m.Playing() {
+		t.Fatal("not playing")
+	}
+	r.editor.answer = edittea.DoneMsg{Result: edit.Result{Cancelled: true}}
+	r.m, _ = typeKeys(t, r.m, "a")
+	if r.m.Playing() {
+		t.Error("the reader kept playing while the editor is open")
+	}
+}
+
+func TestReplyKeyCanBeRebound(t *testing.T) {
+	km, err := keys.FromConfig("home", map[string][]string{"reply": {"x"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := newReply(t, followStart, "user")
+	r.m = r.m.WithKeymap(km)
+	r.editor.answer = edittea.DoneMsg{Result: edit.Result{Cancelled: true}}
+	r.m, _ = typeKeys(t, r.m, "a")
+	if len(r.editor.reqs) != 0 {
+		t.Error("the old key still replies")
+	}
+	r.m, _ = typeKeys(t, r.m, "x")
+	if len(r.editor.reqs) != 1 {
+		t.Error("the new key does not reply")
+	}
+}
+
+func TestReplyIsListedInTheHelp(t *testing.T) {
+	m := helpScreen(t, 100, 130)
+	if got := m.Render(); !strings.Contains(got, "a reply") {
+		t.Errorf("the help does not list the reply key:\n%s", got)
+	}
+}
+
+func TestReplyNoteShowsNextToTheFollowNotes(t *testing.T) {
+	// A bad line is a standing note of the follow status; the reply's answer still shows.
+	r := newReply(t, `{"role":"user","text":"hello there"}`+"\n{bad\n", "user")
+	if !strings.Contains(r.screen(), "unreadable") {
+		t.Fatalf("the follow note is not there to compete:\n%s", r.screen())
+	}
+	r.reply(edittea.DoneMsg{Result: edit.Result{Cancelled: true}})
+	if got := r.screen(); !strings.Contains(got, "reply cancelled") {
+		t.Errorf("the reply note is hidden:\n%s", got)
+	}
+}
+
+func TestReplyIgnoresAnEditorItDidNotOpen(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	var cmd tea.Cmd
+	r.m, cmd = send(t, r.m, edittea.DoneMsg{Result: edit.Result{Text: "someone else's text"}})
+	if cmd != nil {
+		cmd() // the write is in the command, so run it before looking at the file
+	}
+	if r.rep.calls != 0 || r.disk() != followStart {
+		t.Errorf("a foreign editor result became a reply: %q", r.disk())
+	}
+}

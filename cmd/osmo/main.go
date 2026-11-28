@@ -14,6 +14,8 @@ import (
 
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/doc/convo"
+	"github.com/charlesrobsampson/osmo/edit"
+	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -30,6 +32,7 @@ type options struct {
 	resume   bool     // -c: continue the last document
 	follow   bool     // --follow: keep reading as the input grows
 	format   string   // --format: auto, text, jsonl or the name of an adapter
+	role     string   // --role: the role of a reply, beating reply.role in the config
 	version  bool     // --version: print the version and exit
 	long     tui.Long // --long: how a long token is shown
 	longSet  bool     // --long was given, so it beats the config file
@@ -78,7 +81,7 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return 0
 	}
 	env.noConfig = opts.noConfig
-	env.format = opts.format
+	env.format, env.role = opts.format, opts.role
 	cfg := config.Default()
 	if !opts.noConfig {
 		if cfg, err = loadConfig(env); err != nil {
@@ -306,6 +309,18 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	if following != nil {
 		topts.Conversation, topts.Feed = conversation, following
 		topts.SpeakerLabel = cfg.FollowSpeaker == "label"
+		read, err := conversationOptions(cfg, env)
+		if err != nil {
+			return readEnd{}, err
+		}
+		topts.Reply, topts.ReplyWhy = replyOptions(src, cfg, env, read)
+		topts.Edit = env.edit
+		if topts.Edit == nil {
+			topts.Edit = func(req edit.Request) tea.Cmd {
+				req.Getenv = env.getenv
+				return edittea.Cmd(req)
+			}
+		}
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
@@ -342,6 +357,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&opts.resume, "c", false, "")
 	fs.BoolVar(&opts.follow, "follow", false, "")
 	fs.StringVar(&opts.format, "format", "", "")
+	fs.StringVar(&opts.role, "role", "", "")
 	fs.BoolVar(&opts.library, "library", false, "")
 	fs.BoolVar(&opts.library, "L", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
@@ -380,6 +396,9 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	if opts.format != "" && !opts.follow {
 		return opts, errors.New("--format says how to read a conversation and goes with --follow")
 	}
+	if opts.role != "" && !opts.follow {
+		return opts, errors.New("--role is the role of a reply to a conversation and goes with --follow")
+	}
 	return opts, nil
 }
 
@@ -398,6 +417,7 @@ flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows; a folder follows its newest .jsonl file
   --format name  how --follow reads: auto (default), text, jsonl, claude-code or a tool from the config
+  --role name  the role of a reply made with the reply key in a followed file (default: reply.role in the config, else user)
   -L, --library  list the library folder from the config file instead of this directory
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name

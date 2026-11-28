@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/doc"
+	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
 	"github.com/charlesrobsampson/osmo/internal/layout"
@@ -201,6 +202,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.imageViewed(msg), nil
 	case copiedMsg:
 		return m.copied(msg), nil
+	case edittea.DoneMsg:
+		return m.editorDone(msg)
+	case repliedMsg:
+		return m.replied(msg), nil
 	case saveTickMsg:
 		m.save()
 		return m, m.saveTick()

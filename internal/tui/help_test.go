@@ -162,7 +162,7 @@ func TestKeysRowToggleIsK(t *testing.T) {
 }
 
 func TestHelpListsTheCopyKeyOfPeek(t *testing.T) {
-	m := helpScreen(t, 100, 100)
+	m := helpScreen(t, 100, 130)
 	if got := m.Render(); !strings.Contains(got, "y copy what is shown") {
 		t.Errorf("peek's y missing from the help:\n%s", got)
 	}

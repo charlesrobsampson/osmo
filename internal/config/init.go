@@ -44,6 +44,11 @@ const templateFollow = `
   // follow.speaker "label" shown above the word.
   // "names": { "user": "charley", "agent": "claude" }
   //
+  // Replying: the reply key adds a turn to a followed conversation file
+  // with this role; osmo --role beats it. Set it when the person in the
+  // file is not "user".
+  // "reply": { "role": "charles" },
+  //
   // Other tools' transcripts, one entry per tool, used with osmo --format name:
   // the dotted paths of the fields of each JSON line, and which values of the
   // role mean user and agent.

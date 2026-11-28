@@ -53,6 +53,9 @@ type Config struct {
 	// FollowSpeaker is how a conversation says who spoke: words, label or off.
 	FollowSpeaker string
 
+	// ReplyRole is the role of the turns the person adds with the reply key.
+	ReplyRole string
+
 	// Adapters is nil when the file has no adapters section; Mappings gives none then.
 	Adapters *Adapters
 
@@ -90,6 +93,7 @@ func Default() Config {
 		SaveSeconds:       30,
 		FollowShow:        "text",
 		FollowSpeaker:     "words",
+		ReplyRole:         "user",
 		BlockTable:        "pause",
 		BlockCode:         "pause",
 		BlockImage:        "pause",
@@ -115,6 +119,9 @@ var (
 	blockValues = []string{"pause", "skip"}
 	noMax       = math.Inf(1)
 )
+
+// replyGroup is the key of the object that holds the reply options.
+const replyGroup = "reply"
 
 // blocksGroup is the key of the object that holds the per-kind block options.
 const blocksGroup = "blocks"
@@ -170,6 +177,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.FollowShow }, 0, 0, []string{"text", "tools", "all"}},
 	{"follow.speaker", "How a followed conversation says who spoke each turn: words (from: <name> is read as the first words of the turn and counted), label (shown above the word, not read) or off. Names come from the conversation, else follow.names.",
 		func(c *Config) any { return &c.FollowSpeaker }, 0, 0, []string{"words", "label", "off"}},
+	{"reply.role", "The role of a reply written with the reply key in a followed conversation file, for a file whose person is not user. osmo --role beats it.",
+		func(c *Config) any { return &c.ReplyRole }, 0, 0, nil},
 	{"blocks.table", "What the reader does at a table: pause (stop before it) or skip (pass it).",
 		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
 	{"blocks.code", "The same for a code block.",

@@ -106,26 +106,13 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 	s = strings.ReplaceAll(s, "\r", "\n")
 	lines := strings.Split(s, "\n")
 
-	auto := f == Auto
-	if auto {
-		f = Text
-		for _, line := range lines {
-			if trimmed := strings.TrimSpace(line); trimmed != "" {
-				if trimmed[0] == '{' {
-					f = JSONL
-				}
-				break
-			}
-		}
+	if f == Auto {
+		f = autoFormat(lines)
 	}
-
 	var turns []rawTurn
 	var problems []Problem
 	if f == JSONL {
 		turns, problems = readJSONLines(lines)
-		if auto && len(turns) == 0 {
-			turns, problems = readMarkedText(lines)
-		}
 	} else {
 		turns, problems = readMarkedText(lines)
 	}
@@ -138,6 +125,24 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 		}
 	}
 	return a.result(), nil
+}
+
+// autoFormat is JSON lines when the first non-blank line starts with "{" and some
+// line is a turn, and plain text otherwise, so a pasted log that starts with "{" is
+// not lost.
+func autoFormat(lines []string) Format {
+	for _, line := range lines {
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
+			if trimmed[0] != '{' {
+				return Text
+			}
+			if turns, _ := readJSONLines(lines); len(turns) > 0 {
+				return JSONL
+			}
+			return Text
+		}
+	}
+	return Text
 }
 
 // assembly is a conversation being put together, turn by turn.

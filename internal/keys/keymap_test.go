@@ -68,7 +68,7 @@ func TestMatcherFromData(t *testing.T) {
 
 func TestMatcherNamedKeysAreNotPrefixes(t *testing.T) {
 	m := NewMatcher(Home())
-	for _, k := range []string{"c", "x", "z", "p", "a"} {
+	for _, k := range []string{"c", "x", "z", "p", "v"} {
 		if res, _ := m.Feed(k); res != NoMatch {
 			t.Errorf("Feed(%q) = %v, want NoMatch", k, res)
 		}

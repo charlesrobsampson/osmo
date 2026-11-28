@@ -166,6 +166,11 @@ func (m Model) latestTurn() (int, bool) {
 func followNote(m Model) string {
 	st := ext[followState](m, followExt)
 	var notes []string
+	// The first message of any feature wins the row, and this one is nearly always
+	// there in a conversation, so the answer to a reply key is said here too.
+	if n := ext[replyState](m, replyExt).note; n != "" {
+		notes = append(notes, n)
+	}
 	if st.file != "" {
 		notes = append(notes, "following "+st.file)
 	}

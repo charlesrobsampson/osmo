@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/doc/convo"
+	"github.com/charlesrobsampson/osmo/edit"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/layout"
@@ -97,6 +98,13 @@ type Options struct {
 	// Feed follows nothing more: the turns are marked and can be jumped to.
 	Conversation *convo.Result
 	Feed         Feed
+
+	// Reply adds a reply turn to the conversation's file; nil when there is none
+	// to add to, and ReplyWhy then says why in the status row. Edit opens the
+	// editor on a request; nil runs the person's own editor.
+	Reply    Replier
+	ReplyWhy string
+	Edit     func(edit.Request) tea.Cmd
 
 	// SpeakerLabel shows who spoke the turn the reader is in, above the word, in
 	// a conversation whose turns do not say it in their words.
