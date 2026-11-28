@@ -19,6 +19,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
@@ -237,6 +238,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	}
 	keepsPlace := src.kind == fromFile && env.store != nil && env.store.Dir != ""
 	preset, bind := cfg.KeyBindings()
+	if _, err := keys.FromConfig(preset, bind); err != nil {
+		return readEnd{}, fmt.Errorf("config file: keys: %w", err)
+	}
 	ro := readerOptions(cfg)
 	theme := reader.Theme(ro.Theme)
 	color, altScreen := screenCaps(cfg, env.getenv)

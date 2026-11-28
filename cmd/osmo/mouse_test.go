@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestMouseSettings(t *testing.T) {
@@ -28,9 +30,24 @@ func TestMouseSettings(t *testing.T) {
 			if got := m.View().MouseMode == tea.MouseModeCellMotion; got != tt.reports {
 				t.Errorf("reports = %v, want %v", got, tt.reports)
 			}
-			_, cmd := m.Update(tea.MouseClickMsg{X: 30, Y: 4, Button: tea.MouseLeft})
-			// Playing is what asks the runtime for the next word.
-			if got := cmd != nil; got != tt.play {
+			if !strings.Contains(ansi.Strip(m.View().Content), "some") {
+				t.Fatalf("not on the first word:\n%s", m.View().Content)
+			}
+			m, cmd := m.Update(tea.MouseClickMsg{X: 30, Y: 4, Button: tea.MouseLeft})
+			// A playing reader moves to the next word when its timer fires.
+			if cmd != nil {
+				msg := cmd()
+				if batch, ok := msg.(tea.BatchMsg); ok {
+					for _, c := range batch {
+						if c != nil {
+							msg = c()
+							break
+						}
+					}
+				}
+				m, _ = m.Update(msg)
+			}
+			if got := strings.Contains(ansi.Strip(m.View().Content), "words"); got != tt.play {
 				t.Errorf("playing after click = %v, want %v", got, tt.play)
 			}
 		})

@@ -58,7 +58,8 @@ func TestTheProgramReadsThroughThePublicPackages(t *testing.T) {
 // the program quit.
 func quitsAfter(m tea.Model, cmd tea.Cmd) bool {
 	queue := []tea.Cmd{cmd}
-	for len(queue) > 0 {
+	// A reader that plays keeps asking for the next word, so the run is bounded.
+	for steps := 0; len(queue) > 0 && steps < 20; steps++ {
 		c := queue[0]
 		queue = queue[1:]
 		if c == nil {
