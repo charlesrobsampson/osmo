@@ -52,10 +52,11 @@ const (
 	Empty                 // nothing in it, so nothing to read
 	Other                 // binary or a type osmo does not read: left to the system viewer
 	TooLarge              // text, but over MaxSize, which the reader refuses
+	JSON                  // read as JSON: a .json or .jsonc name, or a short extension-less file that parses
 )
 
 // Readable says the reader can open the file.
-func (k Kind) Readable() bool { return k == Supported || k == Text || k == Empty }
+func (k Kind) Readable() bool { return k == Supported || k == Text || k == Empty || k == JSON }
 
 // Detect classifies a file from its name, its size and the first SniffBytes of
 // it (or all of it when smaller). The same rules refuse a file in the reader.
@@ -79,6 +80,15 @@ func Detect(name string, size int64, head []byte) Kind {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".md", ".markdown":
 		return Supported
+	case ".json", ".jsonc":
+		return JSON
+	case "":
+		// A sample that is not the whole file cannot be checked, so it stays text.
+		if whole && startsLikeJSON(head) {
+			if _, err := ParseJSON(bytes.NewReader(head)); err == nil {
+				return JSON
+			}
+		}
 	}
 	return Text
 }

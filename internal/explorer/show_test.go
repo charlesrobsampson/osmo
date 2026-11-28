@@ -7,13 +7,13 @@ import (
 )
 
 func TestShowIncludes(t *testing.T) {
-	kinds := []doc.Kind{doc.Supported, doc.Text, doc.Empty, doc.Other, doc.TooLarge}
+	kinds := []doc.Kind{doc.Supported, doc.Text, doc.Empty, doc.Other, doc.TooLarge, doc.JSON}
 	tests := []struct {
 		show Show
 		want []doc.Kind
 	}{
 		{ShowSupported, []doc.Kind{doc.Supported}},
-		{ShowText, []doc.Kind{doc.Supported, doc.Text, doc.Empty}},
+		{ShowText, []doc.Kind{doc.Supported, doc.Text, doc.Empty, doc.JSON}},
 		{ShowAll, kinds},
 	}
 	for _, tt := range tests {

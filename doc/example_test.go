@@ -1,6 +1,7 @@
 package doc_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,6 +24,29 @@ func ExampleParseMarkdown() {
 	// Output:
 	// 0 1 Plan parent -1
 	// 1 2 Steps parent 0
+}
+
+func ExampleParseJSON() {
+	d, _ := doc.ParseJSON(strings.NewReader(`{
+  // who owns it
+  "name": "osmo",
+  "authors": [{"name": "ann"}, {"name": "bob"}]
+}`))
+	for i, h := range d.Headings() {
+		fmt.Println(i, h.Level, h.Title, "parent", h.Parent)
+	}
+
+	_, err := doc.ParseJSON(strings.NewReader("{\n\"a\" 1}"))
+	var invalid *doc.JSONError
+	fmt.Println(errors.As(err, &invalid), invalid.Line)
+	// Output:
+	// 0 1 name parent -1
+	// 1 1 authors parent -1
+	// 2 2 [0] ann parent 1
+	// 3 3 name parent 2
+	// 4 2 [1] bob parent 1
+	// 5 3 name parent 4
+	// true 2
 }
 
 func ExampleRead() {

@@ -92,7 +92,12 @@ type Document struct {
 	paragraphs []Span
 	headings   []Heading
 	blocks     []Block
+	note       string
 }
+
+// Note is a remark about how the input was read that a reader should show once,
+// such as a fallback to plain text. It is empty when there is nothing to say.
+func (d *Document) Note() string { return d.note }
 
 func (d *Document) WordCount() int      { return len(d.words) }
 func (d *Document) SentenceCount() int  { return len(d.sentences) }
