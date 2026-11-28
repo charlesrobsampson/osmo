@@ -110,6 +110,11 @@ type Options struct {
 	// a conversation whose turns do not say it in their words.
 	SpeakerLabel bool
 
+	// Quit is what the quit actions end with, after the place is saved (not
+	// for :q!). nil ends the program with tea.Quit; a host that owns the
+	// program returns a command with its own message instead.
+	Quit func(Done) tea.Cmd
+
 	// Mouse asks the terminal to report clicks and the wheel. A terminal that
 	// reports them selects text with Shift held.
 	Mouse bool
