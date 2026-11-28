@@ -283,6 +283,9 @@ type blockBeatMsg struct {
 // it first shows the placeholder for a beat, one word's time, and carries on.
 func (m *Model) next() tea.Cmd {
 	*m = m.syncBlocks()
+	if !m.playing {
+		return nil // an inline mode stopped at the block
+	}
 	if _, at := m.blockStop(); !at || m.inlineBlocks() {
 		return m.wait()
 	}

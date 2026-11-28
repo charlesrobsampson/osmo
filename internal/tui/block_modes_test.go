@@ -256,3 +256,18 @@ func TestBlocksInEveryModeFitAnyPane(t *testing.T) {
 func tallCode() string {
 	return "```\n" + strings.Repeat("a line of code that is long enough to be cut\n", 30) + "```\n\nend.\n"
 }
+
+func TestPageModeDoesNotReadPastABlockWhileItsCommandsRun(t *testing.T) {
+	for _, mode := range []string{"page", "scroll"} {
+		t.Run(mode, func(t *testing.T) {
+			m := newBlockTest(t, "one two.\n\n| a |\n|---|\n| 1 |\n\nthree four.\n", Options{Mode: mode})
+			m, cmd := send(t, m, space)
+			for i := 0; i < 50 && cmd != nil; i++ { // every command the model hands out runs, playing or not
+				m, cmd = send(t, m, cmd())
+			}
+			if m.Playing() || m.engine.Pos() != 2 {
+				t.Errorf("the reader stops before the block at 2, pos %d playing %v", m.engine.Pos(), m.Playing())
+			}
+		})
+	}
+}
