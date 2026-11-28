@@ -2,9 +2,10 @@ package explorer
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io/fs"
+	"path"
+	"strings"
 
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -35,13 +36,14 @@ func Measure(store *state.Store, fsys fs.FS, name, key string) (Progress, error)
 	if err != nil {
 		return Progress{}, fmt.Errorf("count words in %s: %w", name, err)
 	}
-	words := 0
-	d, err := doc.Read(bytes.NewReader(raw), name, doc.FormatOf(name))
-	switch {
-	case err == nil:
-		words = d.WordCount()
-	case !errors.Is(err, doc.ErrNoInput):
+	parse := doc.ParseText
+	if ext := strings.ToLower(path.Ext(name)); ext == ".md" || ext == ".markdown" {
+		parse = doc.ParseMarkdown
+	}
+	d, err := parse(bytes.NewReader(raw))
+	if err != nil {
 		return Progress{}, fmt.Errorf("count words in %s: %w", name, err)
 	}
+	words := d.WordCount()
 	return Progress{Pos: store.Load(key, words).Pos, Words: words}, nil
 }

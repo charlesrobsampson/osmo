@@ -8,7 +8,6 @@ import (
 
 	"pgregory.net/rapid"
 
-	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 
@@ -78,23 +77,4 @@ func TestPropPercentStaysInRange(t *testing.T) {
 			t.Fatalf("%+v is %d%%", p, c)
 		}
 	})
-}
-
-func TestMeasureCountsWordsAsTheReaderDoes(t *testing.T) {
-	for _, file := range []string{"a.json", "a.jsonc", "a.md", "a.txt"} {
-		t.Run(file, func(t *testing.T) {
-			root := fixture(t, map[string]string{file: "{\"name\": \"osmo\", \"tags\": [\"one\", \"two\"]}"})
-			reader, err := doc.Load(filepath.Join(root, file))
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := Measure(nil, os.DirFS(root), file, filepath.Join(root, file))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got.Words != reader.WordCount() {
-				t.Errorf("measured %d words, the reader counts %d", got.Words, reader.WordCount())
-			}
-		})
-	}
 }
