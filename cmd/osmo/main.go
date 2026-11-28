@@ -14,6 +14,8 @@ import (
 
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/doc/convo"
+	"github.com/charlesrobsampson/osmo/edit"
+	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -307,6 +309,18 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	if following != nil {
 		topts.Conversation, topts.Feed = conversation, following
 		topts.SpeakerLabel = cfg.FollowSpeaker == "label"
+		read, err := conversationOptions(cfg, env)
+		if err != nil {
+			return readEnd{}, err
+		}
+		topts.Reply, topts.ReplyWhy = replyOptions(src, cfg, env, read)
+		topts.Edit = env.edit
+		if topts.Edit == nil {
+			topts.Edit = func(req edit.Request) tea.Cmd {
+				req.Getenv = env.getenv
+				return edittea.Cmd(req)
+			}
+		}
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy

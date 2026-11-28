@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/edit"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/clip"
@@ -35,6 +36,7 @@ type environment struct {
 	clock      timing.Clock                             // times the polling of a followed file; nil is the real clock
 	noConfig   bool                                     // --no-config: this run does not own the config file
 	format     string                                   // --format: how a followed conversation is read; empty is auto
+	edit       func(edit.Request) tea.Cmd               // opens the editor for a reply; nil runs the person's own
 	role       string                                   // --role: the role of a reply; empty is reply.role from the config
 }
 
