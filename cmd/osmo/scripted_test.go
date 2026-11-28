@@ -43,10 +43,6 @@ type scripted struct {
 	reply   string // text the fake editor writes
 }
 
-// explorerRoot is the folder the explorer's title shows, cut to fit the width,
-// so how much of it shows depends on where the system keeps temporary files.
-var explorerRoot = regexp.MustCompile(`(show: text {2}).*`)
-
 var tempPath = regexp.MustCompile(`/[^ \n]*TestScripted[^ \n]*`)
 
 const (
@@ -83,7 +79,11 @@ func record(t *testing.T, m tea.Model, msgs ...tea.Msg) (tea.Model, string) {
 
 func runScripted(t *testing.T, s scripted) string {
 	t.Helper()
-	dir, cfgDir := t.TempDir(), t.TempDir()
+	cfgDir := t.TempDir()
+	dir := filepath.Join(t.TempDir(), "dir")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for name, text := range s.files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -132,13 +132,26 @@ func runScripted(t *testing.T, s scripted) string {
 	if code := runWith(args, &out, &errb, f.env); code != 0 {
 		t.Fatalf("code %d, stderr %q", code, errb.String())
 	}
-	text := strings.NewReplacer(dir, "DIR", cfgDir, "CFG").Replace(log.String())
-	lines := strings.Split(tempPath.ReplaceAllString(explorerRoot.ReplaceAllString(text, "${1}DIR"), "TMP"), "\n")
+	real, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		real = dir
+	}
+	lines := strings.Split(log.String(), "\n")
 	for i, l := range lines {
 		// A path's length changes the padding after it.
-		lines[i] = strings.TrimRight(l, " ")
+		l = strings.TrimRight(l, " ")
+		if head, shown, ok := strings.Cut(l, "show: text  "); ok {
+			// The explorer's title is the folder cut to the width, so how much
+			// of it shows depends on where the system keeps temporary files. It
+			// must still be the start of the folder the document is in.
+			if shown = strings.TrimSuffix(shown, "…"); shown != "" && (strings.HasPrefix(dir, shown) || strings.HasPrefix(real, shown)) {
+				l = head + "show: text  DIR"
+			}
+		}
+		lines[i] = l
 	}
-	return strings.Join(lines, "\n")
+	text := strings.NewReplacer(dir, "DIR", real, "DIR", cfgDir, "CFG").Replace(strings.Join(lines, "\n"))
+	return tempPath.ReplaceAllString(text, "TMP")
 }
 
 const (
