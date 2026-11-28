@@ -32,6 +32,8 @@ Flags go before the path. A path cannot be combined with `-c`.
 - `osmo` with no path, nothing piped and a terminal lists the files under the current directory (see Explorer). Without a terminal it does nothing.
 - `osmo -c` continues the last file you opened, at its saved place and speed. It says so if there is none yet, or if that file is gone. Piped text has no name to remember it by, so it is never saved and `-c` never reopens it.
 
+Agent conversations (turn markers or JSON lines) have a documented format in `docs/conversation-format.md`; the reader does not open them yet.
+
 An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
 `osmo file.md` shows the reader: the current word in the middle of the screen
