@@ -15,10 +15,11 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 	var problems []Problem
 	var body []string
 	current := rawTurn{role: defaultRole}
+	implicit := true
 
 	closeTurn := func() {
 		current.text = strings.Join(body, "\n")
-		if current.role != defaultRole || strings.TrimSpace(current.text) != "" {
+		if !implicit || strings.TrimSpace(current.text) != "" {
 			turns = append(turns, current)
 		}
 		body = body[:0]
@@ -52,7 +53,7 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 			continue
 		}
 		closeTurn()
-		current = next
+		current, implicit = next, false
 	}
 	closeTurn()
 	return turns, problems

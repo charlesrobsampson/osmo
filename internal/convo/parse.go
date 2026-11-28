@@ -19,7 +19,8 @@ var ErrTooLarge = errors.New("conversation is too large")
 type Format int
 
 const (
-	// Auto reads JSON lines when the first non-blank line starts with "{", plain text otherwise.
+	// Auto tries JSON lines when the first non-blank line starts with "{" and reads plain
+	// text when no line is a turn, and for any other input.
 	Auto Format = iota
 	Text
 	JSONL
@@ -71,7 +72,8 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 	s = strings.ReplaceAll(s, "\r", "\n")
 	lines := strings.Split(s, "\n")
 
-	if f == Auto {
+	auto := f == Auto
+	if auto {
 		f = Text
 		for _, line := range lines {
 			if trimmed := strings.TrimSpace(line); trimmed != "" {
@@ -87,6 +89,9 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 	var problems []Problem
 	if f == JSONL {
 		turns, problems = readJSONLines(lines)
+		if auto && len(turns) == 0 {
+			turns, problems = readMarkedText(lines)
+		}
 	} else {
 		turns, problems = readMarkedText(lines)
 	}

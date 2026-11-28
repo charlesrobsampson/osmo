@@ -16,13 +16,13 @@ optionally with attributes between the role and the closing `===`:
 === agent id=t12 decision ===
 ```
 
-- `role` is one word, free text (`user`, `agent`, `tool`, ...). It is kept as written.
+- `role` is one word, free text (`user`, `agent`, `tool`, ...). It is kept as written. A marker with two words before the attributes (`=== my agent ===`) is reported as a problem and read as text; roles with spaces are possible only in JSON lines.
 - `id=value` sets the turn's id. The value has no spaces and is not empty.
 - `decision` sets `needs_decision`.
 - Everything up to the next marker is the turn's text. Trailing spaces on a marker line are ignored; leading spaces make it ordinary text.
-- A line that opens with `=== ` and closes with ` ===` but has any other attribute is reported as a problem and read as text.
+- A line that opens with `=== ` and closes with ` ===` but has anything else after the role is reported as a problem and read as text.
 - Anything else that merely looks like a marker (`=== x`, `==== x ====`, `=== ===`) is text and is not reported.
-- Text before the first marker is a turn with the role `text`, so a pasted log reads as one section. Blank lines there are ignored.
+- Text before the first marker is a turn with the role `text`, so a pasted log reads as one section. Blank lines there are ignored. A written `=== text ===` marker is a real turn and is kept even when empty.
 
 ```
 === user ===
@@ -52,7 +52,7 @@ Unknown fields are ignored, so producers can add their own. Blank lines are skip
 
 ## Choosing the form
 
-`convo.Auto` reads JSON lines when the first non-blank line starts with `{`, and plain text otherwise. A caller can force `convo.Text` or `convo.JSONL`. Forced as plain text, a JSON line is just text.
+`convo.Auto` tries JSON lines when the first non-blank line starts with `{`, and reads plain text otherwise. If it tried JSON lines and no line is a turn, it reads the input as plain text instead, so a pasted log or code that happens to start with `{` is not lost. A caller can force `convo.Text` or `convo.JSONL`. Forced as plain text, a JSON line is just text.
 
 ## Text, words and sections
 

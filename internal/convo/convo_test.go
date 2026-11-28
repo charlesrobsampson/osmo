@@ -94,6 +94,19 @@ func TestPlainText(t *testing.T) {
 			texts: []string{"hi", "yo"},
 		},
 		{
+			name:  "explicit text turn with an empty body is kept",
+			in:    "=== text id=9 decision ===\n\n=== agent ===\nhi",
+			turns: []convo.Turn{{Role: "text", ID: "9", NeedsDecision: true}, {Role: "agent"}},
+			texts: []string{"", "hi"},
+		},
+		{
+			name:     "a two word role is reported and read as text",
+			in:       "=== my agent ===\nhi\n",
+			turns:    []convo.Turn{{Role: "text"}},
+			texts:    []string{"=== my agent === hi"},
+			problems: []int{1},
+		},
+		{
 			name:  "empty input",
 			in:    "",
 			turns: nil,
@@ -244,7 +257,8 @@ func TestAutoDetect(t *testing.T) {
 		{"json lines", "\n  {\"role\":\"agent\",\"text\":\"hi\"}\n", "agent", 0},
 		{"marker text", "=== agent ===\nhi\n", "agent", 0},
 		{"plain text", "just words\n", "text", 0},
-		{"a first line starting with { means JSON lines", "{ not a turn\n", "", 1},
+		{"a log starting with { falls back to plain text", "{ not json } log\nmore\n", "text", 0},
+		{"JSON lines with some bad lines stay JSON lines", "{bad\n{\"role\":\"user\",\"text\":\"a\"}\n", "user", 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
