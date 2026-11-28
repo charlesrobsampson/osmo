@@ -273,3 +273,50 @@ func TestRemaining(t *testing.T) {
 		t.Errorf("at 120 wpm Remaining(0) = %+v, want %+v", got, want)
 	}
 }
+
+func TestGrowKeepsPositionAndSpentDelay(t *testing.T) {
+	clk := NewFakeClock()
+	cfg := DefaultConfig()
+	cfg.WPM = 60
+	e := New(mustParse(t, "one two"), cfg, clk)
+	e.Seek(1)
+
+	res := runNext(context.Background(), e)
+	clk.WaitCreated(1)
+	if got := clk.Pending(); len(got) != 1 || got[0] != secs(3) { // the last word of a text ends its paragraph
+		t.Fatalf("pending = %v, want [3s]", got)
+	}
+	clk.Advance(secs(1.5)) // half of it is spent
+	e.Grow(mustParse(t, "one two three four"))
+	clk.WaitCreated(2)
+	// Word 1 is no longer last: its delay is 1 s and half of that is left.
+	if got := clk.Pending(); len(got) != 1 || got[0] != secs(0.5) {
+		t.Fatalf("after Grow pending = %v, want [500ms]", got)
+	}
+	if e.Pos() != 1 {
+		t.Fatalf("Pos = %d, want 1", e.Pos())
+	}
+	clk.Advance(secs(0.5))
+	if r := <-res; r.pos != 2 || r.done {
+		t.Fatalf("Next = %+v, want position 2 and not done", r)
+	}
+	if left := e.Remaining(2); left.Words != 2 {
+		t.Fatalf("Remaining(2).Words = %d, want 2", left.Words)
+	}
+}
+
+func TestGrowWhenIdle(t *testing.T) {
+	e := New(mustParse(t, "one two"), DefaultConfig(), NewAutoClock())
+	e.Seek(2) // at the end
+	e.Grow(mustParse(t, "one two three"))
+	if e.Pos() != 2 {
+		t.Fatalf("Pos = %d, want 2", e.Pos())
+	}
+	// "three" is a word to read now, not the end of the text.
+	if pos, _, _ := e.Next(context.Background()); pos != 3 {
+		t.Fatalf("Next = %d, want 3", pos)
+	}
+	if e.Pos() != 3 {
+		t.Fatalf("Pos = %d, want 3", e.Pos())
+	}
+}

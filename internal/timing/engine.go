@@ -151,6 +151,25 @@ func (e *Engine) SetConfig(cfg Config) {
 	e.signal()
 }
 
+// Grow swaps in a document whose words begin with the current document's words,
+// as when a followed conversation gains turns. The position, the part and the
+// share of the word's delay already spent stay as they were; the word's own
+// delay may differ, as the last word of a text is held longer than one with
+// words after it. It never touches a document in place, so the caller keeps
+// handing in new ones.
+func (e *Engine) Grow(d *doc.Document) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.settle()
+	e.doc = d
+	e.build()
+	e.pos = min(e.pos, len(d.Words))
+	if e.part >= len(e.parts[e.pos]) {
+		e.part = 0
+	}
+	e.signal()
+}
+
 // Seek moves to pos, clamped to 0..WordCount. The word there gets its whole delay.
 func (e *Engine) Seek(pos int) {
 	e.mu.Lock()
