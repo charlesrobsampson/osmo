@@ -320,3 +320,18 @@ func TestGrowWhenIdle(t *testing.T) {
 		t.Fatalf("Pos = %d, want 3", e.Pos())
 	}
 }
+
+func BenchmarkGrow(b *testing.B) {
+	text := strings.Repeat("some words in a turn. ", 10)
+	var small, big strings.Builder
+	for i := 0; i < 10000; i++ {
+		small.WriteString(text + "\n\n")
+	}
+	big.WriteString(small.String() + text)
+	d1, d2 := mustParse(b, small.String()), mustParse(b, big.String())
+	e := New(d1, DefaultConfig(), NewAutoClock())
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		e.Grow(d2)
+	}
+}
