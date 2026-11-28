@@ -430,3 +430,45 @@ func ExampleParseEPUB() {
 	// 2 3 Detail parent 1
 	// 3 1 Two parent -1
 }
+
+func TestExtractEPUBImage(t *testing.T) {
+	data := bookSpec{toc: "ncx", extra: []zipFile{{"OEBPS/img/a b.png", "spaced"}}}.build(t)
+	extract := func(src string, max int64) (string, error) {
+		var out bytes.Buffer
+		err := doc.ExtractEPUBImage(bytes.NewReader(data), int64(len(data)), src, &out, max)
+		return out.String(), err
+	}
+	tests := []struct {
+		name, src string
+		max       int64
+		want      string
+		err       string
+	}{
+		{"an image", "epub:OEBPS/img/pic.png", 100, "png-bytes", ""},
+		{"a percent-encoded name", "epub:OEBPS/img/a%20b.png", 100, "spaced", ""},
+		{"over the cap", "epub:OEBPS/img/pic.png", 3, "", "larger than"},
+		{"missing", "epub:OEBPS/img/none.png", 100, "", "not in the book"},
+		{"leaving the book", "epub:../../etc/passwd", 100, "", "not a place in the book"},
+		{"not a book source", "OEBPS/img/pic.png", 100, "", "not an image of a book"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := extract(tt.src, tt.max)
+			if tt.err == "" && err != nil || tt.err != "" && (err == nil || !strings.Contains(err.Error(), tt.err)) {
+				t.Fatalf("error %v, want %q", err, tt.err)
+			}
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+	if _, err := extract("epub:OEBPS/img/pic.png", 3); !errors.Is(err, doc.ErrTooLarge) {
+		t.Errorf("over the cap is %v", err)
+	}
+	d := parseBook(t, data)
+	for _, b := range d.Blocks() {
+		if b.Kind == doc.BlockImage && !strings.HasPrefix(b.Raw[strings.Index(b.Raw, "](")+2:], doc.EPUBImageSource) {
+			t.Errorf("image block %q does not use the book source", b.Raw)
+		}
+	}
+}

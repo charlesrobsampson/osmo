@@ -5,6 +5,8 @@ const (
 	MaxSize		= 64 << 20
 )
 
+const EPUBImageSource = "epub:"
+
 const MaxHeadingLevel = 6
 
 var ErrNoInput = errors.New("nothing to read")
@@ -14,6 +16,8 @@ var ErrProtected = errors.New("book is protected")
 var ErrTooLarge = errors.New("input is too large")
 
 var ErrUnsupported = errors.New("unsupported file type")
+
+func ExtractEPUBImage(r io.ReaderAt, size int64, src string, w io.Writer, maxBytes int64) error
 
 func LooksLikeText(b []byte) bool
 

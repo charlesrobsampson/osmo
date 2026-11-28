@@ -449,3 +449,49 @@ func assembleWithTOC(d *Document, spine []spineItem, chapters []chapter, toc []t
 		emitAt(ch.tailIDs)
 	}
 }
+
+// EPUBImageSource is the prefix of the source of an image block read from a book.
+const EPUBImageSource = "epub:"
+
+// ExtractEPUBImage copies the image that src names, the source of an image block
+// of the book in r (epub: and the percent-encoded path in the archive), to w. An
+// image over maxBytes is refused with ErrTooLarge and a missing one is an error;
+// w may hold part of an image after an error. The book is not unpacked anywhere
+// else, and the caller chooses where w goes: a name in the archive is never a
+// file name.
+func ExtractEPUBImage(r io.ReaderAt, size int64, src string, w io.Writer, maxBytes int64) error {
+	name, ok := strings.CutPrefix(src, EPUBImageSource)
+	if !ok {
+		return fmt.Errorf("extract image %s: not an image of a book", src)
+	}
+	name, ok = resolveHref("", name)
+	if !ok {
+		return fmt.Errorf("extract image %s: not a place in the book", src)
+	}
+	zr, err := zip.NewReader(r, size)
+	if err != nil {
+		return fmt.Errorf("extract image %s: %w", src, err)
+	}
+	for _, f := range zr.File {
+		if f.Name != name {
+			continue
+		}
+		if f.UncompressedSize64 > uint64(maxBytes) {
+			return &refusal{fmt.Sprintf("image %s is larger than %d MiB", name, maxBytes>>20), ErrTooLarge}
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return fmt.Errorf("extract image %s: %w", name, err)
+		}
+		defer rc.Close()
+		n, err := io.Copy(w, io.LimitReader(rc, maxBytes+1))
+		switch {
+		case err != nil:
+			return fmt.Errorf("extract image %s: %w", name, err)
+		case n > maxBytes:
+			return &refusal{fmt.Sprintf("image %s is larger than %d MiB", name, maxBytes>>20), ErrTooLarge}
+		}
+		return nil
+	}
+	return fmt.Errorf("extract image %s: not in the book", name)
+}

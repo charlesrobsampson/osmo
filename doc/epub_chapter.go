@@ -120,7 +120,7 @@ func resolveHref(dir, href string) (string, bool) {
 func imageBlock(alt, archivePath string) Block {
 	alt = strings.Join(strings.Fields(strings.NewReplacer("[", " ", "]", " ").Replace(alt)), " ")
 	src := (&url.URL{Path: archivePath}).EscapedPath()
-	return Block{Kind: BlockImage, Raw: "![" + alt + "](epub:" + src + ")"}
+	return Block{Kind: BlockImage, Raw: "![" + alt + "](" + EPUBImageSource + src + ")"}
 }
 
 // tableRaw writes rows the way Markdown source writes a table.
