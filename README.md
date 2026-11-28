@@ -13,6 +13,7 @@ osmo [flags] [path or folder]
   -L, --library  list the library folder from the config file instead of this directory
   --follow     keep reading as the input grows; a folder follows its newest .jsonl file
   --format name  how --follow reads: auto (default), text, jsonl, claude-code or a tool from the config
+  --role name  the role of a reply made with the reply key (default: reply.role in the config, else user)
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
@@ -255,6 +256,9 @@ started.
 |---|---|
 | G | in follow mode, jump to the first word of the latest turn |
 | ], [ | next, previous turn that needs a decision, wrapping round |
+| a | reply to the turn the reader is in (or the tree's, while the tree has the keys), see Replying |
+
+(`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["x"] }`.)
 
 Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: charley`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "charley", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
 
@@ -276,6 +280,14 @@ Another tool that writes JSON lines needs no code, only an entry in the config n
 ```
 
 `role` and `text` are required. `text` may be a string or a list of strings and `{"text": ...}` objects. A line where `tool` is a non-empty string is a tool call of that name, nested under the turn before it. `user` and `agent` list the role values that mean those roles; lines with any other role value are skipped (with neither given the role is used as written). With `--format auto` the tool is chosen when the first line has the role and text fields, so give such a tool its own name with `--format mytool` if its lines look like another format's.
+
+### Replying
+
+With `osmo --follow file`, `a` opens your editor (`$VISUAL`, then `$EDITOR`; in tmux beside the reader, elsewhere over it) with the turn you are in quoted as comment lines. When the editor closes with text, the reply is added as a new turn at the end of the file, in the form the file is in (a turn marker or a JSON line), with the next id for the role, and it comes back through the follower like any other turn. A cancelled or empty reply writes nothing, and a failure to write only shows in the status row.
+
+The role is `user`, or `--role name`, or `reply.role` in the config (`"reply": { "role": "charles" }`); the flag wins. The id is the first letter of the role and the next number not used in the file, so a thread file with `c1` to `c7` gets `c8` for `charles`. The file is only ever appended to, in one write of whole turns.
+
+Replies are not possible where there is no file to add to: a pipe, a followed folder, or a coding agent's own session file (the status row says why before the editor opens). `docs/conversation-format.md` says how a reply is written.
 
 A file that is cut short or replaced is read again from its start. A pipe that closes shows `ended` and the reader stays open. A followed input keeps no resume position. With `OSMO_LOG=info` set, counts and timings (never text) go to `osmo.log` in the state directory.
 

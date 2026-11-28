@@ -93,6 +93,18 @@ Parsing never stops for a malformed line. `Result.Problems` lists each unusable 
 - Input is limited to 64 MiB, as for a file; following stops with a message past that.
 - Which turn needs a decision: a turn says so itself (`decision` in a marker, `"needs_decision": true`), and what it says always wins, `"needs_decision": false` included. A turn that says nothing and whose role is not `user` is guessed to need one when its text matches one of the regular expressions in the config's `follow.patterns`. A guess is marked `?` in the tree, and what the author said `!`, each in its own color (`colors.guess`, `colors.decision`).
 
+## Replying
+
+The reader's reply key (`a`; `convo.AppendReply` is the code behind it) adds one turn to the end of a conversation file, in the form the file is in. The file is opened for appending and the turn goes out in one write of whole lines, so a reader that is following the file sees the turn complete or not at all, and the bytes before it are never changed. A reply is a turn like any other: followers read it back with its role, id and text.
+
+- The form is the file's: with `convo.Auto`, JSON lines when the first non-blank line starts with `{` and some line is a turn, plain text otherwise; an empty file is plain text. A caller can force `convo.Text` or `convo.JSONL`.
+- Turn markers: a blank line (unless there is one already), `=== role id=<id> ===`, the text, and a newline. A line of the reply that would read as a marker (`=== x ===`, even one that is a problem) gets one leading space, so it stays text.
+- JSON lines: one line with `role`, `id` and `text`.
+- A file that does not end in a newline gets one first, in the same write.
+- The text loses trailing blank lines and spaces; a reply with no text is refused (`ErrEmptyReply`). The role is one word in turn markers (`ErrBadRole` otherwise); in JSON lines it can have spaces.
+- The id is the first letter of the role, lowercased, and the number after the highest number of that letter among the ids in the file (`charles` with `c1` and `c7` gets `c8`; with none, `c1`). It is also never an id the file already has. The file is read when the reply is written, not when it was opened, so turns added by others meanwhile count. Two writers appending at the very same moment can still choose the same id: there is no lock.
+- A transcript of a tool read through an adapter (Claude Code's sessions, or a tool from the config) is refused with `ErrReadOnly`: only that tool writes it. `convo.CanReply` says so before anything is written.
+
 ## Agent transcripts
 
 Tools that write their own transcript lines are read through an adapter, a value the caller passes in (`convo.Options.Adapters`); osmo keeps no list of them. An adapter has a name, a check on the first non-blank line saying whether the input is this tool's, and a function from one line to a `Record`: a role (empty continues the open turn), an id and parts. A part is text, thinking, a tool call (with the tool's name) or a tool result, and its text is read as Markdown.
