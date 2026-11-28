@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/png"
 	"os"
@@ -297,5 +298,43 @@ func TestLongDiagramScrollsBelowItsNote(t *testing.T) {
 	got := m.Render()
 	if !strings.Contains(got, "not drawn") || !strings.Contains(got, "nodenb") {
 		t.Fatalf("the note stays and the last line is reachable:\n%s", got)
+	}
+}
+
+func TestImageOfABookIsFoundByTheResolver(t *testing.T) {
+	dir := imageDir(t)
+	var asked []string
+	resolve := func(src string) (string, error) {
+		asked = append(asked, src)
+		return filepath.Join(dir, "a.png"), nil
+	}
+	m := newImageTest(t, "![the pic](epub:OEBPS/img/a.png)\n\nalpha.\n", Options{Color: true, Caps: kittyCaps, ImageResolver: resolve})
+	if len(asked) != 0 {
+		t.Fatalf("the image was looked for before it was opened: %v", asked)
+	}
+	m, raw := pressKey(t, m, space)
+	if !strings.Contains(raw, "a=p,U=1,i=1,") || placeholderRows(m) < 5 {
+		t.Fatalf("want the image drawn, wrote %q:\n%s", raw, m.Render())
+	}
+	if len(asked) != 1 || asked[0] != "epub:OEBPS/img/a.png" {
+		t.Errorf("resolver asked for %v", asked)
+	}
+}
+
+func TestImageOfABookWithoutAResolverShowsItsAltText(t *testing.T) {
+	m := newImageTest(t, "![the pic](epub:OEBPS/img/a.png)\n\nalpha.\n", Options{Caps: kittyCaps})
+	m, raw := pressKey(t, m, space)
+	got := m.Render()
+	if raw != "" || !strings.Contains(got, "the pic") || strings.Contains(got, "epub:") || strings.Contains(got, "error") {
+		t.Fatalf("want the alt text alone, wrote %q:\n%s", raw, got)
+	}
+}
+
+func TestImageOfABookThatCannotBeExtractedShowsWhy(t *testing.T) {
+	resolve := func(string) (string, error) { return "", errors.New("image is larger than 32 MiB") }
+	m := newImageTest(t, "![the pic](epub:OEBPS/img/a.png)\n\nalpha.\n", Options{Caps: kittyCaps, ImageResolver: resolve})
+	m, _ = pressKey(t, m, space)
+	if got := m.Render(); !strings.Contains(got, "larger than 32 MiB") {
+		t.Fatalf("want the failure shown:\n%s", got)
 	}
 }

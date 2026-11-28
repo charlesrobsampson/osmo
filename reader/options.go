@@ -32,6 +32,11 @@ type Options struct {
 	// ImageDir is what an image's relative path is read from; FromPath sets it.
 	ImageDir string
 
+	// ImageResolver finds the file of an image inside a book (a source that starts
+	// with doc.EPUBImageSource), extracting it first if need be. nil shows such an
+	// image as its alt text.
+	ImageResolver func(src string) (path string, err error)
+
 	// Color draws with Theme (nil is the default theme). Off is plain text.
 	Color bool
 	Theme *Theme

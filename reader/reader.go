@@ -81,6 +81,8 @@ func New(d *doc.Document, o Options) (Model, error) {
 		Preset:    o.Preset,
 		SaveEvery: o.SaveEvery,
 		ImageDir:  o.ImageDir,
+
+		ImageResolver: o.ImageResolver,
 		Save: func(pos, wpm int) error {
 			p := Position{pos, wpm}
 			out.saved = &p
