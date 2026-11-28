@@ -54,8 +54,26 @@ with its pivot letter on a fixed column, and three rows at the bottom: the
 current section title, then the speed, how far along you are and the time left, then
 a message row that is blank until a message or the command line needs it, so nothing
 above it moves. On a screen under six rows there is no room for it and a message
-takes the place of the progress row. It starts paused. Files ending in `.md` or `.markdown` are read as Markdown, any
-other file as plain text. The reader needs a terminal.
+takes the place of the progress row. It starts paused. Files ending in `.md` or `.markdown` are read as Markdown,
+`.json` and `.jsonc` as JSON (below), any other file as plain text. The reader needs
+a terminal.
+
+### JSON
+
+A JSON or JSONC file is read as a tree that follows its keys. Each key is a heading,
+nested by depth (so `w` and `e` and the section commands work), a scalar is read as
+`name: osmo` under its key, and an array of scalars is one list. Keys deeper than
+level 6 become level 6 headings titled with their path, `f › g › h`. An array of
+objects gets a heading for each item, `[0]`, `[1]`, followed by the item's `name`,
+`id` or `title` when it has one (`[1] bob`). Key order is the file's. Comments
+(`//` and `/* */`) are read as text in their place: above a key they start its
+section, at the end of a line they follow that line's value, at the top of the file
+they come before the first heading. A comment at the end of an object or array is
+read with that object, before its members. A trailing comma and a byte order mark are
+fine. Text piped in, and a file with no extension, are read this way when they start
+with `{` or `[` and are JSON. A `.json` file that is not valid JSON is read as plain
+text, and the status row says `not valid JSON, reading as text (line 3)` until the
+first key.
 
 | Key | Does |
 |---|---|

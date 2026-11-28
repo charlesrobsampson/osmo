@@ -33,6 +33,14 @@ to the surface is always a reviewed change to that file.
 - `doc.Word`, `Span`, `Heading` and `Block` are plain values. Changing a copy changes
   nothing. A heading's `Parent` is the index of an earlier heading with a lower
   level, or -1.
+- `doc.ParseJSON` reads JSON and JSONC (comments, trailing commas, a byte order mark)
+  as a section tree: keys are headings, array items are `[n]` headings, comments
+  are text in their place. Input that is not JSON gives a `*JSONError` with the line
+  of the first error. `Read` and `Load` take `FormatJSON` for `.json` and `.jsonc`
+  and fall back to text, with `Document.Note` saying so (`Note` is a remark a host
+  can show once; it is empty otherwise). `FormatAuto` is JSON when the input starts
+  with `{` or `[` and parses, else text; `Load` uses it for a file with no extension that is at most `SniffBytes`, the same
+  limit `Detect` has; `Read` itself has no such limit.
 - `doc.Read`, `Load`, `Open`, `ParseText`, `ParseMarkdown`, `FormatOf`, `Detect`,
   `UnsupportedKind`, `LooksLikeText` and the limits `MaxSize` and `SniffBytes`.
   Errors match `ErrUnsupported`, `ErrTooLarge` and `ErrNoInput` with `errors.Is`;
