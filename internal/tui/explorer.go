@@ -39,7 +39,7 @@ type ExplorerOptions struct {
 type Explorer struct {
 	opts     ExplorerOptions
 	tree     *explorer.Tree
-	progress map[string]explorerProgressMsg // by path; a path is here once asked for
+	progress map[string]explorerProgressMsg // by path on disk; a path is here once asked for
 	message  string
 	top      int
 	width    int
@@ -352,13 +352,14 @@ func (e Explorer) measureVisible() tea.Cmd {
 	rows := e.listed()
 	for i := e.top; i < min(e.top+e.listRows(), len(rows)); i++ {
 		r := rows[i]
-		if _, asked := e.progress[r.Path]; asked || r.Dir || !r.Kind.Readable() || r.Size == 0 {
+		disk := e.onDisk(r.Path)
+		if _, asked := e.progress[disk]; asked || r.Dir || !r.Kind.Readable() || r.Size == 0 {
 			continue
 		}
-		e.progress[r.Path] = explorerProgressMsg{path: r.Path}
+		e.progress[disk] = explorerProgressMsg{path: disk}
 		cmds = append(cmds, func() tea.Msg {
-			p, err := explorer.Measure(e.opts.Store, e.tree.FS(), r.Path, e.onDisk(r.Path))
-			return explorerProgressMsg{r.Path, p, err, true}
+			p, err := explorer.Measure(e.opts.Store, e.tree.FS(), r.Path, disk)
+			return explorerProgressMsg{disk, p, err, true}
 		})
 	}
 	return tea.Batch(cmds...)
@@ -527,7 +528,7 @@ func (e Explorer) info(r explorer.Row) string {
 	case r.Kind == explorer.Empty:
 		return words(0)
 	}
-	p, ok := e.progress[r.Path]
+	p, ok := e.progress[e.onDisk(r.Path)]
 	switch {
 	case !ok || !p.ready:
 		return "…"
