@@ -5,13 +5,19 @@ const (
 	MaxSize		= 64 << 20
 )
 
+const EPUBImageSource = "epub:"
+
 const MaxHeadingLevel = 6
 
 var ErrNoInput = errors.New("nothing to read")
 
+var ErrProtected = errors.New("book is protected")
+
 var ErrTooLarge = errors.New("input is too large")
 
 var ErrUnsupported = errors.New("unsupported file type")
+
+func ExtractEPUBImage(r io.ReaderAt, size int64, src string, w io.Writer, maxBytes int64) error
 
 func LooksLikeText(b []byte) bool
 
@@ -53,6 +59,8 @@ type Document struct {
 
 func Load(path string) (*Document, error)
 
+func ParseEPUB(r io.ReaderAt, size int64, lim EPUBLimits) (*Document, error)
+
 func ParseJSON(r io.Reader) (*Document, error)
 
 func ParseMarkdown(r io.Reader) (*Document, error)
@@ -60,6 +68,8 @@ func ParseMarkdown(r io.Reader) (*Document, error)
 func ParseText(r io.Reader) (*Document, error)
 
 func Read(r io.Reader, name string, f Format) (*Document, error)
+
+func (d *Document) Author() string
 
 func (d *Document) Block(i int) (Block, bool)
 
@@ -91,6 +101,8 @@ func (d *Document) SentenceOf(pos int) (int, bool)
 
 func (d *Document) Sentences() iter.Seq2[int, Span]
 
+func (d *Document) Title() string
+
 func (d *Document) Word(pos int) (Word, bool)
 
 func (d *Document) WordCount() int
@@ -99,6 +111,11 @@ func (d *Document) WordText(pos int) string
 
 func (d *Document) Words() iter.Seq2[int, Word]
 
+type EPUBLimits struct {
+	MaxUncompressed	int64
+	MaxEntries	int
+}
+
 type Format int
 
 const (
@@ -106,6 +123,7 @@ const (
 	FormatMarkdown
 	FormatJSON
 	FormatAuto
+	FormatEPUB
 )
 
 func FormatOf(name string) Format
@@ -135,6 +153,7 @@ const (
 	Other
 	TooLarge
 	JSON
+	Book
 )
 
 func Detect(name string, size int64, head []byte) Kind

@@ -93,6 +93,11 @@ type Options struct {
 	// document's directory; empty for a document with no file.
 	ImageDir string
 
+	// ImageResolver finds the file of an image whose source is epub:, a picture
+	// inside a book, and may extract it first. nil shows such an image as its
+	// alt text.
+	ImageResolver func(src string) (path string, err error)
+
 	// Caps says whether the terminal draws images, and ImageOpener opens a file
 	// in the system viewer when it does not (nil when there is none). With
 	// neither, an image shows as its alt text and path.

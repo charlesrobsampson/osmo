@@ -20,17 +20,20 @@ const (
 	FormatText Format = iota
 	FormatMarkdown
 	FormatJSON // JSON and JSONC; input that is not JSON reads as text, with a Note
-	FormatAuto // text, or JSON when the input starts with { or [ and is JSON
+	FormatAuto // text, JSON when the input starts with { or [ and is JSON, or an EPUB book when it is one
+	FormatEPUB // an EPUB book, read as a section tree
 )
 
 // FormatOf is FormatMarkdown for a name ending in .md or .markdown, FormatJSON for
-// .json or .jsonc, and FormatText for any other.
+// .json or .jsonc, FormatEPUB for .epub, and FormatText for any other.
 func FormatOf(name string) Format {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".md", ".markdown":
 		return FormatMarkdown
 	case ".json", ".jsonc":
 		return FormatJSON
+	case ".epub":
+		return FormatEPUB
 	}
 	return FormatText
 }
@@ -62,7 +65,7 @@ func unsupported(name, kind string) error {
 }
 
 // Read parses r, called name in error messages, as f. It refuses input that is not
-// text (ErrUnsupported), input over MaxSize bytes (ErrTooLarge) and input with no
+// text or an EPUB book (ErrUnsupported), input over MaxSize bytes (ErrTooLarge) and input with no
 // bytes (ErrNoInput), and reads nothing beyond MaxSize+1 bytes.
 func Read(r io.Reader, name string, f Format) (*Document, error) {
 	br := bufio.NewReaderSize(r, SniffBytes)
@@ -72,6 +75,20 @@ func Read(r io.Reader, name string, f Format) (*Document, error) {
 	}
 	if len(head) == 0 {
 		return nil, &refusal{"nothing to read on " + name, ErrNoInput}
+	}
+	if f == FormatEPUB || (f == FormatAuto && isEPUBHead(head)) {
+		data, err := io.ReadAll(&io.LimitedReader{R: br, N: MaxSize + 1})
+		if err != nil {
+			return nil, fmt.Errorf("cannot read %s: %w", name, err)
+		}
+		if len(data) > MaxSize {
+			return nil, &refusal{fmt.Sprintf("%s is larger than %d MiB", name, MaxSize>>20), ErrTooLarge}
+		}
+		d, err := ParseEPUB(bytes.NewReader(data), int64(len(data)), EPUBLimits{})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return d, nil
 	}
 	if len(head) == SniffBytes {
 		// A full sample may end inside a character; a short one is the whole input.
@@ -148,7 +165,8 @@ func openError(path string, err error) error {
 }
 
 // Load reads the file at path, as Markdown for .md and .markdown, as JSON for .json
-// and .jsonc, and as plain text otherwise; a name with no extension is JSON when
+// and .jsonc, as an EPUB book for .epub or any file that starts like one, and as
+// plain text otherwise; a name with no extension is JSON when
 // the file is at most SniffBytes, starts with { or [ and is JSON, as Detect says. An empty file is an empty document.
 func Load(path string) (*Document, error) {
 	f, err := Open(path)
@@ -157,6 +175,30 @@ func Load(path string) (*Document, error) {
 	}
 	defer f.Close()
 	format := FormatOf(path)
+	if format != FormatEPUB {
+		head := make([]byte, epubSniffBytes)
+		n, _ := f.ReadAt(head, 0)
+		if isEPUBHead(head[:n]) {
+			format = FormatEPUB
+		}
+	}
+	if format == FormatEPUB {
+		info, err := f.Stat()
+		if err != nil {
+			return nil, openError(path, err)
+		}
+		switch {
+		case info.Size() == 0:
+			return &Document{}, nil
+		case info.Size() > MaxSize:
+			return nil, &refusal{fmt.Sprintf("%s is larger than %d MiB", path, MaxSize>>20), ErrTooLarge}
+		}
+		d, err := ParseEPUB(f, info.Size(), EPUBLimits{})
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		return d, nil
+	}
 	// Detect only checks a sample, so a larger file with no extension stays text
 	// here too, and the explorer and the reader agree.
 	if info, err := f.Stat(); err == nil && format == FormatText && filepath.Ext(path) == "" && info.Size() <= SniffBytes {
@@ -167,6 +209,17 @@ func Load(path string) (*Document, error) {
 		return &Document{}, nil
 	}
 	return d, err
+}
+
+// epubSniffBytes is enough to see a zip's first entry: the mimetype file an EPUB
+// must start with.
+const epubSniffBytes = 256
+
+// isEPUBHead says head, the start of a file, is a zip whose first entry is the
+// mimetype of an EPUB book.
+func isEPUBHead(head []byte) bool {
+	return bytes.HasPrefix(head, []byte("PK\x03\x04")) &&
+		bytes.Contains(head[:min(len(head), epubSniffBytes)], []byte("mimetypeapplication/epub+zip"))
 }
 
 // startsLikeJSON says the first byte of data after a byte order mark and blanks is

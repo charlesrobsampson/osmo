@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"errors"
 	"os/exec"
 	"strings"
@@ -58,18 +59,28 @@ type imageViewedMsg struct {
 // loadImage finds and reads the image off the update loop, and for the viewer
 // makes the command to run.
 func (m Model) loadImage(b doc.Block, at int) tea.Cmd {
-	c, opener, dir, owner := m.opts.Caps, m.opts.ImageOpener, m.opts.ImageDir, m.engine
+	c, opener, dir, owner, resolve := m.opts.Caps, m.opts.ImageOpener, m.opts.ImageDir, m.engine, m.opts.ImageResolver
 	return func() tea.Msg {
 		img, err := block.ParseImage(b.Raw)
 		if err != nil {
 			return imageLoadedMsg{owner: owner, at: at, err: err}
 		}
 		msg := imageLoadedMsg{owner: owner, at: at, mode: block.Choose(c, img.Src, opener != nil)}
-		if msg.mode == block.Text {
+		fromBook := strings.HasPrefix(img.Src, doc.EPUBImageSource)
+		if msg.mode == block.Text || (fromBook && resolve == nil) {
+			msg.mode = block.Text
 			msg.text = strings.TrimSpace(img.Alt + "  " + img.Src)
+			if fromBook {
+				msg.text = cmp.Or(img.Alt, "image")
+			}
 			return msg
 		}
-		path, err := block.Resolve(dir, img.Src)
+		var path string
+		if fromBook {
+			path, err = resolve(img.Src)
+		} else {
+			path, err = block.Resolve(dir, img.Src)
+		}
 		if err == nil && msg.mode == block.Inline {
 			msg.img, err = block.Load(path)
 			// The extension said a picture and the content says otherwise:

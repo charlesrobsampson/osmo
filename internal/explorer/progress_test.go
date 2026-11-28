@@ -8,6 +8,8 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/internal/epubtest"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 
@@ -77,4 +79,24 @@ func TestPropPercentStaysInRange(t *testing.T) {
 			t.Fatalf("%+v is %d%%", p, c)
 		}
 	})
+}
+
+func TestMeasureCountsABookAsTheReaderDoes(t *testing.T) {
+	book := string(epubtest.Sample(t))
+	for _, file := range []string{"a.epub", "A.EPUB", "renamed"} {
+		t.Run(file, func(t *testing.T) {
+			root := fixture(t, map[string]string{file: book})
+			reader, err := doc.Load(filepath.Join(root, file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := Measure(nil, os.DirFS(root), file, filepath.Join(root, file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Words == 0 || got.Words != reader.WordCount() {
+				t.Errorf("measured %d words, the reader counts %d", got.Words, reader.WordCount())
+			}
+		})
+	}
 }

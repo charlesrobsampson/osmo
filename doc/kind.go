@@ -19,8 +19,6 @@ func UnsupportedKind(path string) (kind string, ok bool) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".pdf":
 		return "PDF", true
-	case ".epub":
-		return "EPUB", true
 	case ".docx":
 		return "Word", true
 	case ".png", ".jpg", ".jpeg", ".gif":
@@ -53,10 +51,13 @@ const (
 	Other                 // binary or a type osmo does not read: left to the system viewer
 	TooLarge              // text, but over MaxSize, which the reader refuses
 	JSON                  // read as JSON: a .json or .jsonc name, or a short extension-less file that parses
+	Book                  // an EPUB book: a zip with an .epub name, or one that starts with the EPUB mimetype
 )
 
 // Readable says the reader can open the file.
-func (k Kind) Readable() bool { return k == Supported || k == Text || k == Empty || k == JSON }
+func (k Kind) Readable() bool {
+	return k == Supported || k == Text || k == Empty || k == JSON || k == Book
+}
 
 // Detect classifies a file from its name, its size and the first SniffBytes of
 // it (or all of it when smaller). The same rules refuse a file in the reader.
@@ -69,6 +70,15 @@ func Detect(name string, size int64, head []byte) Kind {
 	}
 	if _, refused := UnsupportedKind(name); refused {
 		return Other
+	}
+	if strings.EqualFold(filepath.Ext(name), ".epub") {
+		if bytes.HasPrefix(head, []byte("PK\x03\x04")) {
+			return Book
+		}
+		return Other
+	}
+	if isEPUBHead(head) {
+		return Book
 	}
 	whole := int64(len(head)) >= size
 	switch {

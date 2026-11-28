@@ -6,6 +6,8 @@ import (
 	"testing"
 )
 
+const epubHead = "PK\x03\x04\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00mimetypeapplication/epub+zip"
+
 func TestDetect(t *testing.T) {
 	cut := strings.Repeat("a", SniffBytes-1) + "é"
 	tests := []struct {
@@ -41,6 +43,16 @@ func TestDetect(t *testing.T) {
 		{"empty markdown", "a.md", 0, "", Empty},
 		{"pdf by name", "a.pdf", 5, "words", Other},
 		{"png by name", "a.PNG", 5, "words", Other},
+		{"epub by name", "a.epub", 40000, epubHead, Book},
+		{"epub upper case name", "A.EPUB", 40000, "PK\x03\x04 anything", Book},
+		{"epub name that is not a zip", "a.epub", 5, "words", Other},
+		{"epub name with a binary zip start", "a.epub", 5, "PK\x03\x04\x00\x00", Book},
+		{"epub by signature, no extension", "book", 40000, epubHead, Book},
+		{"epub by signature, odd extension", "book.bin", 40000, epubHead, Book},
+		{"zip that is not an epub", "a.bin", 40000, "PK\x03\x04\x14\x00\x00\x00\x08\x00data.txt", Other},
+		{"epub mimetype named zip stays an archive", "a.zip", 40000, epubHead, Other},
+		{"too large epub", "a.epub", MaxSize + 1, epubHead, TooLarge},
+		{"empty epub", "a.epub", 0, "", Empty},
 		{"too large", "a.txt", MaxSize + 1, "words", TooLarge},
 		{"largest allowed", "a.txt", MaxSize, "words", Text},
 		{"character cut at the sample edge", "a.txt", SniffBytes + 100, cut[:SniffBytes], Text},
@@ -66,5 +78,11 @@ func TestDetectLeavesTheSampleAlone(t *testing.T) {
 	Detect("a.txt", 100, head)
 	if !bytes.Equal(head, bytes.Repeat([]byte("é"), 10)) {
 		t.Error("Detect changed its input")
+	}
+}
+
+func TestBookIsReadable(t *testing.T) {
+	if !Book.Readable() {
+		t.Error("Book is not readable")
 	}
 }

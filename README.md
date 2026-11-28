@@ -55,7 +55,7 @@ The same is available to Go programs as the packages `edit` and `edit/tea` (see 
 
 Agent conversations (turn markers or JSON lines) have a documented format in `docs/conversation-format.md`; `osmo --follow` opens them (see Follow mode), along with the session files of coding agents.
 
-An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
+An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
 `osmo file.md` shows the reader: the current word in the middle of the screen
 with its pivot letter on a fixed column, and three rows at the bottom: the
@@ -63,8 +63,29 @@ current section title, then the speed, how far along you are and the time left, 
 a message row that is blank until a message or the command line needs it, so nothing
 above it moves. On a screen under six rows there is no room for it and a message
 takes the place of the progress row. It starts paused. Files ending in `.md` or `.markdown` are read as Markdown,
-`.json` and `.jsonc` as JSON (below), any other file as plain text. The reader needs
+`.json` and `.jsonc` as JSON (below), `.epub` as an EPUB book (below), any other file as plain text. The reader needs
 a terminal.
+
+### EPUB books
+
+`osmo book.epub` reads an EPUB book as a tree of chapters. The chapters come in
+the book's reading order, titled and nested by its table of contents (`toc.ncx`,
+else the `nav` document, else the headings in the chapters, else one section for
+each file), so `w`, `e`, the tree and the section commands work as for Markdown.
+A chapter's own headings nest below its entry, and a chapter the contents does
+not list is read in its place, after the entry before it. Paragraphs, lists and
+quotes are read as text; emphasis and other markup is dropped, and so is anything
+in a `head`, `script`, `style` or `svg`. Tables, code and pictures are blocks as
+in Markdown (see Blocks). A picture is unpacked only when you open it, into
+`cache/epub` under the state directory, and is shown as its alt text when there
+is no state directory. The title row shows the book's title; resume and marks
+work as for any file. A part of the book that cannot be read (a missing file,
+broken markup) is skipped, and the status row says how many until the first key.
+
+A book is refused when it unpacks to more than 256 MiB or holds more than 20,000
+files (a zip bomb), when an entry in it has a name that would leave its folder
+(`../`), and when its content is encrypted (DRM). Nothing from the book is written
+to disk under its own name. `docs/formats.md` lists what each format gives.
 
 ### JSON
 
@@ -468,7 +489,7 @@ text file opens the reader on it, at its saved place; quitting the reader brings
 you back to the list.
 
 The list has three states, cycled with `a` and named in the title row: `text`
-(the default: Markdown, plain text and empty files), `supported` (Markdown only)
+(the default: Markdown, plain text, JSON, EPUB books and empty files), `supported` (Markdown and EPUB books)
 and `all` (every file). A file that is not text (binary, an image, a PDF, or
 over 64 MiB) is only listed in `all`, and Enter opens it in the system viewer
 (`xdg-open`, `open` or `termux-open`), or says there is none. The explorer

@@ -262,6 +262,10 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		title = "stdin"
 	} else if abs, err := filepath.Abs(path); err == nil {
 		opts.ImageDir = filepath.Dir(abs)
+		opts.ImageResolver = bookImages(path, env.store)
+	}
+	if d.Title() != "" {
+		title = d.Title()
 	}
 	var end readEnd
 	// Piped text has no name to remember it by, so only files resume and

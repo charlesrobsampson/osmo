@@ -76,6 +76,8 @@ type Options struct {
 
 	ImageDir	string
 
+	ImageResolver	func(src string) (path string, err error)
+
 	Color	bool
 	Theme	*Theme
 
