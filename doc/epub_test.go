@@ -472,3 +472,52 @@ func TestExtractEPUBImage(t *testing.T) {
 		}
 	}
 }
+
+func TestEPUBDRMFailsClosed(t *testing.T) {
+	tests := []struct{ name, body string }{
+		{"truncated", `<encryption xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"`},
+		{"not xml", "\x00\x01 garbage <<<"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := bookSpec{toc: "ncx", extra: []zipFile{{"META-INF/encryption.xml", tt.body}}}.build(t)
+			if _, err := doc.ParseEPUB(bytes.NewReader(data), int64(len(data)), doc.EPUBLimits{}); !errors.Is(err, doc.ErrProtected) {
+				t.Errorf("error %v, want ErrProtected", err)
+			}
+		})
+	}
+}
+
+func TestEPUBHeadingsNestByRankWithoutSkippingLevels(t *testing.T) {
+	ncx := `<ncx><navMap><navPoint><navLabel><text>Listed</text></navLabel><content src="ch2.xhtml"/></navPoint></navMap></ncx>`
+	tests := []struct {
+		name string
+		spec bookSpec
+		want []headingRow
+	}{
+		{"an unlisted front chapter starts at level 1 and ranks its headings", bookSpec{toc: "ncx", extra: []zipFile{
+			{"OEBPS/toc.ncx", ncx},
+			{"OEBPS/cover.xhtml", xhtml("c", `<h3>Front</h3><p>a</p><h5>Deeper</h5><p>b</p>`)},
+			{"OEBPS/ch2.xhtml", xhtml("c", `<h2>Listed</h2><p>x</p><h4>Skip</h4><p>y</p>`)},
+		}}, []headingRow{{1, "Front", -1}, {2, "Deeper", 0}, {1, "Listed", -1}, {2, "Skip", 2}}},
+		{"without a table of contents the levels are ranks too", bookSpec{toc: "none", headings: true, extra: []zipFile{
+			{"OEBPS/ch1.xhtml", xhtml("c", `<h1>A</h1><p>x</p><h4>B</h4><p>y</p>`)},
+			{"OEBPS/ch2.xhtml", xhtml("c", `<h2>C</h2><p>z</p>`)},
+		}}, []headingRow{{1, "A", -1}, {3, "B", 0}, {2, "C", 0}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := parseBook(t, tt.spec.build(t))
+			if got := headingRows(d); !slices.Equal(got, tt.want) {
+				t.Errorf("headings\n got %v\nwant %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestEPUBBadBytesAreCountedAndTheRestIsRead(t *testing.T) {
+	d := parseBook(t, bookSpec{toc: "none", extra: []zipFile{{"OEBPS/ch3.xhtml", xhtml("x", "<p>good \xff\xfe words</p><p>after it</p>")}}}.build(t))
+	if !strings.Contains(text(d), "after it") || d.Note() == "" {
+		t.Errorf("text %q note %q", text(d), d.Note())
+	}
+}

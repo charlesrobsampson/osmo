@@ -153,19 +153,29 @@ func ParseEPUB(r io.ReaderAt, size int64, lim EPUBLimits) (*Document, error) {
 		book.files[f.Name] = f
 	}
 
-	if data, err := book.read("META-INF/encryption.xml"); err == nil {
+	if _, present := book.files["META-INF/encryption.xml"]; present {
+		// Unreadable or broken, it cannot be shown to hold only fonts, so it refuses.
+		protected := &refusal{"this book is DRM-protected and cannot be read", ErrProtected}
+		data, err := book.read("META-INF/encryption.xml")
+		if errors.Is(err, errBudget) {
+			return nil, err
+		}
+		if err != nil {
+			return nil, protected
+		}
 		dec := newXMLDecoder(bytes.NewReader(data))
 		for {
 			tok, err := dec.Token()
-			if err != nil {
+			if errors.Is(err, io.EOF) {
 				break
 			}
+			if err != nil {
+				return nil, protected
+			}
 			if se, ok := tok.(xml.StartElement); ok && se.Name.Local == "EncryptionMethod" && !fontObfuscation[attr(se, "Algorithm")] {
-				return nil, &refusal{"this book is DRM-protected and cannot be read", ErrProtected}
+				return nil, protected
 			}
 		}
-	} else if errors.Is(err, errBudget) {
-		return nil, err
 	}
 
 	container, err := book.read("META-INF/container.xml")
@@ -329,6 +339,18 @@ func (b *epubBook) tableOfContents(pkg opfPackage, byID map[string]opfItem, opfD
 	return entries, skipped, nil
 }
 
+// rankBelow is how many different h-numbers in used lie strictly between from and
+// to, so nested headings go one level deeper for each used step and never skip.
+func rankBelow(used map[int]bool, from, to int) int {
+	n := 0
+	for h := from + 1; h < to; h++ {
+		if used[h] {
+			n++
+		}
+	}
+	return n
+}
+
 func fileTitle(p string) string {
 	return strings.TrimSuffix(path.Base(p), path.Ext(p))
 }
@@ -341,10 +363,12 @@ func assemble(d *Document, spine []spineItem, chapters []chapter, toc []tocEntry
 		return
 	}
 	minLevel := MaxHeadingLevel + 1
+	used := map[int]bool{}
 	for _, ch := range chapters {
 		for _, it := range ch.items {
 			if it.kind == itemHeading {
 				minLevel = min(minLevel, it.level)
+				used[it.level] = true
 			}
 		}
 	}
@@ -365,7 +389,7 @@ func assemble(d *Document, spine []spineItem, chapters []chapter, toc []tocEntry
 			case itemParagraph:
 				d.addParagraph(it.text)
 			case itemHeading:
-				d.addHeading(it.level-minLevel+1, it.text)
+				d.addHeading(min(1+rankBelow(used, minLevel-1, it.level), MaxHeadingLevel), it.text)
 			case itemBlock:
 				it.block.Pos = len(d.words)
 				d.blocks = append(d.blocks, it.block)
@@ -394,10 +418,12 @@ func assembleWithTOC(d *Document, spine []spineItem, chapters []chapter, toc []t
 		}
 		ch := chapters[i]
 		minN := MaxHeadingLevel + 1
+		used := map[int]bool{}
 		ids := map[string]bool{}
 		for _, it := range ch.items {
 			if it.kind == itemHeading {
 				minN = min(minN, it.level)
+				used[it.level] = true
 			}
 			for _, id := range it.ids {
 				ids[id] = true
@@ -443,7 +469,7 @@ func assembleWithTOC(d *Document, spine []spineItem, chapters []chapter, toc []t
 					anchor, lastTitle = it.level, ""
 					continue
 				}
-				d.addHeading(min(level+max(1, it.level-anchor), MaxHeadingLevel), it.text)
+				d.addHeading(min(level+1+rankBelow(used, anchor, it.level), MaxHeadingLevel), it.text)
 			}
 		}
 		emitAt(ch.tailIDs)

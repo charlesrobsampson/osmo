@@ -9,7 +9,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 type chapterItemKind int
@@ -204,6 +203,7 @@ func parseChapter(data []byte, dir string, has func(string) bool) chapter {
 				break
 			}
 			flush()
+			ch.skipped++
 			base, prefix = base+consumed, standIn
 			stack, skipDepth, heading, preDepth, tableDeep, inCell = nil, 0, 0, 0, 0, false
 			dec = newXMLDecoder(io.MultiReader(strings.NewReader(prefix), bytes.NewReader(data[base:])))
@@ -327,9 +327,11 @@ func parseChapter(data []byte, dir string, has func(string) bool) chapter {
 				if tableDeep > 0 && !inCell {
 					continue
 				}
-				if utf8.Valid(t) {
-					out().Write(t)
+				clean := strings.ToValidUTF8(string(t), "")
+				if len(clean) != len(t) {
+					ch.skipped++
 				}
+				out().WriteString(clean)
 			}
 		}
 	}
