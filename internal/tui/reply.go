@@ -87,6 +87,9 @@ func (m *Model) startReply() tea.Cmd {
 
 func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 	st := ext[replyState](m, replyExt)
+	if !st.editing {
+		return m, nil // an editor that is not ours
+	}
 	st.editing = false
 	switch {
 	case msg.Err != nil:

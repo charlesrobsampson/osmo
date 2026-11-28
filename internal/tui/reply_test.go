@@ -276,3 +276,11 @@ func TestReplyNoteShowsNextToTheFollowNotes(t *testing.T) {
 		t.Errorf("the reply note is hidden:\n%s", got)
 	}
 }
+
+func TestReplyIgnoresAnEditorItDidNotOpen(t *testing.T) {
+	r := newReply(t, followStart, "user")
+	r.m, _ = send(t, r.m, edittea.DoneMsg{Result: edit.Result{Text: "someone else's text"}})
+	if r.rep.calls != 0 || r.disk() != followStart {
+		t.Errorf("a foreign editor result became a reply: %q", r.disk())
+	}
+}
