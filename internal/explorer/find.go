@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"bufio"
+	"context"
 	"io/fs"
 	"path"
 	"slices"
@@ -23,22 +24,29 @@ type Match struct {
 	Score int
 }
 
-// Result is what Find found, with figures for diagnosing a slow search.
+// Result is what Find found.
 type Result struct {
 	Matches   []Match // best first
-	Visited   int     // folders read
 	Truncated bool    // there were more matches than MaxFindResults
 }
 
 // Find looks through the whole tree, not only the folders that are open, for
 // files and folders whose name contains the letters of query in order, best
-// match first. Files the show state hides are left out.
-func Find(fsys fs.FS, query string, show Show) Result {
-	query = strings.ToLower(query)
-	var r Result
-	if query == "" {
-		return r
+// match first. Files the show state hides are left out. It stops and finds
+// nothing once ctx is done, so a search that a newer query has replaced does
+// not keep walking.
+func Find(ctx context.Context, fsys fs.FS, query string, show Show) Result {
+	needle := []rune(strings.ToLower(query))
+	if len(needle) == 0 {
+		return Result{}
 	}
+	type candidate struct {
+		dir   string
+		entry fs.DirEntry
+		score int
+		path  string
+	}
+	var candidates []candidate
 	skipped := skippedFolders(fsys)
 	type visit struct {
 		dir   string
@@ -46,62 +54,72 @@ func Find(fsys fs.FS, query string, show Show) Result {
 	}
 	queue := []visit{{".", 0}}
 	for len(queue) > 0 {
+		if ctx.Err() != nil {
+			return Result{}
+		}
 		v := queue[0]
 		queue = queue[1:]
 		des, err := fs.ReadDir(fsys, v.dir)
 		if err != nil {
 			continue
 		}
-		r.Visited++
 		for _, de := range des {
 			name := de.Name()
 			if strings.HasPrefix(name, ".") {
 				continue
 			}
 			if de.IsDir() {
-				if v.depth < MaxFindDepth && !skipped[name] {
+				if skipped[name] {
+					continue
+				}
+				if v.depth < MaxFindDepth {
 					queue = append(queue, visit{path.Join(v.dir, name), v.depth + 1})
 				}
 			}
-			s, ok := score(strings.ToLower(name), query)
-			if !ok {
-				continue
+			if s, ok := score([]rune(strings.ToLower(name)), needle); ok {
+				candidates = append(candidates, candidate{v.dir, de, s, path.Join(v.dir, name)})
 			}
-			// Only a name that fits is read, so a search over a big tree does
-			// not open every file in it.
-			e, ok := entryOf(fsys, v.dir, de)
-			if !ok || (!e.Dir && !show.Includes(e.Kind)) || (e.Dir && skipped[name]) {
-				continue
-			}
-			r.Matches = append(r.Matches, Match{Entry: e, Score: s})
 		}
 	}
-	slices.SortStableFunc(r.Matches, func(a, b Match) int {
-		if a.Score != b.Score {
-			return b.Score - a.Score
+	slices.SortStableFunc(candidates, func(a, b candidate) int {
+		if a.score != b.score {
+			return b.score - a.score
 		}
-		if da, db := strings.Count(a.Path, "/"), strings.Count(b.Path, "/"); da != db {
+		if da, db := strings.Count(a.path, "/"), strings.Count(b.path, "/"); da != db {
 			return da - db
 		}
-		return strings.Compare(a.Path, b.Path)
+		return strings.Compare(a.path, b.path)
 	})
-	if r.Truncated = len(r.Matches) > MaxFindResults; r.Truncated {
-		r.Matches = r.Matches[:MaxFindResults]
+	// Only the names that fit are read, best first and no more than are
+	// returned, so a short query over a big tree does not open every file.
+	var r Result
+	for _, c := range candidates {
+		if ctx.Err() != nil {
+			return Result{}
+		}
+		e, ok := entryOf(fsys, c.dir, c.entry)
+		if !ok || (!e.Dir && !show.Includes(e.Kind)) {
+			continue
+		}
+		if len(r.Matches) == MaxFindResults {
+			r.Truncated = true
+			break
+		}
+		r.Matches = append(r.Matches, Match{Entry: e, Score: c.score})
 	}
 	return r
 }
 
-// score says how well query (lower case) fits name (lower case), higher being
-// better. Letters together beat letters apart, and a start of the name or of a
-// word beats the middle of one.
-func score(name, query string) (int, bool) {
+// score says how well query fits name (both lower case), higher being better.
+// Letters together beat letters apart, and a start of the name or of a word
+// beats the middle of one. Both are runes, so a letter that takes more than
+// one byte is one letter.
+func score(name, query []rune) (int, bool) {
 	best, found := 0, false
-	for from := 0; ; {
-		i := strings.Index(name[from:], query)
-		if i < 0 {
-			break
+	for i := 0; i+len(query) <= len(name); i++ {
+		if !slices.Equal(name[i:i+len(query)], query) {
+			continue
 		}
-		i += from
 		s := 1000 - i - (len(name) - len(query))
 		switch {
 		case i == 0:
@@ -112,14 +130,13 @@ func score(name, query string) (int, bool) {
 		if !found || s > best {
 			best, found = s, true
 		}
-		from = i + 1
 	}
 	if found {
 		return best, true
 	}
 	s, at := 500, -1
-	for _, q := range []byte(query) {
-		next := strings.IndexByte(name[at+1:], q)
+	for _, q := range query {
+		next := slices.Index(name[at+1:], q)
 		if next < 0 {
 			return 0, false
 		}
@@ -137,7 +154,7 @@ func score(name, query string) (int, bool) {
 	return s, true
 }
 
-func isBoundary(b byte) bool { return strings.IndexByte("-_. ", b) >= 0 }
+func isBoundary(r rune) bool { return strings.ContainsRune("-_. ", r) }
 
 // skippedFolders is the names of the folders Find leaves alone. Of the root
 // .gitignore only plain names are used (a line like build or /build/): a line

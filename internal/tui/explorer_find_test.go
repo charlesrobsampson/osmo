@@ -251,3 +251,15 @@ func TestExplorerModesFitThePlainScreen(t *testing.T) {
 		}
 	}
 }
+
+func TestExplorerFindStopsWhenTheQueryChanges(t *testing.T) {
+	_, e := newExplorerRig(t, findFiles)
+	e = e.keys(t, "f")
+	m, old := e.Update(press('s'))
+	m, _ = m.(Explorer).Update(press('t'))
+	found, ok := old().(explorerFoundMsg)
+	if !ok || len(found.Matches) != 0 {
+		t.Errorf("the search for the old query went on: %#v", found)
+	}
+	_ = m
+}

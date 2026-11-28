@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -41,9 +42,10 @@ type Explorer struct {
 	height   int
 
 	mode    explorerMode
-	input   string           // the filter or the query being typed
-	query   int              // which find the answer is for: an older answer is dropped
-	matches []explorer.Match // what find found
+	input   string             // the filter or the query being typed
+	query   int                // which find the answer is for: an older answer is dropped
+	stop    context.CancelFunc // ends the find running for query; nil when none
+	matches []explorer.Match   // what find found
 	recents []string
 	pick    int // the cursor in the matches or the recents
 }
@@ -173,13 +175,13 @@ func (e Explorer) pressRecent(name string) (Explorer, tea.Cmd) {
 func (e Explorer) typing(msg tea.KeyPressMsg) (Explorer, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
-		return e, e.done("")
+		return e.supersede(), e.done("")
 	case "esc":
 		if e.mode == filtering {
 			e.tree.SetFilter("")
 		}
 		e.mode, e.matches, e.top = browsing, nil, 0
-		e.query++
+		e = e.supersede()
 	case "enter":
 		if e.mode == filtering {
 			e.mode = browsing
@@ -221,13 +223,26 @@ func (e Explorer) retext() (Explorer, tea.Cmd) {
 		e.tree.SetFilter(e.input)
 		return e, nil
 	}
-	e.query++
+	e = e.supersede()
 	e.matches, e.pick = nil, 0
 	if e.input == "" {
 		return e, nil
 	}
+	ctx, stop := context.WithCancel(context.Background())
+	e.stop = stop
 	query, text, fsys, show := e.query, e.input, e.tree.FS(), e.tree.Show()
-	return e, func() tea.Msg { return explorerFoundMsg{query, explorer.Find(fsys, text, show)} }
+	return e, func() tea.Msg { return explorerFoundMsg{query, explorer.Find(ctx, fsys, text, show)} }
+}
+
+// supersede ends the find that is running, if any, and drops its answer, which
+// is for a query nobody is waiting on.
+func (e Explorer) supersede() Explorer {
+	if e.stop != nil {
+		e.stop()
+		e.stop = nil
+	}
+	e.query++
+	return e
 }
 
 // openMatch acts on the match under the cursor: a folder is shown in the tree
@@ -238,7 +253,7 @@ func (e Explorer) openMatch() (Explorer, tea.Cmd) {
 	}
 	m := e.matches[e.pick].Entry
 	e.mode, e.matches, e.top = browsing, nil, 0
-	e.query++
+	e = e.supersede()
 	if m.Dir {
 		e.tree.Reveal(m.Path, true)
 		return e, nil
