@@ -269,3 +269,46 @@ func TestPickingInTheExplorerRecordsIt(t *testing.T) {
 		t.Errorf("%d runs: want explorer, reader, explorer, reader (from recents), explorer", calls)
 	}
 }
+
+func TestFolderCanGoUpAndReadAFileThere(t *testing.T) {
+	parent := t.TempDir()
+	sub := filepath.Join(parent, "lib")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for p, text := range map[string]string{filepath.Join(sub, "s.md"): "# Inside", filepath.Join(parent, "p.md"): "# Outside doc"} {
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1"}, true)
+	f.env.getwd = func() (string, error) { return t.TempDir(), nil }
+	f.env.store = &state.Store{Dir: filepath.Join(t.TempDir(), "osmo")}
+	var seen []tea.Model
+	var back string
+	h, j := tea.KeyPressMsg{Code: 'h', Text: "h"}, tea.KeyPressMsg{Code: 'j', Text: "j"}
+	f.env.start = func(m tea.Model, _ io.Reader) error {
+		seen = append(seen, m)
+		switch len(seen) {
+		case 1:
+			screen(t, m, h, j, j, enter) // up, then lib/'s s.md, then p.md
+		case 3:
+			_, back = screen(t, m)
+			screen(t, m, quit)
+		}
+		return nil
+	}
+	var out, errb bytes.Buffer
+	if code := runWith([]string{sub}, &out, &errb, f.env); code != 0 {
+		t.Fatalf("code %d, stderr %q", code, errb.String())
+	}
+	if len(seen) != 3 {
+		t.Fatalf("started %d times, want explorer, reader, explorer", len(seen))
+	}
+	if _, v := screen(t, seen[1]); !strings.Contains(v, "Outside") {
+		t.Errorf("the reader is not on p.md:\n%s", v)
+	}
+	if !strings.Contains(back, "> p.md") || !strings.Contains(back, "lib/") {
+		t.Errorf("the explorer did not come back on the parent folder:\n%s", back)
+	}
+}

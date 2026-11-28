@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,7 +58,8 @@ func openExplorer(cfg config.Config, env environment, root string) error {
 	// folders still open and the cursor on the file that was read.
 	tree := explorer.New(os.DirFS(root), explorer.ShowText)
 	for {
-		picked, err := pickFile(root, tree, false, cfg, env)
+		picked, upRoot, err := pickFile(root, tree, false, cfg, env)
+		root = upRoot
 		if err != nil || picked == "" {
 			return err
 		}
@@ -69,22 +71,30 @@ func openExplorer(cfg config.Config, env environment, root string) error {
 
 // pickFile shows the tree until a text file is picked and returns its path. It
 // returns "" when the explorer is quit, or, with fromReader, when it goes back
-// to the reader it was opened from.
-func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Config, env environment) (string, error) {
+// to the reader it was opened from. It also returns the folder the tree ended
+// up listing, which is not root when the user went up.
+func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Config, env environment) (string, string, error) {
 	input, closeInput, err := env.keys()
 	if err != nil {
-		return "", err
+		return "", root, err
 	}
 	defer closeInput()
 	color, altScreen := screenCaps(cfg, env.getenv)
 	var picked string
 	opts := tui.ExplorerOptions{
-		Root:      root,
-		Tree:      tree,
-		Store:     env.store,
-		Opener:    env.opener,
-		Color:     color,
-		AltScreen: altScreen,
+		Root:   root,
+		Tree:   tree,
+		Store:  env.store,
+		Opener: env.opener,
+		OpenDir: func(dir string) (fs.FS, error) {
+			if _, err := os.ReadDir(dir); err != nil {
+				return nil, err
+			}
+			return os.DirFS(dir), nil
+		},
+		RootChanged: func(dir string) { root = dir },
+		Color:       color,
+		AltScreen:   altScreen,
 		Done: func(path string) tea.Cmd {
 			picked = path
 			return tea.Quit
@@ -94,5 +104,5 @@ func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Conf
 		opts.Back = func() tea.Cmd { return tea.Quit }
 	}
 	err = env.start(tui.NewExplorer(opts), input)
-	return picked, err
+	return picked, root, err
 }

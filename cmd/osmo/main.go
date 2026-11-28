@@ -166,7 +166,7 @@ func openReader(src source, cfg config.Config, env environment) error {
 			if i := slices.IndexFunc(tree.Rows(), func(r explorer.Row) bool { return r.Path == filepath.Base(document) }); i >= 0 {
 				tree.Move(i - tree.Cursor())
 			}
-			picked, err := pickFile(dir, tree, true, next.settings.cfg, env)
+			picked, _, err := pickFile(dir, tree, true, next.settings.cfg, env)
 			if err != nil {
 				return err
 			}

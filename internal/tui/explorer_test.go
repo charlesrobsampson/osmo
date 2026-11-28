@@ -109,6 +109,8 @@ func (e Explorer) key(t *testing.T, keys ...string) Explorer {
 			msg = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 		case "esc":
 			msg = tea.KeyPressMsg{Code: tea.KeyEscape}
+		case "left":
+			msg = tea.KeyPressMsg{Code: tea.KeyLeft}
 		default:
 			msg = press([]rune(k)[0])
 		}
