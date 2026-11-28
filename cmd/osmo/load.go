@@ -34,6 +34,7 @@ type environment struct {
 	opener     block.Opener                             // opens an image in the system viewer; nil means none
 	clock      timing.Clock                             // times the polling of a followed file; nil is the real clock
 	noConfig   bool                                     // --no-config: this run does not own the config file
+	format     string                                   // --format: how a followed conversation is read; empty is auto
 }
 
 func systemEnv() environment {

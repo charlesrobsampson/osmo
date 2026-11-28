@@ -10,14 +10,15 @@ import (
 type sourceKind int
 
 const (
-	fromNone    sourceKind = iota // nothing to read: no path, nothing piped
-	fromFile                      // a path on the command line
-	fromStdin                     // piped or redirected standard input
-	fromLast                      // -c: the last document read
-	fromFolder                    // a folder on the command line
-	fromLibrary                   // -L: the library folder from the config
-	followFile                    // --follow with a path: a conversation that grows
-	followStdin                   // --follow with piped text
+	fromNone     sourceKind = iota // nothing to read: no path, nothing piped
+	fromFile                       // a path on the command line
+	fromStdin                      // piped or redirected standard input
+	fromLast                       // -c: the last document read
+	fromFolder                     // a folder on the command line
+	fromLibrary                    // -L: the library folder from the config
+	followFile                     // --follow with a path: a conversation that grows
+	followStdin                    // --follow with piped text
+	followFolder                   // --follow with a folder: the newest transcript in it
 )
 
 // source is the chosen input.
@@ -36,7 +37,7 @@ func selectInput(opts options, stdinData bool) (source, error) {
 	case opts.library && (opts.resume || opts.path != ""):
 		return source{}, errors.New("-L lists the library and cannot be combined with -c or a path")
 	case opts.follow && (opts.resume || opts.library):
-		return source{}, errors.New("--follow reads a file or standard input and cannot be combined with -c or -L")
+		return source{}, errors.New("--follow reads a file, a folder or standard input and cannot be combined with -c or -L")
 	case opts.resume:
 		return source{kind: fromLast}, nil
 	case opts.library:
