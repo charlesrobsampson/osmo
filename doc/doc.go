@@ -1,5 +1,15 @@
-// Package doc is the document model (words with positions, sentences, paragraphs,
-// headings and blocks) and the plain text and Markdown parsers that build it.
+// Package doc turns text into a read-only document that a program can navigate:
+// words with positions, sentences, paragraphs, headings with levels and parents,
+// and marked blocks (table, code, image, diagram). It reads plain text and
+// Markdown, from bytes (ParseText, ParseMarkdown), from any reader (Read) or from a
+// file (Load), and refuses input that is not text or is over MaxSize. Detect and
+// UnsupportedKind tell what a file is from its name and its first bytes. Package
+// doc/convo reads agent conversations into the same kind of document.
+//
+// A Document never changes after it is returned, so it can be shared between
+// goroutines. Builder is the one way to join documents. The package never writes
+// to the terminal and never reads the environment or the home directory. What is
+// public and stable is stated in docs/api.md.
 //
 // Words are runs of non-whitespace, so punctuation, quotes and URLs stay attached.
 // An em-dash joined to words with no spaces ends its word ("wait—what" is

@@ -1,6 +1,6 @@
 # Conversation format
 
-An agent conversation is a list of turns. Each turn has a role, some text, and optionally an id and a flag saying the agent needs a decision. osmo reads two forms, and `internal/convo` turns either into a `doc.Document` in which every turn is a level-1 section titled with its role, so section navigation works on a conversation. The text of a turn is Markdown, and the headings in it are sections nested under the turn.
+An agent conversation is a list of turns. Each turn has a role, some text, and optionally an id and a flag saying the agent needs a decision. osmo reads two forms, and `doc/convo` turns either into a `doc.Document` in which every turn is a level-1 section titled with its role, so section navigation works on a conversation. The text of a turn is Markdown, and the headings in it are sections nested under the turn.
 
 ## Plain text with turn markers
 
