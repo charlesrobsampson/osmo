@@ -1,0 +1,61 @@
+var (
+	ErrNoEditor = errors.New("no editor found: set $VISUAL or $EDITOR")
+
+	ErrContextWithPath = errors.New("context cannot be shown when editing a file in place")
+)
+
+type Placement string
+
+const (
+	Beside  Placement = "beside"
+	Below   Placement = "below"
+	Window  Placement = "window"
+	Replace Placement = "replace"
+)
+
+func ParsePlacement(s string) (Placement, error)
+
+type Prepared struct {
+	// contains filtered or unexported fields
+}
+
+func Prepare(req Request) (*Prepared, error)
+
+func (p *Prepared) Close()
+
+func (p *Prepared) Command() *exec.Cmd
+
+func (p *Prepared) Finish(runErr error) (Result, error)
+
+func (p *Prepared) Run(ctx context.Context) (Result, error)
+
+func (p *Prepared) Split() bool
+
+type Request struct {
+	Text      string
+	Path      string
+	Context   string
+	Comment   string
+	Ext       string
+	Placement Placement
+	Editor    string
+	Title     string
+
+	Getenv func(string) string
+	Poll   time.Duration
+
+	OnSave func(Result)
+
+	Stdin, Stdout, Stderr *os.File
+
+	Logger *slog.Logger
+}
+
+type Result struct {
+	Text      string
+	Changed   bool
+	Cancelled bool
+}
+
+func Run(ctx context.Context, req Request) (Result, error)
+

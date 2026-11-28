@@ -24,6 +24,17 @@ Flags go before the path. A path cannot be combined with `-c`.
 
 `osmo keys` lists the keys in use and any clash (see Changing keys).
 
+## Edit
+
+`osmo edit [--context file] [--comment prefix] [--placement p] [file]` opens your own editor (`$VISUAL`, then `$EDITOR`, then `vi`).
+
+- With a file, the file is edited in place and nothing is printed.
+- Without one, you write a new text; on success it is printed to standard output, and nothing is printed and the exit code is 1 when you cancel (the editor exits non-zero, or the text is left empty).
+- `--context file` shows that text above the draft as comment lines (`--comment` sets the prefix, default `# `). The lines are removed from what is printed. It cannot be combined with a file.
+- Inside tmux the editor opens in a split beside your pane (`--placement below`, `window` or `replace` to change that). Outside tmux, or with tmux older than 3.0, it takes the terminal.
+
+The same is available to Go programs as the packages `edit` and `edit/tea` (see docs/api.md).
+
 ## Input
 
 - `osmo path` reads a file.
