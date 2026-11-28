@@ -55,6 +55,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	if code, ok := runKeysCommand(args, stdout, stderr, env); ok {
 		return code
 	}
+	if code, ok := runEditCommand(args, stdout, stderr, env); ok {
+		return code
+	}
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -377,6 +380,7 @@ func usage(w io.Writer) {
        osmo config check    check the config file
        osmo keys            list the keys in use and any clash
        osmo colors          show the 256 colors with their numbers, and the ones in use
+       osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
 
 flags:
   -c           continue: resume the last document
@@ -388,6 +392,11 @@ flags:
   --no-config  ignore the config file
   --version    print the version and exit
   --help       show this help
+
+osmo edit flags:
+  --context file    show this text above the draft as comment lines
+  --comment prefix  prefix of the context lines (default "# ")
+  --placement p     beside (default), below, window or replace; outside tmux the editor takes the terminal
 `)
 }
 
