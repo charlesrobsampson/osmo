@@ -57,6 +57,7 @@ type rawTurn struct {
 	role, id      string
 	needsDecision bool
 	declined      bool
+	guess         bool
 	text          string
 	line          int // index of the marker line, or of the first line for text before any marker
 }
@@ -129,7 +130,7 @@ func (r *Result) addTurn(t rawTurn) error {
 		r.Doc.Paragraphs = append(r.Doc.Paragraphs, doc.Span{Start: sp.Start + words, End: sp.End + words})
 	}
 	r.Turns = append(r.Turns, Turn{
-		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined,
+		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
 		Heading: len(r.Doc.Headings),
 		Words:   doc.Span{Start: words, End: len(r.Doc.Words)},
 	})

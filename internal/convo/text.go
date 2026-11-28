@@ -35,7 +35,7 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 			body = append(body, line)
 			continue
 		}
-		next := rawTurn{role: fields[0]}
+		next := rawTurn{role: fields[0], line: i}
 		valid := true
 		for _, attr := range fields[1:] {
 			switch id, hasID := strings.CutPrefix(attr, "id="); {
