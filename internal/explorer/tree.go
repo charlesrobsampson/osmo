@@ -35,6 +35,7 @@ type Tree struct {
 	read   map[string]listing
 	rows   []Row
 	cursor int
+	filter string // lower case
 }
 
 type listing struct {
@@ -97,6 +98,35 @@ func (t *Tree) Collapse() {
 	}
 }
 
+// Filter is the text the listed names are cut down to, as it was given.
+func (t *Tree) Filter() string { return t.filter }
+
+// SetFilter lists only the rows whose name holds text, in any case, and the
+// folders above them, so each is seen where it is. Only the rows that are
+// listed are looked at, not the folders that are shut. Empty text lists all.
+func (t *Tree) SetFilter(text string) {
+	t.filter = strings.ToLower(text)
+	t.rebuild()
+}
+
+// Reveal clears the filter, opens the folders above the entry at p (and the
+// entry itself when it is a folder) and puts the cursor on it. A path the
+// tree does not list leaves the cursor where it is.
+func (t *Tree) Reveal(p string, dir bool) {
+	t.filter = ""
+	for d := path.Dir(p); d != "."; d = path.Dir(d) {
+		t.open[d] = true
+	}
+	if dir {
+		t.open[p] = true
+	}
+	t.rebuild()
+	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == p }); i >= 0 {
+		t.cursor = i
+	}
+	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
+}
+
 // CycleShow moves to the next show state, keeping the cursor on the same row
 // when it is still listed.
 func (t *Tree) CycleShow() {
@@ -113,10 +143,37 @@ func (t *Tree) rebuild() {
 	}
 	t.rows = t.rows[:0]
 	t.list(".", 0)
+	t.applyFilter()
 	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == path }); i >= 0 {
 		t.cursor = i
 	}
 	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
+}
+
+func (t *Tree) applyFilter() {
+	if t.filter == "" {
+		return
+	}
+	keep := make([]bool, len(t.rows))
+	for i := len(t.rows) - 1; i >= 0; i-- {
+		keep[i] = keep[i] || strings.Contains(strings.ToLower(t.rows[i].Name), t.filter)
+		if !keep[i] {
+			continue
+		}
+		for j := i - 1; j >= 0; j-- {
+			if t.rows[j].Depth < t.rows[i].Depth {
+				keep[j] = true
+				break
+			}
+		}
+	}
+	rows := t.rows[:0]
+	for i, r := range t.rows {
+		if keep[i] {
+			rows = append(rows, r)
+		}
+	}
+	t.rows = rows
 }
 
 func (t *Tree) list(dir string, depth int) {
@@ -153,28 +210,9 @@ func readDir(fsys fs.FS, dir string) listing {
 	}
 	var entries []Entry
 	for _, de := range des {
-		name := de.Name()
-		if strings.HasPrefix(name, ".") {
-			continue
+		if e, ok := entryOf(fsys, dir, de); ok {
+			entries = append(entries, e)
 		}
-		p := path.Join(dir, name)
-		// Stat follows a symlink; a FIFO or device is never opened, as that can block.
-		info, err := fs.Stat(fsys, p)
-		if err != nil || (info.IsDir() && de.Type()&fs.ModeSymlink != 0) {
-			continue
-		}
-		e := Entry{Path: p, Name: name, Dir: info.IsDir(), Size: info.Size()}
-		if !e.Dir {
-			if !info.Mode().IsRegular() {
-				continue
-			}
-			head, err := sniff(fsys, p)
-			if err != nil {
-				continue
-			}
-			e.Kind = Detect(name, info.Size(), head)
-		}
-		entries = append(entries, e)
 	}
 	slices.SortFunc(entries, func(a, b Entry) int {
 		if a.Dir != b.Dir {
@@ -186,6 +224,34 @@ func readDir(fsys fs.FS, dir string) listing {
 		return strings.Compare(a.Name, b.Name)
 	})
 	return listing{entries: entries}
+}
+
+// entryOf describes one directory entry; ok is false for what the tree never
+// lists: dot files, symlinked directories, and files that are not regular or
+// cannot be read.
+func entryOf(fsys fs.FS, dir string, de fs.DirEntry) (Entry, bool) {
+	name := de.Name()
+	if strings.HasPrefix(name, ".") {
+		return Entry{}, false
+	}
+	p := path.Join(dir, name)
+	// Stat follows a symlink; a FIFO or device is never opened, as that can block.
+	info, err := fs.Stat(fsys, p)
+	if err != nil || (info.IsDir() && de.Type()&fs.ModeSymlink != 0) {
+		return Entry{}, false
+	}
+	e := Entry{Path: p, Name: name, Dir: info.IsDir(), Size: info.Size()}
+	if !e.Dir {
+		if !info.Mode().IsRegular() {
+			return Entry{}, false
+		}
+		head, err := sniff(fsys, p)
+		if err != nil {
+			return Entry{}, false
+		}
+		e.Kind = Detect(name, info.Size(), head)
+	}
+	return e, true
 }
 
 func sniff(fsys fs.FS, name string) ([]byte, error) {

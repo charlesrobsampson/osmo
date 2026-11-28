@@ -157,6 +157,9 @@ func (o option) set(cfg *Config, raw json.RawMessage) string {
 	switch p := o.ptr(cfg).(type) {
 	case *string:
 		if json.Unmarshal(raw, p) != nil {
+			if o.enum == nil {
+				return "want text"
+			}
 			return "want text, one of " + strings.Join(o.enum, ", ")
 		}
 		if o.enum != nil && !slices.Contains(o.enum, *p) {

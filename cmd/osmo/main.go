@@ -34,6 +34,7 @@ type options struct {
 	noConfig bool     // --no-config: ignore the config file
 	layout   string   // --layout: a preset or saved layout to start in
 	theme    string   // --theme: a saved theme to start with
+	library  bool     // -L, --library: list the library folder instead of the current directory
 }
 
 func main() {
@@ -101,11 +102,22 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1
 	}
-	if src.kind == fromNone {
-		if env.getwd == nil || !env.isTerminal() {
-			return 0
+	if src.kind == fromNone && (env.getwd == nil || !env.isTerminal()) {
+		return 0
+	}
+	if src.kind == fromNone || src.kind == fromFolder || src.kind == fromLibrary {
+		if src.kind != fromNone && !env.isTerminal() {
+			fmt.Fprintln(stderr, "osmo: the explorer needs a terminal on standard output")
+			return 1
 		}
-		if err := openExplorer(cfg, env); err != nil {
+		root := src.path
+		if src.kind == fromLibrary {
+			if root, err = libraryFolder(cfg, env); err != nil {
+				fmt.Fprintf(stderr, "osmo: %v\n", err)
+				return 1
+			}
+		}
+		if err := openExplorer(cfg, env, root); err != nil {
 			fmt.Fprintf(stderr, "osmo: %v\n", err)
 			return 1
 		}
@@ -263,6 +275,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		// Only a document that is about to be shown becomes the last one.
 		// Best effort: not knowing it costs only -c.
 		_ = env.store.SaveLast(path)
+		_ = env.store.AddRecent(path)
 	}
 	color, altScreen := screenCaps(cfg, env.getenv)
 	// Asking the terminal what it draws costs a moment, so only a document
@@ -304,6 +317,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	// Descriptions live in usage(), the only place they are printed.
 	fs.BoolVar(&opts.resume, "c", false, "")
 	fs.BoolVar(&opts.follow, "follow", false, "")
+	fs.BoolVar(&opts.library, "library", false, "")
+	fs.BoolVar(&opts.library, "L", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
 	fs.BoolVar(&opts.noConfig, "no-config", false, "")
 	fs.StringVar(&opts.layout, "layout", "", "")
@@ -343,6 +358,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
        osmo                 list the files under this directory and pick one
+       osmo folder          list the files under a folder and pick one
+       osmo -L              list the library folder set in the config file
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
        osmo keys            list the keys in use and any clash
@@ -351,6 +368,7 @@ func usage(w io.Writer) {
 flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows
+  -L, --library  list the library folder from the config file instead of this directory
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole

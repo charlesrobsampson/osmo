@@ -7,9 +7,10 @@ Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open th
 ## Usage
 
 ```
-osmo [flags] [path]
+osmo [flags] [path or folder]
 
   -c           continue: resume the last document
+  -L, --library  list the library folder from the config file instead of this directory
   --follow     keep reading as the input grows
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name
@@ -27,6 +28,7 @@ Flags go before the path. A path cannot be combined with `-c`.
 
 - `osmo path` reads a file.
 - `pbpaste | osmo` (or `osmo < file`, or `osmo -`) reads standard input as plain text. A path on the command line wins over piped input. The keys are read from the controlling terminal, so the reader still works while the text comes through the pipe.
+- `osmo folder` lists the files under that folder, as bare `osmo` does for the current directory. `osmo -L` (or `--library`) lists the folder named by `library` in the config file, wherever you are; it says so if there is none.
 - `osmo` with no path, nothing piped and a terminal lists the files under the current directory (see Explorer). Without a terminal it does nothing.
 - `osmo -c` continues the last file you opened, at its saved place and speed. It says so if there is none yet, or if that file is gone. Piped text has no name to remember it by, so it is never saved and `-c` never reopens it.
 
@@ -379,7 +381,27 @@ draws plain text without color unless color is on, so it works in Termux.
 | h, left | close the directory, or go up to the one holding this row |
 | enter | open or close a directory; read a text file; open any other file in the system viewer |
 | a | cycle what is listed: text, all, supported |
+| / | filter the listed rows by name (see below) |
+| f | find a file or folder anywhere under the root by fuzzy name |
+| r | show the documents opened last, and back |
 | q, ctrl+c | quit |
+
+**Filter.** `/` asks for text and cuts the listed rows to the names that hold
+it, in any case, keeping the folders above a match. It looks only at the rows
+that are listed, so open a folder to filter inside it. Enter keeps the filter
+and goes back to the list; Esc clears it.
+
+**Find.** `f` searches the whole tree, not only the open folders, as you type:
+the letters of the query must appear in the name in order, and a run of letters
+together, or a start of the name or of a word, ranks higher. Up and down choose,
+Enter opens a file, or shows a folder in the tree, Esc goes back. It skips dot
+folders, symlinked folders, `node_modules`, `vendor`, `__pycache__`, `target`,
+`dist`, `build` and the plain folder names in the `.gitignore` at the root, goes
+at most 8 folders down and lists the best 200.
+
+**Recents.** `r` lists the last 20 documents you opened, newest first, from any
+folder (files that are gone are left out). Enter opens one; `r` or Esc goes back
+to the tree. Bare `osmo` then `r` then Enter resumes the last document.
 
 These keys are fixed; they are not part of the keymap that can be changed.
 
