@@ -12,6 +12,9 @@ import (
 // MaxInput is the most bytes Parse reads, the same limit as the file reader.
 const MaxInput = 64 << 20
 
+// maxHeadingLevel is the deepest level of the section tree, Markdown's h6.
+const maxHeadingLevel = 6
+
 // ErrTooLarge is returned when the input is longer than MaxInput.
 var ErrTooLarge = errors.New("conversation is too large")
 
@@ -44,7 +47,8 @@ type Problem struct {
 }
 
 // Result holds every turn as one document, in order, each turn a level-1 heading
-// titled with its role. The role is not a word of the document.
+// titled with its role and read as Markdown. A heading inside a turn is nested under
+// the turn's heading. The role is not a word of the document.
 type Result struct {
 	Doc      *doc.Document
 	Turns    []Turn
@@ -98,7 +102,7 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 
 	res := &Result{Doc: &doc.Document{}, Problems: problems}
 	for _, t := range turns {
-		d, err := doc.ParseText(strings.NewReader(t.text))
+		d, err := doc.ParseMarkdown(strings.NewReader(t.text))
 		if err != nil {
 			return nil, fmt.Errorf("parse turn %d: %w", len(res.Turns)+1, err)
 		}
@@ -114,12 +118,30 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 		for _, sp := range d.Paragraphs {
 			res.Doc.Paragraphs = append(res.Doc.Paragraphs, doc.Span{Start: sp.Start + words, End: sp.End + words})
 		}
+		for _, b := range d.Blocks {
+			b.Pos += words
+			res.Doc.Blocks = append(res.Doc.Blocks, b)
+		}
+
+		turnHeading := len(res.Doc.Headings)
+		res.Doc.Headings = append(res.Doc.Headings, doc.Heading{Level: 1, Title: t.role, Pos: words, Parent: -1})
+		// The cap can make two levels equal, so parents are found again here instead of copied.
+		open := []int{turnHeading}
+		for _, h := range d.Headings {
+			h.Level = min(h.Level+1, maxHeadingLevel)
+			h.Pos += words
+			for res.Doc.Headings[open[len(open)-1]].Level >= h.Level {
+				open = open[:len(open)-1]
+			}
+			h.Parent = open[len(open)-1]
+			open = append(open, len(res.Doc.Headings))
+			res.Doc.Headings = append(res.Doc.Headings, h)
+		}
 		res.Turns = append(res.Turns, Turn{
 			Role: t.role, ID: t.id, NeedsDecision: t.needsDecision,
-			Heading: len(res.Doc.Headings),
+			Heading: turnHeading,
 			Words:   doc.Span{Start: words, End: len(res.Doc.Words)},
 		})
-		res.Doc.Headings = append(res.Doc.Headings, doc.Heading{Level: 1, Title: t.role, Pos: words, Parent: -1})
 	}
 	return res, nil
 }
