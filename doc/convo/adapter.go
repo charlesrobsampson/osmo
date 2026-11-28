@@ -40,6 +40,7 @@ type Part struct {
 type Record struct {
 	Role          string
 	ID            string
+	Name          string // what the tool calls the speaker, when it says; the config's names win over it
 	Parts         []Part
 	NeedsDecision *bool // as in the JSON lines form: what the tool says wins over the guess
 }
@@ -83,12 +84,23 @@ const (
 	ShowAll               // and thinking
 )
 
+// Speaker is how the speaker of a turn is told to the reader.
+type Speaker int
+
+const (
+	SpeakerOff   Speaker = iota // Turn.Speaker is set and nothing is added to the words
+	SpeakerWords                // "from: <name>" opens the turn as words, in a paragraph of its own
+	SpeakerLabel                // the words are the turn's own; the caller shows Turn.Speaker apart from them
+)
+
 // Options is how to read a conversation. The zero value is Auto with no adapters.
 type Options struct {
 	Format   Format
-	Adapters []Adapter // asked in order by Auto, before JSON lines and plain text
-	Adapter  string    // reads everything with the adapter of this name, whatever Format says
-	Show     Show      // what of an adapter's parts is read
+	Adapters []Adapter         // asked in order by Auto, before JSON lines and plain text
+	Adapter  string            // reads everything with the adapter of this name, whatever Format says
+	Show     Show              // what of an adapter's parts is read
+	Speaker  Speaker           // whether and how the speaker of each turn is said
+	Names    map[string]string // display name by role, for turns that carry no name
 	Patterns []*regexp.Regexp
 }
 
@@ -122,8 +134,8 @@ func (f *Follower) SetShow(s Show) {
 	if f.adapter == nil || f.done.show == s {
 		return
 	}
-	a := newAssembly()
-	a.show, a.problems = s, f.done.problems
+	a := newAssembly(f.opts)
+	a.problems = f.done.problems
 	for _, t := range f.turns {
 		_ = f.add(a, t) // ParseMarkdown reads a string and cannot fail
 	}
@@ -178,6 +190,9 @@ func (f *Follower) pushRecords(lines []string) error {
 		}
 		if f.cur != nil && (rec.Role == "" || rec.Role == f.cur.role && rec.ID != "" && rec.ID == f.cur.id) {
 			f.cur.parts = append(f.cur.parts, rec.Parts...)
+			if f.cur.defaultName == "" {
+				f.cur.defaultName = rec.Name
+			}
 			if rec.NeedsDecision != nil {
 				f.cur.needsDecision, f.cur.declined = *rec.NeedsDecision, !*rec.NeedsDecision
 			}
@@ -190,7 +205,7 @@ func (f *Follower) pushRecords(lines []string) error {
 		if role == "" {
 			role = "agent"
 		}
-		f.cur = &rawTurn{role: role, id: rec.ID, parts: slices.Clone(rec.Parts)}
+		f.cur = &rawTurn{role: role, id: rec.ID, defaultName: rec.Name, parts: slices.Clone(rec.Parts)}
 		if rec.NeedsDecision != nil {
 			f.cur.needsDecision, f.cur.declined = *rec.NeedsDecision, !*rec.NeedsDecision
 		}
@@ -235,7 +250,8 @@ func (a *assembly) addAdapted(t rawTurn) error {
 	if t.text == "" && len(nested) == 0 {
 		return nil
 	}
-	body, err := doc.ParseMarkdown(strings.NewReader(t.text))
+	speaker := a.speakerOf(t)
+	body, err := doc.ParseMarkdown(strings.NewReader(a.withSpeaker(speaker, t.text)))
 	if err != nil {
 		return fmt.Errorf("parse turn %d: %w", len(a.turns)+1, err)
 	}
@@ -256,7 +272,7 @@ func (a *assembly) addAdapted(t rawTurn) error {
 		words.End = w.End
 	}
 	a.turns = append(a.turns, Turn{
-		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
+		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
 		Heading: heading,
 		Words:   words,
 	})

@@ -204,6 +204,8 @@ type Options struct {
 	Adapters	[]Adapter
 	Adapter		string
 	Show		Show
+	Speaker		Speaker
+	Names		map[string]string
 	Patterns	[]*regexp.Regexp
 }
 
@@ -230,6 +232,7 @@ type Problem struct {
 type Record struct {
 	Role		string
 	ID		string
+	Name		string
 	Parts		[]Part
 	NeedsDecision	*bool
 }
@@ -266,8 +269,17 @@ const (
 	ShowAll
 )
 
+type Speaker int
+
+const (
+	SpeakerOff	Speaker	= iota
+	SpeakerWords
+	SpeakerLabel
+)
+
 type Turn struct {
 	Role		string
+	Speaker		string
 	ID		string
 	NeedsDecision	bool
 	Declined	bool

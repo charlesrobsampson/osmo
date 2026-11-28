@@ -10,6 +10,7 @@ type jsonTurn struct {
 	Text          *string `json:"text"`
 	NeedsDecision *bool   `json:"needs_decision"`
 	ID            string  `json:"id"`
+	Name          string  `json:"name"`
 }
 
 // readJSONLines reads one turn per non-blank line. Reasons are fixed strings: a
@@ -25,7 +26,7 @@ func readJSONLines(lines []string) ([]rawTurn, []Problem) {
 		reason := ""
 		switch err := json.Unmarshal([]byte(line), &jt); {
 		case err != nil:
-			reason = "not a JSON object with string role and text, bool needs_decision and string id"
+			reason = "not a JSON object with string role and text, bool needs_decision, string id and string name"
 		case jt.Role == nil || strings.TrimSpace(*jt.Role) == "":
 			reason = "role is missing or empty"
 		case jt.Text == nil:
@@ -35,7 +36,7 @@ func readJSONLines(lines []string) ([]rawTurn, []Problem) {
 			problems = append(problems, Problem{Line: i + 1, Reason: reason})
 			continue
 		}
-		turns = append(turns, rawTurn{role: strings.TrimSpace(*jt.Role), id: jt.ID, needsDecision: jt.NeedsDecision != nil && *jt.NeedsDecision, declined: jt.NeedsDecision != nil && !*jt.NeedsDecision, text: *jt.Text})
+		turns = append(turns, rawTurn{role: strings.TrimSpace(*jt.Role), id: jt.ID, name: jt.Name, needsDecision: jt.NeedsDecision != nil && *jt.NeedsDecision, declined: jt.NeedsDecision != nil && !*jt.NeedsDecision, text: *jt.Text})
 	}
 	return turns, problems
 }
