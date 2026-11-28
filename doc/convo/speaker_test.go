@@ -137,3 +137,10 @@ func TestSpeakerBadName(t *testing.T) {
 		})
 	}
 }
+
+func TestSpeakerNameGivenTwiceLastWins(t *testing.T) {
+	res := parseWith(t, "=== agent name=a name=b ===\nhi\n", convo.Options{})
+	if got := res.Turns()[0].Speaker; got != "b" || len(res.Problems()) != 0 {
+		t.Fatalf("speaker %q, problems %v; want b and none", got, res.Problems())
+	}
+}

@@ -18,7 +18,7 @@ optionally with attributes between the role and the closing `===`:
 
 - `role` is one word, free text (`user`, `agent`, `tool`, ...). It is kept as written. A marker with two words before the attributes (`=== my agent ===`) is reported as a problem and read as text; roles with spaces are possible only in JSON lines.
 - `id=value` sets the turn's id. The value has no spaces and is not empty.
-- `name=value` sets the speaker's display name (see Who spoke). The value has no spaces and is not empty. It is plain text, never Markdown.
+- `name=value` sets the speaker's display name (see Who spoke). The value has no spaces and is not empty. It is plain text, never Markdown. Given twice, as for `id=`, the last one wins.
 - `decision` sets `needs_decision`.
 - Everything up to the next marker is the turn's text. Trailing spaces on a marker line are ignored; leading spaces make it ordinary text.
 - A line that opens with `=== ` and closes with ` ===` but has anything else after the role is reported as a problem and read as text.
