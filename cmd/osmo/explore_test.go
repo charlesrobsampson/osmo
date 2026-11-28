@@ -29,6 +29,7 @@ func line(s string) []tea.Msg {
 // screen the program starts, in order; a step returns nil to leave it as is.
 type exploreRun struct {
 	dir     string
+	config  string // where the config file would be written
 	store   *state.Store
 	screens []tea.Model
 }
@@ -44,7 +45,9 @@ func newExploreRun(t *testing.T, open string, steps ...func(tea.Model) []tea.Msg
 			t.Fatal(err)
 		}
 	}
-	f := newFakeEnv(nil, true)
+	cfgDir := t.TempDir()
+	r.config = filepath.Join(cfgDir, "osmo", "config.json")
+	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": cfgDir}, true)
 	f.env.store = r.store
 	f.env.start = func(m tea.Model, _ io.Reader) error {
 		r.screens = append(r.screens, m)
@@ -169,4 +172,75 @@ func TestExploreHasNoFolderForPipedText(t *testing.T) {
 	if f.runs != 1 {
 		t.Errorf("started %d screens, want the reader only", f.runs)
 	}
+}
+
+func TestPickingTheOpenDocumentIsAWayBackToo(t *testing.T) {
+	r := newExploreRun(t, "a.md",
+		func(tea.Model) []tea.Msg { return append(line("map explore x"), ch('x')) },
+		func(tea.Model) []tea.Msg { return []tea.Msg{enter} },
+		func(tea.Model) []tea.Msg { return []tea.Msg{ch('x')} },
+	)
+	if len(r.screens) < 4 {
+		t.Fatalf("started %d screens: the remapped key was lost after enter on the open document", len(r.screens))
+	}
+	if _, ok := r.screens[3].(tui.Explorer); !ok {
+		t.Errorf("fourth screen is %T, want the explorer", r.screens[3])
+	}
+}
+
+func TestSettingsAndLayoutSurviveTheRoundTripWithoutBeingWritten(t *testing.T) {
+	var after string
+	r := newExploreRun(t, "a.md",
+		func(tea.Model) []tea.Msg {
+			return append(append(line("set colors.pivot=33"), ch('t')), append(line("move tree right"), ch('E'))...)
+		},
+		func(tea.Model) []tea.Msg { return []tea.Msg{esc} },
+		func(m tea.Model) []tea.Msg {
+			after = view(t, m)
+			_, kept := screen(t, m, line("set colors.pivot?")...)
+			if !strings.Contains(kept, "colors.pivot=33") {
+				t.Errorf("the :set change was lost:\n%s", kept)
+			}
+			// :e! goes back to what was saved, so the reader must still know that.
+			_, dropped := screen(t, m, append(line("e!"), line("set colors.pivot?")...)...)
+			if strings.Contains(dropped, "colors.pivot=33") {
+				t.Errorf(":e! after the round trip kept the unsaved change:\n%s", dropped)
+			}
+			return nil
+		},
+	)
+	if len(r.screens) < 3 {
+		t.Fatalf("started %d screens, want the reader again", len(r.screens))
+	}
+	if treeRows(after) == "" {
+		t.Errorf("the tree is gone after the round trip:\n%s", after)
+	}
+	if _, err := os.Stat(r.config); err == nil {
+		t.Error("the round trip wrote the config file")
+	}
+}
+
+func TestSettingsDoNotFollowToAnotherDocument(t *testing.T) {
+	r := newExploreRun(t, "a.md",
+		func(tea.Model) []tea.Msg { return append(line("set colors.pivot=33"), ch('E')) },
+		func(tea.Model) []tea.Msg { return []tea.Msg{ch('j'), enter} },
+		func(tea.Model) []tea.Msg { return line("set colors.pivot?") },
+	)
+	if len(r.screens) < 3 {
+		t.Fatalf("started %d screens, want the other document", len(r.screens))
+	}
+	if v := view(t, r.screens[2]); strings.Contains(v, "colors.pivot=33") || !strings.Contains(v, "colors.pivot=") {
+		t.Errorf("the other document has the first one's setting:\n%s", v)
+	}
+}
+
+// treeRows is the screen's rows that carry the tree.
+func treeRows(screen string) string {
+	var rows []string
+	for _, l := range strings.Split(screen, "\n") {
+		if strings.Contains(l, "- ") {
+			rows = append(rows, l)
+		}
+	}
+	return strings.Join(rows, "\n")
 }

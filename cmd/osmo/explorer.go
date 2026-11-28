@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
-	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -62,15 +60,4 @@ func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Conf
 	}
 	err = env.start(tui.NewExplorer(opts), input)
 	return picked, err
-}
-
-// exploreFrom shows the folder of the document being read, with that document
-// selected, and returns the file picked, or "" to go back to the document.
-func exploreFrom(document string, cfg config.Config, env environment) (string, error) {
-	dir := filepath.Dir(document)
-	tree := explorer.New(os.DirFS(dir), explorer.ShowText)
-	if i := slices.IndexFunc(tree.Rows(), func(r explorer.Row) bool { return r.Path == filepath.Base(document) }); i >= 0 {
-		tree.Move(i - tree.Cursor())
-	}
-	return pickFile(dir, tree, true, cfg, env)
 }

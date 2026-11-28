@@ -36,7 +36,7 @@ func (m Model) WithSession(s Session) Model {
 // document's folder. It answers the message to show when it cannot.
 func (m *Model) explore() (tea.Cmd, string) {
 	if m.opts.Explore == nil {
-		return nil, "no file explorer for this document"
+		return nil, "no file explorer here: it needs a file and the state directory"
 	}
 	m.endHold()
 	m.stop()

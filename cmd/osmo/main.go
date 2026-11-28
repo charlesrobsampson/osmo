@@ -14,6 +14,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -139,7 +140,7 @@ func openReader(src source, cfg config.Config, env environment) error {
 	var back *comeBack
 	for {
 		next, err := readOnce(src, at, cfg, env, back)
-		if err != nil || next.zero() {
+		if err != nil || (next.switchTo == nil && next.explore == nil) {
 			return err
 		}
 		src, at, back = source{kind: fromFile}, -1, nil
@@ -148,13 +149,20 @@ func openReader(src source, cfg config.Config, env environment) error {
 			src.path, at = next.switchTo.Path, next.switchTo.Pos
 		case next.explore != nil:
 			document := next.explore.Path
-			picked, err := exploreFrom(document, next.settings.cfg, env)
+			dir := filepath.Dir(document)
+			tree := explorer.New(os.DirFS(dir), explorer.ShowText)
+			if i := slices.IndexFunc(tree.Rows(), func(r explorer.Row) bool { return r.Path == filepath.Base(document) }); i >= 0 {
+				tree.Move(i - tree.Cursor())
+			}
+			picked, err := pickFile(dir, tree, true, next.settings.cfg, env)
 			if err != nil {
 				return err
 			}
-			src.path = picked
-			if picked == "" {
+			// The open document is under the cursor, so enter on it is a way back too.
+			if picked == "" || picked == document {
 				src.path, back = document, &comeBack{next.settings, next.explore.Session}
+			} else {
+				src.path = picked
 			}
 		}
 	}
@@ -174,8 +182,6 @@ type readEnd struct {
 	explore  *tui.Return
 	settings *liveSettings
 }
-
-func (e readEnd) zero() bool { return e.switchTo == nil && e.explore == nil }
 
 // readOnce runs the reader on one document until it quits. at, when not
 // negative, is where to start instead of the saved place; back, when not nil,
