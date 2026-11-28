@@ -40,8 +40,9 @@ func Prepare(req Request) (*Prepared, error) {
 	p := &Prepared{req: req}
 	if req.Path != "" {
 		p.path = req.Path
+		// A file that does not exist yet is created by the editor, as editors do.
 		b, err := os.ReadFile(req.Path)
-		if err != nil {
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, fmt.Errorf("read %s: %w", req.Path, err)
 		}
 		p.initial = string(b)
@@ -54,7 +55,13 @@ func Prepare(req Request) (*Prepared, error) {
 		if comment == "" {
 			comment = commentFor(ext)
 		}
-		p.head = header(req.Context, comment)
+		if req.Context != "" {
+			p.head = strings.Split(strings.TrimRight(req.Context, "\n"), "\n")
+			for i, l := range p.head {
+				p.head[i] = comment + l
+			}
+			p.head = append(p.head, "")
+		}
 		p.initial = req.Text
 		var err error
 		if p.dir, p.path, err = writeDraft(ext, p.head, req.Text); err != nil {
@@ -148,19 +155,16 @@ func (p *Prepared) Finish(runErr error) (Result, error) {
 
 func (p *Prepared) read() (Result, error) {
 	b, err := os.ReadFile(p.path)
-	if err != nil {
+	if err != nil && !(p.dir == "" && errors.Is(err, os.ErrNotExist)) {
 		return Result{}, fmt.Errorf("read draft %s: %w", p.path, err)
 	}
 	text := stripHeader(string(b), p.head)
-	return Result{Text: text, Changed: !sameText(text, p.initial)}, nil
+	return Result{Text: text, Changed: strings.TrimRight(text, "\r\n") != strings.TrimRight(p.initial, "\r\n")}, nil
 }
 
 // watch calls OnSave when the file changes, until done is closed.
 func (p *Prepared) watch(done <-chan struct{}) {
-	last, err := os.Stat(p.path)
-	if err != nil {
-		return
-	}
+	last, _ := os.Stat(p.path) // nil while an in-place file does not exist yet
 	tick := time.NewTicker(p.req.poll())
 	defer tick.Stop()
 	for {
@@ -170,7 +174,7 @@ func (p *Prepared) watch(done <-chan struct{}) {
 		case <-tick.C:
 		}
 		fi, err := os.Stat(p.path)
-		if err != nil || (fi.ModTime().Equal(last.ModTime()) && fi.Size() == last.Size()) {
+		if err != nil || (last != nil && fi.ModTime().Equal(last.ModTime()) && fi.Size() == last.Size()) {
 			continue
 		}
 		last = fi

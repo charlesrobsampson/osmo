@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/charlesrobsampson/osmo/edit"
 )
@@ -48,11 +51,14 @@ func runEditCommand(args []string, stdout, stderr io.Writer, env environment) (c
 	if env.isTerminal != nil && !env.isTerminal() {
 		req.Stdout = os.Stderr
 	}
-	res, err := edit.Run(context.Background(), req)
+	// Ctrl-C ends the run through the context, so the draft is still removed.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	res, err := edit.Run(ctx, req)
 	switch {
 	case err != nil:
 		fmt.Fprintf(stderr, "osmo: edit: %v\n", err)
-		if err == edit.ErrContextWithPath {
+		if errors.Is(err, edit.ErrContextWithPath) {
 			return 2, true
 		}
 		return 1, true

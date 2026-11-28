@@ -31,6 +31,12 @@ func TestEditCommand(t *testing.T) {
 			wantFile: "keep\nadded\n",
 		},
 		{
+			name:     "a file that does not exist yet is created",
+			script:   `printf 'fresh\n' > "$1"`,
+			args:     func(t *testing.T) []string { return []string{"edit", filepath.Join(t.TempDir(), "new.md")} },
+			wantFile: "fresh\n",
+		},
+		{
 			name:    "new draft is printed to stdout",
 			script:  `printf 'my text\n' > "$1"`,
 			args:    func(*testing.T) []string { return []string{"edit"} },

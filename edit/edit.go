@@ -134,18 +134,6 @@ func commentFor(ext string) string {
 	return "# "
 }
 
-// header is the context as comment lines followed by one blank line.
-func header(context, comment string) []string {
-	if context == "" {
-		return nil
-	}
-	lines := strings.Split(strings.TrimRight(context, "\n"), "\n")
-	for i, l := range lines {
-		lines[i] = comment + l
-	}
-	return append(lines, "")
-}
-
 // writeDraft puts the header and text in a fresh file in a private temp
 // directory, which the caller removes.
 func writeDraft(ext string, head []string, text string) (dir, path string, err error) {
@@ -178,8 +166,4 @@ func stripHeader(content string, head []string) string {
 		n++
 	}
 	return strings.Join(lines[n:], "")
-}
-
-func sameText(a, b string) bool {
-	return strings.TrimRight(a, "\r\n") == strings.TrimRight(b, "\r\n")
 }

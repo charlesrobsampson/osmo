@@ -9,8 +9,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // tmuxServer is the tmux server the caller is running in.
@@ -85,8 +87,17 @@ func (t *tmuxServer) run(ctx context.Context, p *Prepared) error {
 	default:
 		args = append(args, "-h")
 	}
-	if t.pane != "" && verb == "split-window" {
-		args = append(args, "-t", t.pane)
+	if t.pane != "" {
+		target := t.pane
+		if verb == "new-window" {
+			// Without a target tmux picks the most recently used session, not the caller's.
+			session, err := t.command(ctx, "display-message", "-p", "-t", t.pane, "#{session_id}").Output()
+			if err != nil {
+				return fmt.Errorf("tmux find session: %w", err)
+			}
+			target = strings.TrimSpace(string(session)) + ":"
+		}
+		args = append(args, "-t", target)
 	}
 	args = append(args, "sh -c "+shellQuote(script))
 	out, err := t.command(ctx, append([]string{verb}, args...)...).Output()
@@ -97,12 +108,34 @@ func (t *tmuxServer) run(ctx context.Context, p *Prepared) error {
 	if p.req.Title != "" && verb == "split-window" {
 		t.command(ctx, "select-pane", "-t", pane, "-T", p.req.Title).Run()
 	}
-	if err := t.command(ctx, "wait-for", channel).Run(); err != nil {
+	// A pane closed under the editor may never run the shell's trap until the
+	// editor process ends, so the pane is watched too. A status file means the
+	// editor finished by itself.
+	waitCtx, stopWaiting := context.WithCancel(ctx)
+	defer stopWaiting()
+	go func() {
+		tick := time.NewTicker(500 * time.Millisecond)
+		defer tick.Stop()
+		for {
+			select {
+			case <-waitCtx.Done():
+				return
+			case <-tick.C:
+			}
+			if out, err := t.command(waitCtx, "list-panes", "-a", "-F", "#{pane_id}").Output(); err == nil && !slices.Contains(strings.Fields(string(out)), pane) {
+				stopWaiting()
+				return
+			}
+		}
+	}()
+	if err := t.command(waitCtx, "wait-for", channel).Run(); err != nil {
 		if ctx.Err() != nil {
 			t.command(context.Background(), "kill-pane", "-t", pane).Run()
 			return ctx.Err()
 		}
-		return fmt.Errorf("tmux wait-for: %w", err)
+		if waitCtx.Err() == nil {
+			return fmt.Errorf("tmux wait-for: %w", err)
+		}
 	}
 	b, err := os.ReadFile(status)
 	if err != nil || strings.TrimSpace(string(b)) != "0" {

@@ -369,3 +369,30 @@ func TestNoUIDependencies(t *testing.T) {
 		}
 	}
 }
+
+func TestRunInPlaceNewFile(t *testing.T) {
+	tests := []struct {
+		name   string
+		script string
+		want   edit.Result
+		exists bool
+	}{
+		{"the editor creates it", `printf 'fresh\n' > "$1"`, edit.Result{Text: "fresh\n", Changed: true}, true},
+		{"the editor never saves", `true`, edit.Result{Cancelled: true}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "new.md")
+			got, err := edit.Run(context.Background(), edit.Request{Path: path, Editor: fakeEditor(t, tt.script), Getenv: noEnv})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("result = %+v, want %+v", got, tt.want)
+			}
+			if _, err := os.Stat(path); (err == nil) != tt.exists {
+				t.Errorf("file exists = %v, want %v", err == nil, tt.exists)
+			}
+		})
+	}
+}

@@ -103,3 +103,67 @@ func TestTmuxCancelledByContext(t *testing.T) {
 		t.Errorf("panes left behind: %q", left)
 	}
 }
+
+func TestTmuxWindowOpensInTheCallersSession(t *testing.T) {
+	tmuxEnv, tmux := privateTmux(t)
+	callerSession := tmux("display-message", "-p", "#{session_id}")
+	callerPane := tmux("list-panes", "-t", callerSession, "-F", "#{pane_id}")
+	tmux("new-session", "-d", "-s", "other") // the most recently used session is not the caller's
+	socket := strings.SplitN(tmuxEnv, ",", 2)[0]
+	seen := filepath.Join(t.TempDir(), "session")
+	editor := fakeEditor(t, `tmux -S '`+socket+`' display-message -p -t "$TMUX_PANE" '#{session_id}' > `+seen)
+
+	_, err := edit.Run(context.Background(), edit.Request{
+		Text: "x\n", Placement: edit.Window, Editor: editor,
+		Getenv: func(k string) string {
+			switch k {
+			case "TMUX":
+				return tmuxEnv
+			case "TMUX_PANE":
+				return callerPane
+			}
+			return ""
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(seen); strings.TrimSpace(string(b)) != callerSession {
+		t.Errorf("the editor window opened in session %q, want the caller's %q", strings.TrimSpace(string(b)), callerSession)
+	}
+}
+
+func TestTmuxPaneClosedUnderTheEditorCancels(t *testing.T) {
+	tmuxEnv, tmux := privateTmux(t)
+	started := filepath.Join(t.TempDir(), "started")
+	original := tmux("list-panes", "-a", "-F", "#{pane_id}")
+	go func() {
+		for {
+			if _, err := os.Stat(started); err == nil {
+				for _, pane := range strings.Fields(tmux("list-panes", "-a", "-F", "#{pane_id}")) {
+					if pane != original {
+						tmux("kill-pane", "-t", pane)
+					}
+				}
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	got, err := edit.Run(context.Background(), edit.Request{
+		Text: "x\n", Placement: edit.Window,
+		Editor: fakeEditor(t, `touch `+started+`; sleep 30`),
+		Getenv: func(k string) string {
+			if k == "TMUX" {
+				return tmuxEnv
+			}
+			return ""
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Cancelled {
+		t.Errorf("result = %+v, want cancelled", got)
+	}
+}

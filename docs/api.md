@@ -24,7 +24,7 @@ res, err := edit.Run(ctx, edit.Request{
 | Field | Meaning |
 |---|---|
 | `Text` | The initial draft. |
-| `Path` | Edit this file in place instead. `Text` and `Context` must then be empty (`ErrContextWithPath`); nothing is stripped from the file. |
+| `Path` | Edit this file in place instead; it may not exist yet, and then the editor creates it (an editor that never saves it gives a cancelled result). `Text` and `Context` must then be empty (`ErrContextWithPath`); nothing is stripped from the file. |
 | `Context` | Shown above the draft as comment lines, followed by a blank line, and removed from the result. Only those exact leading lines are removed, so a draft line that starts with the prefix is kept. |
 | `Comment` | Comment prefix for the context. Default from `Ext`, else `# `. |
 | `Ext` | Extension of the draft file, so the editor highlights it. Default `.md`. |
@@ -45,7 +45,7 @@ res, err := edit.Run(ctx, edit.Request{
 
 ### How the editor is opened
 
-- Inside tmux (`$TMUX` set, tmux 3.0 or newer, the server answers) the editor runs in a split made with `split-window` (or `new-window`), and `Run` waits on a tmux `wait-for` channel. Closing the pane without quitting the editor cancels. Cancelling `ctx` kills the pane.
+- Inside tmux (`$TMUX` set, tmux 3.0 or newer, the server answers) the editor runs in a split made with `split-window` (or `new-window`), and `Run` waits on a tmux `wait-for` channel. Closing the pane under the editor cancels (the pane is watched, so this does not wait for the editor process to end). Cancelling `ctx` kills the pane.
 - Otherwise the editor takes the terminal of the process. Cancelling `ctx` kills the editor.
 - The draft lives in a private temporary directory, which is removed when `Run` returns.
 - Saves are seen by polling the file's modification time and size, so two saves that leave both unchanged are seen as one.
