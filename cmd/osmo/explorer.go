@@ -90,11 +90,11 @@ func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Conf
 			if _, err := os.ReadDir(dir); err != nil {
 				return nil, err
 			}
-			root = dir
 			return os.DirFS(dir), nil
 		},
-		Color:     color,
-		AltScreen: altScreen,
+		RootChanged: func(dir string) { root = dir },
+		Color:       color,
+		AltScreen:   altScreen,
 		Done: func(path string) tea.Cmd {
 			picked = path
 			return tea.Quit

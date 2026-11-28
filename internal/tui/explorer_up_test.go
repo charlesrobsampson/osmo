@@ -202,3 +202,22 @@ func TestExplorerOpenedFromTheReaderGoesBackAfterGoingUp(t *testing.T) {
 		t.Errorf("did not go up twice:\n%s", e.screen())
 	}
 }
+
+func TestExplorerCountInFlightAcrossAMoveStaysWithItsFile(t *testing.T) {
+	r := newUpRig(t)
+	e := NewExplorer(ExplorerOptions{
+		Root: r.sub, Tree: explorer.New(os.DirFS(r.sub), explorer.ShowText), Store: r.store, OpenDir: realDirs,
+	})
+	m, pending := e.Update(tea.WindowSizeMsg{Width: 200, Height: 14}) // counts asked, not yet made
+	m, after := m.(Explorer).Update(press('h'))
+	e = m.(Explorer)
+	e = e.settle(t, tea.Batch(pending, after))
+	for _, l := range strings.Split(e.screen(), "\n") {
+		if strings.Contains(l, "same.md") && strings.HasPrefix(l, "    ") && !strings.Contains(l, "2 words") {
+			t.Errorf("sub/same.md has the wrong count: %q", l)
+		}
+		if strings.Contains(l, "same.md") && !strings.HasPrefix(l, "    ") && !strings.Contains(l, "4 words") {
+			t.Errorf("same.md has the wrong count: %q", l)
+		}
+	}
+}

@@ -276,3 +276,15 @@ func TestExpandOnAnOpenFolderMovesIn(t *testing.T) {
 		t.Errorf("selected %q, want vacant", r.Name)
 	}
 }
+
+func TestRerootWithoutTheOldRootListedStartsAtTheTop(t *testing.T) {
+	parent := fixture(t, map[string]string{"top/a.txt": "a", "top/z.txt": "z", "a.txt": "a", "b.txt": "b"})
+	tree := New(os.DirFS(filepath.Join(parent, "top")), ShowText)
+	tree.SetFilter(".txt")
+	tree.Move(1)
+	tree.SetFilter("b") // hides top/ in the parent
+	tree.Reroot(os.DirFS(parent), "top")
+	if r, _ := tree.Selected(); r.Name != "b.txt" {
+		t.Errorf("selected %q, want the first row", r.Name)
+	}
+}

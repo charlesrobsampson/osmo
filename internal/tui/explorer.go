@@ -23,7 +23,10 @@ type ExplorerOptions struct {
 	// OpenDir lists a folder, for going up to the one above Root. Nil means
 	// the explorer cannot go up.
 	OpenDir func(dir string) (fs.FS, error)
-	Store   *state.Store // where the reader left off in each file; nil means nowhere
+	// RootChanged is told the folder the tree lists each time the explorer goes
+	// up, so a host can come back to it. Nil is fine.
+	RootChanged func(root string)
+	Store       *state.Store // where the reader left off in each file; nil means nowhere
 	// Opener opens a file that is not text in the system viewer; nil means
 	// there is none.
 	Opener block.Opener
@@ -181,6 +184,9 @@ func (e Explorer) goUp() Explorer {
 	}
 	e.tree.Reroot(fsys, filepath.Base(e.opts.Root))
 	e.opts.Root = parent
+	if e.opts.RootChanged != nil {
+		e.opts.RootChanged(parent)
+	}
 	e.tree.SetParentRow(filepath.Dir(parent) != parent)
 	return e
 }
@@ -378,6 +384,7 @@ func (e Explorer) reveal() Explorer {
 func (e Explorer) measureVisible() tea.Cmd {
 	var cmds []tea.Cmd
 	rows := e.listed()
+	fsys := e.tree.FS() // the tree may be re-rooted before the command runs
 	for i := e.top; i < min(e.top+e.listRows(), len(rows)); i++ {
 		r := rows[i]
 		disk := e.onDisk(r.Path)
@@ -386,7 +393,7 @@ func (e Explorer) measureVisible() tea.Cmd {
 		}
 		e.progress[disk] = explorerProgressMsg{path: disk}
 		cmds = append(cmds, func() tea.Msg {
-			p, err := explorer.Measure(e.opts.Store, e.tree.FS(), r.Path, disk)
+			p, err := explorer.Measure(e.opts.Store, fsys, r.Path, disk)
 			return explorerProgressMsg{disk, p, err, true}
 		})
 	}

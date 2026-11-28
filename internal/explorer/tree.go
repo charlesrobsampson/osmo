@@ -106,7 +106,7 @@ func (t *Tree) Reroot(fsys fs.FS, child string) {
 			open[path.Join(child, p)] = true
 		}
 	}
-	t.fsys, t.open, t.read, t.rows = fsys, open, map[string]listing{}, nil
+	t.fsys, t.open, t.read, t.rows, t.cursor = fsys, open, map[string]listing{}, nil, 0
 	t.rebuild()
 	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == child }); i >= 0 {
 		t.cursor = i
