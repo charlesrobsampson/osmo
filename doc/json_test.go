@@ -220,6 +220,7 @@ func TestLoadJSONByContent(t *testing.T) {
 		{"no extension, plain words", "notes", "some words", 0, ""},
 		{"json lines without an extension", "log", "{\"a\":1}\n{\"b\":2}\n", 0, ""},
 		{"jsonl extension stays text", "a.jsonl", `{"a":1}`, 0, ""},
+		{"no extension, json over the sample size stays text, as Detect says", "big", `{"a":"` + strings.Repeat("x", doc.SniffBytes) + `"}`, 0, ""},
 		{"txt holding json stays text", "a.txt", `{"a":1}`, 0, ""},
 		{"invalid json extension says so", "a.json", `{"a":`, 0, "not valid JSON, reading as text (line 1)"},
 	}

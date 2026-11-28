@@ -40,7 +40,6 @@ func ParseText(r io.Reader) (*Document, error) {
 	return d, nil
 }
 
-// addParagraph appends one paragraph's words, then splits it into sentences.
 // addHeading adds a heading and its title as the next paragraph. The parent is the
 // nearest earlier heading with a lower level, found by climbing the parents.
 func (d *Document) addHeading(level int, title string) {
@@ -54,6 +53,7 @@ func (d *Document) addHeading(level int, title string) {
 	d.addParagraph(title)
 }
 
+// addParagraph appends one paragraph's words, then splits it into sentences.
 func (d *Document) addParagraph(text string) {
 	var texts []string
 	for _, tok := range strings.Fields(text) {

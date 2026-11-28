@@ -39,7 +39,8 @@ to the surface is always a reviewed change to that file.
   of the first error. `Read` and `Load` take `FormatJSON` for `.json` and `.jsonc`
   and fall back to text, with `Document.Note` saying so (`Note` is a remark a host
   can show once; it is empty otherwise). `FormatAuto` is JSON when the input starts
-  with `{` or `[` and parses, else text; `Load` uses it for a name with no extension.
+  with `{` or `[` and parses, else text; `Load` uses it for a file with no extension that is at most `SniffBytes`, the same
+  limit `Detect` has; `Read` itself has no such limit.
 - `doc.Read`, `Load`, `Open`, `ParseText`, `ParseMarkdown`, `FormatOf`, `Detect`,
   `UnsupportedKind`, `LooksLikeText` and the limits `MaxSize` and `SniffBytes`.
   Errors match `ErrUnsupported`, `ErrTooLarge` and `ErrNoInput` with `errors.Is`;

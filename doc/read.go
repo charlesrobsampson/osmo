@@ -149,7 +149,7 @@ func openError(path string, err error) error {
 
 // Load reads the file at path, as Markdown for .md and .markdown, as JSON for .json
 // and .jsonc, and as plain text otherwise; a name with no extension is JSON when
-// its text starts with { or [ and is JSON. An empty file is an empty document.
+// the file is at most SniffBytes, starts with { or [ and is JSON, as Detect says. An empty file is an empty document.
 func Load(path string) (*Document, error) {
 	f, err := Open(path)
 	if err != nil {
@@ -157,7 +157,9 @@ func Load(path string) (*Document, error) {
 	}
 	defer f.Close()
 	format := FormatOf(path)
-	if format == FormatText && filepath.Ext(path) == "" {
+	// Detect only checks a sample, so a larger file with no extension stays text
+	// here too, and the explorer and the reader agree.
+	if info, err := f.Stat(); err == nil && format == FormatText && filepath.Ext(path) == "" && info.Size() <= SniffBytes {
 		format = FormatAuto
 	}
 	d, err := Read(f, path, format)
