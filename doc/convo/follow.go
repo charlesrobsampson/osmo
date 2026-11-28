@@ -70,8 +70,7 @@ func NewFollowerWith(o Options) (*Follower, error) {
 
 // Reset forgets everything written, for a file that was cut short or replaced.
 func (f *Follower) Reset() {
-	*f = Follower{opts: f.opts, forced: f.forced, adapter: f.forced, done: newAssembly()}
-	f.done.show = f.opts.Show
+	*f = Follower{opts: f.opts, forced: f.forced, adapter: f.forced, done: newAssembly(f.opts)}
 }
 
 // Write adds bytes to the stream. It returns ErrTooLarge once more than
@@ -120,7 +119,7 @@ func (f *Follower) Result() *Result {
 	if f.snap != nil {
 		return f.snap
 	}
-	snap := &assembly{b: f.done.b.Clone(), turns: slices.Clone(f.done.turns), show: f.done.show}
+	snap := &assembly{b: f.done.b.Clone(), turns: slices.Clone(f.done.turns), show: f.done.show, speaker: f.done.speaker, names: f.done.names}
 	for _, t := range f.open {
 		// ParseMarkdown reads a string and cannot fail.
 		_ = f.add(snap, t)

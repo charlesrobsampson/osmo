@@ -172,3 +172,39 @@ func TestClaudeCodeDropsInjectedTagsWithAttributes(t *testing.T) {
 		t.Errorf("turn = %q, want only the person's text", got)
 	}
 }
+
+func TestClaudeCodeAgentName(t *testing.T) {
+	line := func(model string) string {
+		return `{"type":"assistant","uuid":"a1","sessionId":"s1","message":{"id":"m1","model":"` + model + `","content":[{"type":"text","text":"Hi."}]}}` + "\n"
+	}
+	user := `{"type":"user","uuid":"u1","sessionId":"s1","message":{"content":"Hello."}}` + "\n"
+	tests := []struct {
+		name  string
+		in    string
+		names map[string]string
+		want  []string
+	}{
+		{"claude model", user + line("claude-sonnet-x"), nil, []string{"user", "claude"}},
+		{"config wins over the model", user + line("claude-sonnet-x"), map[string]string{"agent": "robin", "user": "charley"}, []string{"charley", "robin"}},
+		{"another model is the role", user + line("other-model"), nil, []string{"user", "agent"}},
+		{"no model is the role", user + line(""), nil, []string{"user", "agent"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := convo.ParseWith(strings.NewReader(tt.in), convo.Options{
+				Adapters: []convo.Adapter{convo.ClaudeCode()}, Speaker: convo.SpeakerWords, Names: tt.names,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, want := range tt.want {
+				if got := res.Turns()[i].Speaker; got != want {
+					t.Errorf("turn %d speaker = %q, want %q", i, got, want)
+				}
+				if got := turnText(res, i); !strings.HasPrefix(got, "from: "+want+" ") {
+					t.Errorf("turn %d words = %q, want them to start with from: %s", i, got, want)
+				}
+			}
+		})
+	}
+}

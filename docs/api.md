@@ -42,6 +42,12 @@ to the surface is always a reviewed change to that file.
   use.
 - `convo.Parse`, `Follower`, `Format`, `Turn`, `Problem`, `Result` (read through
   `Doc`, `Turns`, `TurnCount`, `Problems`, `Skipped`, `Adapter`) and `MaxInput`.
+- Speakers: `Turn.Speaker` is who spoke, in every mode (the name from the conversation,
+  else `Options.Names[role]`, else an adapter's `Record.Name`, else the role).
+  `Options.Speaker` is `SpeakerOff` (the zero value: nothing is added to the words),
+  `SpeakerWords` (the turn opens with the words `from: <name>`) or `SpeakerLabel` (the
+  host shows the name apart from the words). A marker takes `name=value` and a JSON
+  line a `name` field.
 - Agent transcripts: `convo.Adapter`, `Record`, `Part`, `PartKind`, `Show`, `Options`,
   `ParseWith`, `NewFollowerWith`, `Follower.SetShow`, `ClaudeCode`, `Mapping` and
   `NewMapping`, with `ErrSkip`, `ErrUnknownAdapter` and `RecordError`. There is no list

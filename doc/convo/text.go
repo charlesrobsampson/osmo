@@ -38,17 +38,20 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 		next := rawTurn{role: fields[0], line: i}
 		valid := true
 		for _, attr := range fields[1:] {
+			name, hasName := strings.CutPrefix(attr, "name=")
 			switch id, hasID := strings.CutPrefix(attr, "id="); {
 			case attr == "decision":
 				next.needsDecision = true
 			case hasID && id != "":
 				next.id = id
+			case hasName && name != "":
+				next.name = name
 			default:
 				valid = false
 			}
 		}
 		if !valid {
-			problems = append(problems, Problem{Line: i + 1, Reason: "marker has an attribute other than id=value or decision; read as text"})
+			problems = append(problems, Problem{Line: i + 1, Reason: "marker has an attribute other than id=value, name=value or decision; read as text"})
 			body = append(body, line)
 			continue
 		}
