@@ -62,9 +62,8 @@ func stripFrontMatter(s string) string {
 }
 
 type mdBuilder struct {
-	doc   *Document
-	src   []byte
-	stack []int // indexes of the open headings, by increasing level
+	doc *Document
+	src []byte
 
 	cur     strings.Builder // text of the paragraph being built
 	pending []Block         // images found inside a heading, emitted after it
@@ -106,19 +105,8 @@ func (b *mdBuilder) heading(h *ast.Heading) {
 	b.inHead = true
 	b.inline(h)
 	b.inHead = false
-	title := strings.Join(strings.Fields(b.cur.String()), " ")
-	for len(b.stack) > 0 && b.doc.headings[b.stack[len(b.stack)-1]].Level >= h.Level {
-		b.stack = b.stack[:len(b.stack)-1]
-	}
-	parent := -1
-	if len(b.stack) > 0 {
-		parent = b.stack[len(b.stack)-1]
-	}
-	b.stack = append(b.stack, len(b.doc.headings))
-	b.doc.headings = append(b.doc.headings, Heading{
-		Level: h.Level, Title: title, Pos: len(b.doc.words), Parent: parent,
-	})
-	b.flush()
+	b.doc.addHeading(h.Level, b.cur.String())
+	b.cur.Reset()
 	for _, bl := range b.pending {
 		b.addBlock(bl)
 	}
