@@ -124,7 +124,6 @@ func init() {
 			}
 			return m, nil, false
 		},
-		status: func(m Model) (string, string) { return "", ext[replyState](m, replyExt).note },
 		actions: map[keys.Action]func(*Model) tea.Cmd{
 			keys.Reply: func(m *Model) tea.Cmd { return m.startReply() },
 		}})

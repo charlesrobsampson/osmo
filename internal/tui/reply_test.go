@@ -264,3 +264,15 @@ func TestReplyIsListedInTheHelp(t *testing.T) {
 		t.Errorf("the help does not list the reply key:\n%s", got)
 	}
 }
+
+func TestReplyNoteShowsNextToTheFollowNotes(t *testing.T) {
+	// A bad line is a standing note of the follow status; the reply's answer still shows.
+	r := newReply(t, `{"role":"user","text":"hello there"}`+"\n{bad\n", "user")
+	if !strings.Contains(r.screen(), "unreadable") {
+		t.Fatalf("the follow note is not there to compete:\n%s", r.screen())
+	}
+	r.reply(edittea.DoneMsg{Result: edit.Result{Cancelled: true}})
+	if got := r.screen(); !strings.Contains(got, "reply cancelled") {
+		t.Errorf("the reply note is hidden:\n%s", got)
+	}
+}
