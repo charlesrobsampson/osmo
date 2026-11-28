@@ -24,12 +24,12 @@ func TestPropTokenTimeIsBounded(t *testing.T) {
 			if len(parts) == 1 {
 				continue
 			}
-			cells := 0
+			total := 0
 			for _, p := range parts {
-				cells += cells.Width(p.Text)
+				total += cells.Width(p.Text)
 			}
 			slack := float64(len(parts)) // a nanosecond of rounding per part
-			hi := base*pause*(float64(cells)/partRefCells+0.5*float64(len(parts))) + slack
+			hi := base*pause*(float64(total)/partRefCells+0.5*float64(len(parts))) + slack
 			lo := base*0.5*float64(len(parts)) - slack
 			if got := float64(e.Delay(pos)); got > hi || got < lo {
 				t.Fatalf("%q in %d parts takes %v, outside [%v, %v]", w.Text, len(parts),
