@@ -313,7 +313,7 @@ func TestDocumentMatchesTurnsParsedApart(t *testing.T) {
 
 	var wantWords, wantSentences, wantParagraphs int
 	for i, s := range texts {
-		d, err := doc.ParseText(strings.NewReader(s))
+		d, err := doc.ParseMarkdown(strings.NewReader(s))
 		if err != nil {
 			t.Fatal(err)
 		}

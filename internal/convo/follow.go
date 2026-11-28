@@ -108,12 +108,13 @@ func (f *Follower) Result() *Result {
 			Sentences:  slices.Clone(f.done.Doc.Sentences),
 			Paragraphs: slices.Clone(f.done.Doc.Paragraphs),
 			Headings:   slices.Clone(f.done.Doc.Headings),
+			Blocks:     slices.Clone(f.done.Doc.Blocks),
 		},
 		Turns:    slices.Clone(f.done.Turns),
 		Problems: slices.Concat(f.done.Problems, f.openProblems),
 	}
 	for _, t := range f.open {
-		// ParseText reads a string and cannot fail.
+		// ParseMarkdown reads a string and cannot fail.
 		_ = f.add(res, t)
 	}
 	f.snap = res

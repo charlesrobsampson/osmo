@@ -13,6 +13,7 @@ func TestParseNeverBreaksTheDocument(t *testing.T) {
 		"=== agent ===", "=== user id=1 decision ===", "=== bad attr ===", "=== ===",
 		`{"role":"a","text":"x y. z"}`, `{"role":"b","text":""}`, `{"role":3}`, "{", "null",
 		"hello world. Again.", "", "\xff", "\r",
+		"# Title", "###### Deep", "```", "~~~go", "| a | b |", "|---|---|", "- item", "![i](x.png)", "> quote", "---", "<!--",
 	}
 	piece := rapid.OneOf(rapid.SampledFrom(pieces), rapid.String())
 	lines := rapid.SliceOf(piece)
@@ -23,8 +24,30 @@ func TestParseNeverBreaksTheDocument(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(res.Doc.Headings) != len(res.Turns) {
-				t.Fatalf("headings %d, turns %d", len(res.Doc.Headings), len(res.Turns))
+			turnHeadings := 0
+			for _, h := range res.Doc.Headings {
+				if h.Level == 1 {
+					turnHeadings++
+				}
+			}
+			if turnHeadings != len(res.Turns) {
+				t.Fatalf("level-1 headings %d, turns %d", turnHeadings, len(res.Turns))
+			}
+			for i, h := range res.Doc.Headings {
+				if i > 0 && h.Pos < res.Doc.Headings[i-1].Pos {
+					t.Fatalf("heading %d out of position order", i)
+				}
+				if h.Level < 1 || h.Level > 6 || h.Parent >= i || (h.Parent >= 0 && res.Doc.Headings[h.Parent].Level >= h.Level) {
+					t.Fatalf("heading %d = %+v has a bad level or parent", i, h)
+				}
+				if h.Pos < 0 || h.Pos > res.Doc.WordCount() {
+					t.Fatalf("heading %d position %d outside document", i, h.Pos)
+				}
+			}
+			for i, b := range res.Doc.Blocks {
+				if b.Pos < 0 || b.Pos > res.Doc.WordCount() || (i > 0 && b.Pos < res.Doc.Blocks[i-1].Pos) {
+					t.Fatalf("block %d position %d out of order or range", i, b.Pos)
+				}
 			}
 			next := 0
 			for i, turn := range res.Turns {
@@ -38,6 +61,38 @@ func TestParseNeverBreaksTheDocument(t *testing.T) {
 			}
 			if next != res.Doc.WordCount() {
 				t.Fatalf("turns cover %d words of %d", next, res.Doc.WordCount())
+			}
+		}
+	})
+}
+
+func TestUnbalancedMarkupEndsWithItsTurn(t *testing.T) {
+	openers := []string{"```", "~~~go", "| a | b |\n|---|---|", "<!--", "<div>", "> quote", "- item", "    indented", "[x](", "**bold", "`code", "# Heading"}
+	opener := rapid.SampledFrom(openers)
+	body := rapid.SliceOf(rapid.SampledFrom([]string{"words here.", "", "more", "# H", "---", "|", "```"}))
+	rapid.Check(t, func(t *rapid.T) {
+		first := opener.Draw(t, "opener") + "\n" + strings.Join(body.Draw(t, "body"), "\n")
+		next := "=== user ===\nAfter these words. Done.\n"
+		for _, in := range []string{"=== agent ===\n" + first + "\n" + next, "=== agent ===\n" + next} {
+			res, err := convo.Parse(strings.NewReader(in), convo.Text)
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := res.Turns[len(res.Turns)-1]
+			var got []string
+			for _, w := range res.Doc.Words[last.Words.Start:last.Words.End] {
+				got = append(got, w.Text)
+			}
+			if last.Role != "user" || strings.Join(got, " ") != "After these words. Done." {
+				t.Fatalf("last turn = %+v words %q", last, got)
+			}
+			if h := res.Doc.Headings[last.Heading]; h.Level != 1 || h.Parent != -1 {
+				t.Fatalf("last turn heading = %+v", h)
+			}
+			for _, b := range res.Doc.Blocks {
+				if b.Pos > last.Words.Start {
+					t.Fatalf("block at %d leaked into the last turn starting at %d", b.Pos, last.Words.Start)
+				}
 			}
 		}
 	})
