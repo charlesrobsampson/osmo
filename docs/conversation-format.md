@@ -1,6 +1,6 @@
 # Conversation format
 
-An agent conversation is a list of turns. Each turn has a role, some text, and optionally an id and a flag saying the agent needs a decision. osmo reads two forms, and `internal/convo` turns either into a `doc.Document` in which every turn is a level-1 section titled with its role, so section navigation works on a conversation.
+An agent conversation is a list of turns. Each turn has a role, some text, and optionally an id and a flag saying the agent needs a decision. osmo reads two forms, and `internal/convo` turns either into a `doc.Document` in which every turn is a level-1 section titled with its role, so section navigation works on a conversation. The text of a turn is Markdown, and the headings in it are sections nested under the turn.
 
 ## Plain text with turn markers
 
@@ -56,8 +56,10 @@ Unknown fields are ignored, so producers can add their own. Blank lines are skip
 
 ## Text, words and sections
 
-- The text of a turn is read as plain text (not Markdown) by the same parser as any other plain text file: words are runs of non-whitespace, a blank line starts a paragraph, and a turn always ends its last sentence and paragraph.
+- The text of a turn is read as Markdown by the same parser as a `.md` file, so a turn looks like it does in the chat: headings, lists, code blocks, tables, emphasis, links and images behave as in a Markdown document, and tables, code and images are blocks with no words that pause as elsewhere. A turn always ends its last sentence and paragraph, and each turn is read on its own: an unclosed code fence, table or quote ends with its turn and never reaches the next one. A YAML front matter block at the very start of a turn is dropped, as in a `.md` file.
+- Turn markers are found before Markdown is read, so a marker line inside a code fence still starts a new turn and ends the fence.
 - Each turn becomes one heading of level 1 with the role as its title. The role is not a word to read; the heading's position is the turn's first word (the next turn's, for an empty turn).
+- A heading inside a turn becomes a section nested under that turn. Its level shifts down by one so it sits below the turn (`#` is level 2, `##` level 3), capped at level 6: `#####` and `######` in a turn are both level 6 and are siblings. Headings never nest across turns. A turn that is only a heading has the turn's heading and its own at the same position.
 - `Result.Turns` gives, per turn, the role, id, `needs_decision`, the heading index and the span of words. The document itself carries no id or flag.
 - Invalid UTF-8 becomes U+FFFD. CRLF and CR count as newlines.
 
@@ -70,3 +72,5 @@ Parsing never stops for a malformed line. `Result.Problems` lists each unusable 
 ## Compatibility
 
 New optional JSON fields and new attributes will not break existing readers of this version for JSON lines (unknown fields are ignored). A marker attribute a reader does not know is a problem in this version, so the plain text form gains attributes only with a new version of this document.
+
+Text that earlier versions read literally is read as Markdown from this version: `#`, `*`, `_`, backticks, `|` and similar characters in a turn change the words and can become headings or blocks. The turn markers, JSON fields, turn ids and the turn and word spans in `Result.Turns` are unchanged.
