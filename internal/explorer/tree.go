@@ -6,6 +6,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 // Entry is a file or directory in the tree.
@@ -13,7 +15,7 @@ type Entry struct {
 	Path string // slash-separated, under the tree's root
 	Name string
 	Dir  bool
-	Kind Kind // of a file
+	Kind doc.Kind // of a file
 	Size int64
 }
 
@@ -286,7 +288,7 @@ func entryOf(fsys fs.FS, dir string, de fs.DirEntry) (Entry, bool) {
 		if err != nil {
 			return Entry{}, false
 		}
-		e.Kind = Detect(name, info.Size(), head)
+		e.Kind = doc.Detect(name, info.Size(), head)
 	}
 	return e, true
 }
@@ -297,7 +299,7 @@ func sniff(fsys fs.FS, name string) ([]byte, error) {
 		return nil, err
 	}
 	defer f.Close()
-	head := make([]byte, SniffBytes)
+	head := make([]byte, doc.SniffBytes)
 	n, err := io.ReadFull(f, head)
 	if err == io.EOF || err == io.ErrUnexpectedEOF {
 		err = nil

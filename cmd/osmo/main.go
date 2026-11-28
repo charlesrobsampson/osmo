@@ -216,9 +216,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		if env.stdin == nil {
 			return readEnd{}, errors.New("no standard input")
 		}
-		d, err = parseInput(env.stdin, stdinName, false)
+		d, err = doc.Read(env.stdin, "standard input", doc.FormatText)
 	default:
-		d, err = loadDocument(path)
+		d, err = doc.Load(path)
 	}
 	if err != nil {
 		return readEnd{}, err
@@ -265,7 +265,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		topts.OpenDoc = func(p string, pos int) (tea.Cmd, error) {
 			// Checked before the reader quits, so a document that is gone
 			// leaves the session where it is.
-			if _, err := loadDocument(p); err != nil {
+			if _, err := doc.Load(p); err != nil {
 				return nil, err
 			}
 			end.switchTo = &state.Global{Path: p, Pos: pos}

@@ -1,4 +1,4 @@
-package explorer
+package doc
 
 import (
 	"bytes"
@@ -43,4 +43,44 @@ func LooksLikeText(b []byte) bool {
 		b = b[:len(b)-1]
 	}
 	return utf8.Valid(b)
+}
+
+// Kind says what osmo can do with a file.
+type Kind int
+
+const (
+	Supported Kind = iota // read as Markdown
+	Text                  // read as plain text
+	Empty                 // nothing in it, so nothing to read
+	Other                 // binary or a type osmo does not read: left to the system viewer
+	TooLarge              // text, but over MaxSize, which the reader refuses
+)
+
+// Readable says the reader can open the file.
+func (k Kind) Readable() bool { return k == Supported || k == Text || k == Empty }
+
+// Detect classifies a file from its name, its size and the first SniffBytes of
+// it (or all of it when smaller). The same rules refuse a file in the reader.
+func Detect(name string, size int64, head []byte) Kind {
+	if size == 0 {
+		return Empty
+	}
+	if size > MaxSize {
+		return TooLarge
+	}
+	if _, refused := UnsupportedKind(name); refused {
+		return Other
+	}
+	whole := int64(len(head)) >= size
+	switch {
+	case whole && (bytes.IndexByte(head, 0) >= 0 || !utf8.Valid(head)):
+		return Other
+	case !whole && !LooksLikeText(head):
+		return Other
+	}
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".md", ".markdown":
+		return Supported
+	}
+	return Text
 }

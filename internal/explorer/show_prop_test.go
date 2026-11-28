@@ -3,12 +3,14 @@ package explorer
 import (
 	"testing"
 
+	"github.com/charlesrobsampson/osmo/doc"
+
 	"pgregory.net/rapid"
 )
 
 func TestPropShowStatesNest(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		k := rapid.SampledFrom([]Kind{Supported, Text, Empty, Other, TooLarge}).Draw(t, "kind")
+		k := rapid.SampledFrom([]doc.Kind{doc.Supported, doc.Text, doc.Empty, doc.Other, doc.TooLarge}).Draw(t, "kind")
 		if ShowSupported.Includes(k) && !ShowText.Includes(k) {
 			t.Fatalf("%v is in supported but not in text", k)
 		}
