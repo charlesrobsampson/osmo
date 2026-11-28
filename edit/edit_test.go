@@ -279,6 +279,34 @@ printf 'two, longer\n' > "$1"; wait_for ack2`
 	}
 }
 
+func TestRunSaveIsNotReportedHalfWritten(t *testing.T) {
+	dir := t.TempDir()
+	var mu sync.Mutex
+	var saves []string
+	onSave := func(r edit.Result) {
+		mu.Lock()
+		saves = append(saves, r.Text)
+		mu.Unlock()
+		os.WriteFile(filepath.Join(dir, "ack"), nil, 0o600)
+	}
+	// The editor truncates the draft and writes it much later than a poll
+	// interval, as an editor that saves in two steps would.
+	script := `
+: > "$1"; sleep 0.2; printf 'the whole text\n' > "$1"
+while [ ! -e "` + dir + `/ack" ]; do sleep 0.01; done`
+	_, err := edit.Run(context.Background(), edit.Request{
+		Text: "x", Editor: fakeEditor(t, script), Getenv: noEnv, Poll: 5 * time.Millisecond, OnSave: onSave,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.Join(saves, "|") != "the whole text\n" {
+		t.Errorf("saves = %q", saves)
+	}
+}
+
 func TestRunCancelledByContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	started := filepath.Join(t.TempDir(), "started")

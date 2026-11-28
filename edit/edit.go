@@ -52,8 +52,11 @@ type Request struct {
 	Getenv func(string) string // where the environment comes from; nil is os.Getenv
 	Poll   time.Duration       // how often the file is checked for a save; default 200ms
 
-	// OnSave is called with the draft so far each time the editor saves it
-	// while it is still open. It runs on its own goroutine, one call at a time.
+	// OnSave is called with the draft so far when the editor has saved it
+	// while it is still open, once the file has stopped changing (about two
+	// Poll intervals), so a save made just before the editor exits may only
+	// show in the Result. A save with the same text as the last one reported
+	// is not reported again, and an empty draft is never reported. It runs on its own goroutine, one call at a time.
 	OnSave func(Result)
 
 	// Stdin, Stdout and Stderr are what the editor gets when it takes the

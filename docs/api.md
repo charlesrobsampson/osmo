@@ -95,7 +95,7 @@ res, err := edit.Run(ctx, edit.Request{
 | `Title` | Name of the tmux pane or window. |
 | `Getenv` | Where `VISUAL`, `EDITOR`, `TMUX` and `TMUX_PANE` come from. Default `os.Getenv`. |
 | `Poll` | How often the file is checked for a save. Default 200ms. |
-| `OnSave` | Called with the draft so far on each save while the editor is open. |
+| `OnSave` | Called with the draft so far once a save has settled (the file unchanged for about two `Poll` intervals) while the editor is open. A save made just before the editor exits may only show in the `Result`. The same text twice in a row, and an empty draft, are not reported. |
 | `Stdin`, `Stdout`, `Stderr` | What the editor gets when it takes the terminal. Default the process's own. |
 | `Logger` | `log/slog` logger for sizes and durations. Never receives text. Default silent. |
 

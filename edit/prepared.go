@@ -162,9 +162,13 @@ func (p *Prepared) read() (Result, error) {
 	return Result{Text: text, Changed: strings.TrimRight(text, "\r\n") != strings.TrimRight(p.initial, "\r\n")}, nil
 }
 
-// watch calls OnSave when the file changes, until done is closed.
+// watch calls OnSave once a changed file has stayed the same for two ticks, so
+// an editor that truncates and then writes is not read half-way, until done is
+// closed. An empty draft is never reported: it is the state between an editor's
+// truncate and write, and an emptied draft means cancel.
 func (p *Prepared) watch(done <-chan struct{}) {
 	last, _ := os.Stat(p.path) // nil while an in-place file does not exist yet
+	var settling os.FileInfo
 	var reported *string
 	tick := time.NewTicker(p.req.poll())
 	defer tick.Stop()
@@ -175,15 +179,22 @@ func (p *Prepared) watch(done <-chan struct{}) {
 		case <-tick.C:
 		}
 		fi, err := os.Stat(p.path)
-		if err != nil || (last != nil && fi.ModTime().Equal(last.ModTime()) && fi.Size() == last.Size()) {
+		if err != nil || (last != nil && sameFile(fi, last)) {
+			settling = nil
 			continue
 		}
-		last = fi
-		// A save that truncates and then writes changes the mtime twice, so
-		// ticks can see one save as two.
-		if res, err := p.read(); err == nil && (reported == nil || *reported != res.Text) {
+		if settling == nil || !sameFile(fi, settling) {
+			settling = fi
+			continue
+		}
+		last, settling = fi, nil
+		if res, err := p.read(); err == nil && strings.TrimSpace(res.Text) != "" && (reported == nil || *reported != res.Text) {
 			reported = &res.Text
 			p.req.OnSave(res)
 		}
 	}
+}
+
+func sameFile(a, b os.FileInfo) bool {
+	return a.ModTime().Equal(b.ModTime()) && a.Size() == b.Size()
 }
