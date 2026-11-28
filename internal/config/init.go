@@ -38,6 +38,12 @@ const templateFollow = `
   // guessed.
   // "patterns": ["\\?\\s*$", "(?i)\\bshall i\\b"]
   //
+  // Who spoke: "names" gives the name to show for a role when the conversation
+  // does not name its speaker; osmo never guesses the name of the person. The
+  // speaker is read as "from: <name>" at the start of a turn, or with
+  // follow.speaker "label" shown above the word.
+  // "names": { "user": "charley", "agent": "claude" }
+  //
   // Other tools' transcripts, one entry per tool, used with osmo --format name:
   // the dotted paths of the fields of each JSON line, and which values of the
   // role mean user and agent.

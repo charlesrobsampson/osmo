@@ -61,6 +61,7 @@ func ClaudeCode() Adapter {
 				IsSidechain bool   `json:"isSidechain"`
 				Message     struct {
 					ID      string          `json:"id"`
+					Model   string          `json:"model"`
 					Content json.RawMessage `json:"content"`
 				} `json:"message"`
 			}
@@ -110,6 +111,9 @@ func ClaudeCode() Adapter {
 			switch {
 			case r.Type == "assistant":
 				rec.Role = "agent"
+				if strings.HasPrefix(r.Message.Model, "claude-") {
+					rec.Name = "claude"
+				}
 				if r.Message.ID != "" {
 					rec.ID = r.Message.ID
 				}

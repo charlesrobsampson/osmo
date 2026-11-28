@@ -305,6 +305,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	}
 	if following != nil {
 		topts.Conversation, topts.Feed = conversation, following
+		topts.SpeakerLabel = cfg.FollowSpeaker == "label"
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy

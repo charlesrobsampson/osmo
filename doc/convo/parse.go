@@ -6,6 +6,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/charlesrobsampson/osmo/doc"
 )
@@ -31,6 +32,7 @@ const (
 // Words is its span of Result.Doc's words.
 type Turn struct {
 	Role          string
+	Speaker       string // who spoke: the name the conversation or the config gives, else the role
 	ID            string
 	NeedsDecision bool
 	Declined      bool // the producer said needs_decision is false, so no heuristic may say otherwise
@@ -79,6 +81,8 @@ func (r *Result) Adapter() string { return r.adapter }
 
 type rawTurn struct {
 	role, id      string
+	name          string // given by the conversation itself
+	defaultName   string // an adapter's guess, which the config's names beat
 	needsDecision bool
 	declined      bool
 	guess         bool
@@ -126,7 +130,7 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 		turns, problems = readMarkedText(lines)
 	}
 
-	a := newAssembly()
+	a := newAssembly(Options{})
 	a.problems = problems
 	for _, t := range turns {
 		if err := a.addTurn(t); err != nil {
@@ -139,12 +143,48 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 // assembly is a conversation being put together, turn by turn.
 type assembly struct {
 	show     Show
+	speaker  Speaker
+	names    map[string]string
 	b        *doc.Builder
 	turns    []Turn
 	problems []Problem
 }
 
-func newAssembly() *assembly { return &assembly{b: &doc.Builder{}} }
+func newAssembly(o Options) *assembly {
+	return &assembly{b: &doc.Builder{}, show: o.Show, speaker: o.Speaker, names: o.Names}
+}
+
+// speakerOf is who spoke: a name the conversation gives, else the config's name for the
+// role, else an adapter's default, else the role. Names are one line of plain text.
+func (a *assembly) speakerOf(t rawTurn) string {
+	for _, name := range []string{t.name, a.names[t.role], t.defaultName, t.role} {
+		if name = strings.Join(strings.Fields(name), " "); name != "" {
+			return name
+		}
+	}
+	return t.role
+}
+
+// withSpeaker is the text of a turn as it is read: in SpeakerWords the speaker comes
+// first as its own paragraph. Punctuation in the name is escaped so that it stays
+// the plain text it is, and "from: " keeps it from opening a line.
+func (a *assembly) withSpeaker(speaker, text string) string {
+	if a.speaker != SpeakerWords {
+		return text
+	}
+	var lead strings.Builder
+	lead.WriteString("from: ")
+	for _, r := range speaker {
+		if r < 0x80 && unicode.IsPunct(r) || r < 0x80 && unicode.IsSymbol(r) {
+			lead.WriteByte('\\')
+		}
+		lead.WriteRune(r)
+	}
+	if text == "" {
+		return lead.String()
+	}
+	return lead.String() + "\n\n" + text
+}
 
 // addTurn parses one turn's text and appends it as the next section. It is the
 // one place a turn becomes words and a heading, shared by Parse and Follower.
@@ -152,13 +192,14 @@ func (a *assembly) addTurn(t rawTurn) error {
 	if t.parts != nil {
 		return a.addAdapted(t)
 	}
-	body, err := doc.ParseMarkdown(strings.NewReader(t.text))
+	speaker := a.speakerOf(t)
+	body, err := doc.ParseMarkdown(strings.NewReader(a.withSpeaker(speaker, t.text)))
 	if err != nil {
 		return fmt.Errorf("parse turn %d: %w", len(a.turns)+1, err)
 	}
 	heading, words := a.b.Section(t.role, body)
 	a.turns = append(a.turns, Turn{
-		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
+		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
 		Heading: heading,
 		Words:   words,
 	})

@@ -30,7 +30,7 @@ func TestFollowReadsAClaudeCodeSessionWithoutAConverter(t *testing.T) {
 				t.Fatalf("code %d, stderr %q", code, errb.String())
 			}
 			v := viewOf(t, f.started)
-			if !strings.Contains(v, "Fix") || strings.Contains(v, "hidden") {
+			if !strings.Contains(v, "from:") || strings.Contains(v, "hidden") {
 				t.Fatalf("the question is not shown, or the injected text is:\n%s", v)
 			}
 		})
@@ -140,7 +140,7 @@ func TestFollowFolderSwitchesToANewerFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if !msg.Reset || msg.Switched != "fresh.jsonl" || wordsOf(msg) != "a new session" {
+	if !msg.Reset || msg.Switched != "fresh.jsonl" || wordsOf(msg) != "from: user a new session" {
 		t.Fatalf("reset %v, switched %q, words %q", msg.Reset, msg.Switched, wordsOf(msg))
 	}
 	// The old file growing again does not take the reader back: only a new file switches.
@@ -148,7 +148,7 @@ func TestFollowFolderSwitchesToANewerFile(t *testing.T) {
 		appendTo(t, old, ccAsk)
 		appendTo(t, fresh, ccAnswer)
 	})
-	if msg.Switched != "" || msg.Reset || wordsOf(msg) != "a new session Built it." {
+	if msg.Switched != "" || msg.Reset || wordsOf(msg) != "from: user a new session from: agent Built it." {
 		t.Errorf("switched %q, reset %v, words %q; want the new file read on and the old one left", msg.Switched, msg.Reset, wordsOf(msg))
 	}
 }
@@ -196,7 +196,7 @@ func TestFollowFolderLeavesAFileThatIsStillBeingWritten(t *testing.T) {
 	}
 	appendTo(t, old, ccAnswer) // and it keeps going, which must not hold the switch back
 	msg = next(t, f, clk, 3, nil)
-	if msg.Switched != "new.jsonl" || wordsOf(msg) != "new session" {
+	if msg.Switched != "new.jsonl" || wordsOf(msg) != "from: user new session" {
 		t.Fatalf("switched %q, words %q; want the new session", msg.Switched, wordsOf(msg))
 	}
 }

@@ -99,7 +99,16 @@ func (m Model) reader(rows, width int) []string {
 			return lines
 		}
 	}
-	return aroundWord(rows, width, render.Pivot(m.word(), width, m.style()), m.style())
+	lines := aroundWord(rows, width, render.Pivot(m.word(), width, m.style()), m.style())
+	// Two rows above the word row are the guide mark and the row above it: a
+	// shorter pane has no room that the word does not need.
+	if at := wordRow(rows) - 2; m.opts.SpeakerLabel && at >= 0 {
+		turns := ext[followState](m, followExt).turns
+		if i := turnAt(turns, m.engine.Pos()); i >= 0 {
+			lines[at] = centered("from: "+turns[i].Speaker, width)
+		}
+	}
+	return lines
 }
 
 // aroundWord puts line on the word row, between the guide marks when there are

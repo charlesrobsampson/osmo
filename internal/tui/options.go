@@ -98,6 +98,10 @@ type Options struct {
 	Conversation *convo.Result
 	Feed         Feed
 
+	// SpeakerLabel shows who spoke the turn the reader is in, above the word, in
+	// a conversation whose turns do not say it in their words.
+	SpeakerLabel bool
+
 	// Mouse asks the terminal to report clicks and the wheel. A terminal that
 	// reports them selects text with Shift held.
 	Mouse bool

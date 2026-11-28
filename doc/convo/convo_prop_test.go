@@ -99,3 +99,35 @@ func TestUnbalancedMarkupEndsWithItsTurn(t *testing.T) {
 		}
 	})
 }
+
+func TestSpeakerNameIsAlwaysLiteral(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		name := rapid.StringMatching(`[ -~é☃]{1,20}`).Draw(t, "name")
+		body := rapid.SampledFrom([]string{"", "hello there.", "# Title\n\ntext", "- item"}).Draw(t, "body")
+		in := "=== agent ===\n" + body + "\n"
+		plain, err := convo.ParseWith(strings.NewReader(in), convo.Options{Names: map[string]string{"agent": name}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		said, err := convo.ParseWith(strings.NewReader(in), convo.Options{Names: map[string]string{"agent": name}, Speaker: convo.SpeakerWords})
+		if err != nil {
+			t.Fatal(err)
+		}
+		speaker := strings.Join(strings.Fields(name), " ")
+		if speaker == "" {
+			speaker = "agent"
+		}
+		want := append([]string{"from:"}, strings.Fields(speaker)...)
+		got := words(said, 0)
+		lead := strings.Join(want, " ")
+		if !strings.HasPrefix(got, lead) {
+			t.Fatalf("words %q do not start with %q", got, lead)
+		}
+		if rest := strings.TrimSpace(strings.TrimPrefix(got, lead)); rest != words(plain, 0) {
+			t.Fatalf("turn's own words changed: %q, want %q", rest, words(plain, 0))
+		}
+		if said.Turns()[0].Speaker != speaker {
+			t.Fatalf("speaker %q, want %q", said.Turns()[0].Speaker, speaker)
+		}
+	})
+}

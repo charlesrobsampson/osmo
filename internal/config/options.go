@@ -51,6 +51,9 @@ type Config struct {
 	// FollowShow is how much of an agent transcript is read: text, tools or all.
 	FollowShow string
 
+	// FollowSpeaker is how a conversation says who spoke: words, label or off.
+	FollowSpeaker string
+
 	// Adapters is nil when the file has no adapters section; Mappings gives none then.
 	Adapters *Adapters
 
@@ -76,7 +79,6 @@ func Default() Config {
 		LongWordMult:  1.3,
 		PartLen:       0,
 		BlockSeconds:  10,
-
 		LongSentenceWords: 40,
 		Long:              "ticker",
 		LongLen:           14,
@@ -88,6 +90,7 @@ func Default() Config {
 		AltScreen:         "auto",
 		SaveSeconds:       30,
 		FollowShow:        "text",
+		FollowSpeaker:     "words",
 		BlockTable:        "pause",
 		BlockCode:         "pause",
 		BlockImage:        "pause",
@@ -166,6 +169,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.SaveSeconds }, 1, noMax, nil},
 	{"follow.show", "How much of an agent's transcript osmo --follow reads: text (what was said), tools (and the tool calls and results as nested parts) or all (and thinking).",
 		func(c *Config) any { return &c.FollowShow }, 0, 0, []string{"text", "tools", "all"}},
+	{"follow.speaker", "How a followed conversation says who spoke each turn: words (from: <name> is read as the first words of the turn and counted), label (shown above the word, not read) or off. Names come from the conversation, else follow.names.",
+		func(c *Config) any { return &c.FollowSpeaker }, 0, 0, []string{"words", "label", "off"}},
 	{"blocks.table", "What the reader does at a table: pause (stop before it) or skip (pass it).",
 		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
 	{"blocks.code", "The same for a code block.",
