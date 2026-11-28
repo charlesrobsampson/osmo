@@ -384,7 +384,11 @@ func TestExplorerOpenedFromTheReaderGoesBackInsteadOfQuitting(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			r.explorer(t).key(t, tt.keys...)
+			e := r.explorer(t)
+			if hint := strings.Contains(e.screen(), "q back"); hint != tt.withBack {
+				t.Errorf("footer says back: %v, want %v:\n%s", hint, tt.withBack, e.screen())
+			}
+			e.key(t, tt.keys...)
 			if r.back != tt.wantBack || strings.Join(r.done, ",") != strings.Join(tt.wantDone, ",") {
 				t.Errorf("went back %d times and finished with %q, want %d and %q", r.back, r.done, tt.wantBack, tt.wantDone)
 			}

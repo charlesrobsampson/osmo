@@ -216,7 +216,11 @@ func (e Explorer) Render() string {
 	}
 	if e.height >= 2 {
 		footer := e.message
-		if footer == "" {
+		switch {
+		case footer != "":
+		case e.opts.Back != nil:
+			footer = "j/k move  enter open  h/l fold  a show  q back"
+		default:
 			footer = "j/k move  enter open  h/l fold  a show  q quit"
 		}
 		lines = append(lines, padCells(footer, e.width))
