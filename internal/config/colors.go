@@ -11,6 +11,7 @@ const colorsGroup = "colors"
 type Colors struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
 	TreeNumbers, TreeNumberCurrent                                                      int
+	Decision, Guess                                                                     int
 }
 
 func defaultColors() Colors {
@@ -19,6 +20,7 @@ func defaultColors() Colors {
 		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244, Frame: 244,
 		Keyword: 5, String: 2, Number: 6,
 		TreeNumbers: 244, TreeNumberCurrent: 1,
+		Decision: 3, Guess: 6,
 	}
 }
 
@@ -65,4 +67,8 @@ var colorOptions = []option{
 		func(c *Config) any { return &c.Colors.TreeNumbers }, 0, 255, nil},
 	{"colors.tree_number_current", "The 0 on the selected row of the tree.",
 		func(c *Config) any { return &c.Colors.TreeNumberCurrent }, 0, 255, nil},
+	{"colors.decision", "A turn in a followed conversation that needs a decision, because its author said so.",
+		func(c *Config) any { return &c.Colors.Decision }, 0, 255, nil},
+	{"colors.guess", "A turn in a followed conversation that a pattern of follow.patterns thinks needs a decision.",
+		func(c *Config) any { return &c.Colors.Guess }, 0, 255, nil},
 }

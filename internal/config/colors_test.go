@@ -9,7 +9,7 @@ func TestDefaultColors(t *testing.T) {
 	want := []Role{
 		{"word", -1}, {"pivot", 1}, {"guide", 244}, {"context", 244}, {"status", 244},
 		{"title", 244}, {"keyword", 5}, {"string", 2}, {"number", 6}, {"comment", 244}, {"frame", 244},
-		{"tree_numbers", 244}, {"tree_number_current", 1},
+		{"tree_numbers", 244}, {"tree_number_current", 1}, {"decision", 3}, {"guess", 6},
 	}
 	got := Default().Colors.Roles()
 	if len(got) != len(want) {
