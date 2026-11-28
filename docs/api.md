@@ -142,6 +142,66 @@ r.Focus()
   capital marks across documents, `:set` and saving layouts (the command line answers that
   they are not available here).
 
+## The user's own config and positions
+
+A host that wants the person's own osmo settings and reading places asks for them; `New`
+never reads the home directory or the environment, only these functions do.
+
+```go
+user, err := reader.UserOptions() // the file the osmo program reads
+if err != nil {
+	log.Print(err) // file:line: key: message, as osmo prints it
+	user = reader.Options{}
+}
+opts := reader.Options{ID: "plan", Mode: "page", Store: reader.UserStore()}.Over(user)
+r, err := reader.FromPath("plan.md", opts)
+```
+
+- `UserOptions()` reads `$XDG_CONFIG_HOME/osmo/config.json` (when the path is absolute), else
+  `<home>/.config/osmo/config.json`, as JSONC. `OptionsFromEnv(getenv, home)` is the same with
+  the environment given, for tests and for hosts with their own; `OptionsFromConfig(path)`
+  reads one file. A missing file, or no home to look in, gives osmo's defaults. A file osmo
+  cannot read gives the error osmo prints, naming the file, line and key; an unknown action or
+  a clash in `keys` gives osmo's `config file: keys: ...`.
+- What is taken from the file: `wpm`, `mode`, `preset` (the layout preset), `save_seconds`,
+  the colours (as `Theme`), the key preset and the person's key overrides (`KeyPreset`,
+  `Keys`), the pauses (`Pacing`: the comma, clause, sentence and paragraph multiples, long
+  words, long sentences, parts and the block time) and what to do at each block (`Blocks`).
+  `color` is `always` on, `never` off, and `auto` on when `TERM` is set and not `dumb` and
+  `NO_COLOR` is empty (`OptionsFromConfig` has no environment, so there `auto` is off and the
+  host decides).
+- Not taken: saved layouts and themes by name, the pane arrangement, `library`, `follow`,
+  `reply`, `alt_screen`, `title` and the other settings the component does not have yet.
+- `UserStore()` keeps positions where osmo does, in `$XDG_STATE_HOME/osmo` or
+  `~/.local/state/osmo`, so a host and osmo share the place in a file. A position is keyed by
+  the absolute path with symlinks resolved, so any spelling of the path finds it; `FromPath`
+  already uses that path as the key. It is `nil` when there is no home, and a nil `Store`
+  keeps nothing. For a document that is not a file, keep your own store (`DirStore` or your
+  own `Store`) and your own `Key`. `UserStoreFrom(getenv, home)` is the same with the
+  environment given.
+
+### Precedence
+
+User config first, then the host's `Options` fields that are set explicitly:
+`host.Over(user)` returns `user` with every field `host` sets on top. Go cannot tell a field
+left out from its zero value, so a field counts as set when it is not the zero value: a
+non-empty string, a non-zero number or duration, a non-nil pointer, map, function or
+interface, a `true` bool. Neither argument is changed.
+
+| Field | The host's value wins when | Notes |
+|---|---|---|
+| `ID`, `Key`, `ImageDir`, `Mode`, `Preset`, `KeyPreset`, `WPM`, `SaveEvery` | not empty / not 0 | A saved speed for the document still beats `WPM`. |
+| `Keys` | the action is listed | Per action. An empty list unbinds it. The person's overrides stay for the actions the host does not list, even when the host picks another `KeyPreset`. |
+| `Theme`, `Pacing` | not nil | Replaced whole, not field by field, because 0 is a real value in both. |
+| `Blocks` | the kind is listed | Per kind. |
+| `Color`, `Plain` | `Color` is true, or `Plain` is true | A bool cannot say "off" from "not set", so `Plain` forces colour off and beats `Color` from either side, including the user's `always`. |
+| `Store`, `Clock`, `Clipboard`, `Viewer`, `ImageResolver`, `OsmoProgramTune` | not nil | The config never sets them. |
+| `Mouse`, `KeyRelease`, `Markdown` | true | The config never sets them. |
+| `StartPos`, `StartTitle`, `StartHeading` | any is set | The host's three replace the user's three. |
+
+`examples/host` does this: its own `ID` and store under `reader.UserOptions()`, with
+`-own-store` to keep positions in its own folder instead of osmo's.
+
 ## What `cmd/osmo` uses
 
 The `osmo` program is the first host of the component, so there is one code path for

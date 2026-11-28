@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/reader"
 )
 
@@ -111,5 +112,47 @@ func TestListOpenReadAndComeBack(t *testing.T) {
 	_, cmd = h.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
 	if _, quit := cmd().(tea.QuitMsg); !quit {
 		t.Error("q on the list does not end the program")
+	}
+}
+
+// The host puts its choices over the person's own osmo config, and keeps
+// positions where osmo does.
+func TestHostUsesTheUsersConfigAndSharesTheirPositions(t *testing.T) {
+	dir := t.TempDir()
+	doc := filepath.Join(dir, "a.md")
+	if err := os.WriteFile(doc, []byte("# Alpha\n\none two three.\n\n## Beta\n\nfour five.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(cfg, []byte(`{"wpm": 450, "keys": {"bind": {"quit": ["Q"]}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	user, err := reader.OptionsFromConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stateHome := filepath.Join(dir, "state")
+	store := reader.UserStoreFrom(func(k string) string { return map[string]string{"XDG_STATE_HOME": stateHome}[k] }, nil)
+
+	host := newHost([]string{doc}, store)
+	host.user = user
+	var h tea.Model = host
+	h, _ = h.Update(tea.WindowSizeMsg{Width: 100, Height: 14})
+	h, cmd := h.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	h, _ = settle(t, h, cmd)
+	if view := h.View().Content; !strings.Contains(view, "450 wpm") {
+		t.Errorf("the user's speed is not in the pane:\n%s", view)
+	}
+	h, _ = press(t, h, "e")
+	h, _ = press(t, h, "Q")
+	if strings.Contains(h.View().Content, "Alpha") {
+		t.Errorf("the user's quit key did not close the reader:\n%s", h.View().Content)
+	}
+
+	if got, ok := store.Load(doc, 100); !ok || got.Pos == 0 {
+		t.Errorf("no position kept for the document: %+v %v", got, ok)
+	}
+	if got := (&state.Store{Dir: filepath.Join(stateHome, "osmo")}).Load(doc, 100); got.Pos == 0 {
+		t.Errorf("osmo's store does not see the position: %+v", got)
 	}
 }

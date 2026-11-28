@@ -79,7 +79,12 @@ type Options struct {
 	ImageResolver	func(src string) (path string, err error)
 
 	Color	bool
+	Plain	bool
 	Theme	*Theme
+
+	Pacing	*Pacing
+
+	Blocks	map[string]string
 
 	Keys		map[string][]string
 	KeyPreset	string
@@ -101,6 +106,23 @@ type Options struct {
 	Markdown	bool
 
 	OsmoProgramTune	func(*tui.Options, *timing.Config)
+}
+
+func OptionsFromConfig(path string) (Options, error)
+
+func OptionsFromEnv(getenv func(string) string, home func() (string, error)) (Options, error)
+
+func UserOptions() (Options, error)
+
+func (o Options) Over(base Options) Options
+
+type Pacing struct {
+	CommaMult, ClauseMult, SentenceMult, ParagraphMult	float64
+	LongWordLen						int
+	LongWordMult						float64
+	PartLen							int
+	BlockSeconds						float64
+	LongSentenceWords					int
 }
 
 type Position struct {
@@ -128,6 +150,10 @@ type Store interface {
 }
 
 func DirStore(dir string) Store
+
+func UserStore() Store
+
+func UserStoreFrom(getenv func(string) string, home func() (string, error)) Store
 
 type Theme struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame	int

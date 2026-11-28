@@ -20,6 +20,7 @@ type host struct {
 	files         []string
 	cursor        int
 	store         reader.Store
+	user          reader.Options // the person's own osmo config; the host's choices go over it
 	open          *reader.Model
 	openPath      string
 	breadcrumb    string
@@ -81,7 +82,7 @@ func (h host) openCurrent() (tea.Model, tea.Cmd) {
 		return h, nil
 	}
 	path := h.files[h.cursor]
-	r, err := reader.FromPath(path, reader.Options{ID: path, Store: h.store, Color: true})
+	r, err := reader.FromPath(path, reader.Options{ID: path, Store: h.store}.Over(h.user))
 	if err != nil {
 		h.err = err.Error()
 		return h, nil

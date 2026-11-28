@@ -38,6 +38,10 @@ type clockOf struct{ Clock }
 
 func (c clockOf) NewTimer(d time.Duration) timing.Timer { return c.Clock.NewTimer(d) }
 
+var blockKinds = map[string]doc.BlockKind{
+	"table": doc.BlockTable, "code": doc.BlockCode, "image": doc.BlockImage, "diagram": doc.BlockDiagram,
+}
+
 // New makes a reader over d. A reader starts without focus: the host calls
 // Focus when the pane has the keys, and SetSize before the first View.
 func New(d *doc.Document, o Options) (Model, error) {
@@ -54,6 +58,16 @@ func New(d *doc.Document, o Options) (Model, error) {
 	if o.Preset != "" && layout.PresetIndex(o.Preset) < 0 {
 		return Model{}, fmt.Errorf("reader preset %q is not a layout preset", o.Preset)
 	}
+	blocks := tui.BlockSettings{}
+	for name, mode := range o.Blocks {
+		kind, ok := blockKinds[name]
+		if !ok {
+			return Model{}, fmt.Errorf("reader blocks: %q is not a block kind", name)
+		}
+		if blocks[kind], err = tui.ParseBlockMode(mode); err != nil {
+			return Model{}, fmt.Errorf("reader blocks %s: %w", name, err)
+		}
+	}
 	saved := Position{}
 	if o.Store != nil && o.Key != "" {
 		saved, _ = o.Store.Load(o.Key, d.WordCount())
@@ -68,13 +82,19 @@ func New(d *doc.Document, o Options) (Model, error) {
 		clock = clockOf{o.Clock}
 	}
 	cfg := timing.DefaultConfig()
+	if p := o.Pacing; p != nil {
+		cfg.CommaMult, cfg.ClauseMult, cfg.SentenceMult, cfg.ParagraphMult = p.CommaMult, p.ClauseMult, p.SentenceMult, p.ParagraphMult
+		cfg.LongWordLen, cfg.LongWordMult, cfg.PartLen, cfg.LongSentenceWords = p.LongWordLen, p.LongWordMult, p.PartLen, p.LongSentenceWords
+		cfg.BlockEstimate = time.Duration(p.BlockSeconds * float64(time.Second))
+	}
 	if wpm := cmp.Or(saved.WPM, o.WPM); wpm != 0 {
 		cfg.WPM = wpm
 	}
 	out := &outbox{}
 	m := Model{doc: d, opts: o, out: out}
 	to := tui.Options{
-		Color:     o.Color,
+		Color:     o.Color && !o.Plain,
+		Blocks:    blocks,
 		Clock:     clock,
 		Mouse:     o.Mouse,
 		Mode:      o.Mode,
