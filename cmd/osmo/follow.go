@@ -142,15 +142,13 @@ func (f *feed) Close() {
 	})
 }
 
-// openFollow starts following the file or standard input src names. The
-// conversation is what the file holds now; standard input starts empty and
-// its text comes through the feed.
-func openFollow(src source, cfg config.Config, env environment) (*convo.Result, *feed, error) {
+// conversationOptions is how the config and --format say a conversation is read.
+func conversationOptions(cfg config.Config, env environment) (convo.Options, error) {
 	var patterns []*regexp.Regexp
 	for _, p := range cfg.FollowPatterns() {
 		re, err := regexp.Compile(p)
 		if err != nil {
-			return nil, nil, fmt.Errorf("follow pattern %q: %w", p, err)
+			return convo.Options{}, fmt.Errorf("follow pattern %q: %w", p, err)
 		}
 		patterns = append(patterns, re)
 	}
@@ -158,7 +156,7 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 	for _, m := range cfg.Mappings() {
 		a, err := convo.NewMapping(m)
 		if err != nil {
-			return nil, nil, err
+			return convo.Options{}, err
 		}
 		adapters = append(adapters, a)
 	}
@@ -172,10 +170,21 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 	default:
 		opts.Adapter = env.format
 	}
+	return opts, nil
+}
+
+// openFollow starts following the file or standard input src names. The
+// conversation is what the file holds now; standard input starts empty and
+// its text comes through the feed.
+func openFollow(src source, cfg config.Config, env environment) (*convo.Result, *feed, error) {
+	opts, err := conversationOptions(cfg, env)
+	if err != nil {
+		return nil, nil, err
+	}
 	follower, err := convo.NewFollowerWith(opts)
 	if err != nil {
 		names := []string{"auto", "text", "jsonl"}
-		for _, a := range adapters {
+		for _, a := range opts.Adapters {
 			names = append(names, a.Name)
 		}
 		return nil, nil, fmt.Errorf("--format %s: want one of %s", env.format, strings.Join(names, ", "))
