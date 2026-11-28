@@ -10,6 +10,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charlesrobsampson/osmo/internal/timing"
+	"github.com/charlesrobsampson/osmo/internal/tui"
 	"github.com/charmbracelet/x/ansi"
 	"pgregory.net/rapid"
 )
@@ -409,5 +411,18 @@ func TestFromPathKeepsThePlaceInADirStore(t *testing.T) {
 	}
 	if _, err := FromPath(filepath.Join(dir, "missing.md"), Options{}); err == nil {
 		t.Error("a missing file opened")
+	}
+}
+
+func TestOsmoProgramTuneChangesWhatTheReaderIsBuiltWith(t *testing.T) {
+	r := sized(t, Options{OsmoProgramTune: func(o *tui.Options, c *timing.Config) {
+		o.Title = "tuned title"
+		c.WPM = 123
+	}}, guide)
+	if first := strings.Split(r.Render(), "\n")[0]; !strings.Contains(first, "tuned title") {
+		t.Errorf("first row %q does not show the tuned title", first)
+	}
+	if !strings.Contains(r.Render(), "123 wpm") {
+		t.Errorf("the tuned speed is not shown:\n%s", r.Render())
 	}
 }

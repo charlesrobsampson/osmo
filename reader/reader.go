@@ -71,9 +71,6 @@ func New(d *doc.Document, o Options) (Model, error) {
 	if wpm := cmp.Or(saved.WPM, o.WPM); wpm != 0 {
 		cfg.WPM = wpm
 	}
-	e := timing.New(d, cfg, clock)
-	e.Seek(start)
-
 	out := &outbox{}
 	m := Model{doc: d, opts: o, out: out}
 	to := tui.Options{
@@ -115,7 +112,13 @@ func New(d *doc.Document, o Options) (Model, error) {
 		to.Marks = ds.s.LoadMarks(o.Key, d.WordCount())
 		to.SaveMarks = func(marks state.Marks) error { return ds.s.SaveMarks(o.Key, marks) }
 	}
-	m.in = tui.New(d, e, to).WithKeymap(km)
+	to.Keymap = km
+	if o.OsmoProgramTune != nil {
+		o.OsmoProgramTune(&to, &cfg)
+	}
+	e := timing.New(d, cfg, clock)
+	e.Seek(start)
+	m.in = tui.New(d, e, to)
 	m.heading = m.in.HeadingIndex()
 	return m, nil
 }

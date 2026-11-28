@@ -113,7 +113,15 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	if opts.Blocks != nil {
 		m = m.WithBlocks(opts.Blocks)
 	}
-	return m.WithKeymap(keys.Home())
+	km := opts.Keymap
+	if km == nil {
+		km = keys.Home()
+	}
+	m = m.WithKeymap(km)
+	if opts.Session != nil {
+		m = m.WithSession(*opts.Session)
+	}
+	return m
 }
 
 // Playing reports whether the reader is advancing.

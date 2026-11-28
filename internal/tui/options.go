@@ -9,6 +9,7 @@ import (
 	"github.com/charlesrobsampson/osmo/edit"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
+	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -150,6 +151,11 @@ type Options struct {
 	// Blocks is what the reader does at each kind of block; a kind left out
 	// pauses.
 	Blocks BlockSettings
+
+	// Keymap is the keys the model starts with, which :e! returns to; nil is
+	// the home preset. Session, when set, is applied after it.
+	Keymap  keys.Keymap
+	Session *Session
 
 	// Settings backs the :set command. nil answers that settings are not
 	// available here, which is how a host without a config leaves them off.
