@@ -109,6 +109,24 @@ func (t *Tree) SetFilter(text string) {
 	t.rebuild()
 }
 
+// Reveal clears the filter, opens the folders above the entry at p (and the
+// entry itself when it is a folder) and puts the cursor on it. A path the
+// tree does not list leaves the cursor where it is.
+func (t *Tree) Reveal(p string, dir bool) {
+	t.filter = ""
+	for d := path.Dir(p); d != "."; d = path.Dir(d) {
+		t.open[d] = true
+	}
+	if dir {
+		t.open[p] = true
+	}
+	t.rebuild()
+	if i := slices.IndexFunc(t.rows, func(r Row) bool { return r.Path == p }); i >= 0 {
+		t.cursor = i
+	}
+	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
+}
+
 // CycleShow moves to the next show state, keeping the cursor on the same row
 // when it is still listed.
 func (t *Tree) CycleShow() {

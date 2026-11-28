@@ -65,3 +65,37 @@ func TestFilterKeepsTheCursorOnItsRow(t *testing.T) {
 		t.Errorf("an empty list must have no selection, cursor %d", tree.Cursor())
 	}
 }
+
+func TestRevealOpensTheWayToAnEntry(t *testing.T) {
+	fsys := fstest.MapFS{
+		"top.md":             {Data: []byte("t")},
+		"docs/sub/deep.md":   {Data: []byte("d")},
+		"docs/sub/more/x.md": {Data: []byte("x")},
+	}
+	tests := []struct {
+		name   string
+		p      string
+		dir    bool
+		filter string
+		want   string
+		on     string
+	}{
+		{"a file deep down", "docs/sub/deep.md", false, "", "docs/ -sub/ --more/ --deep.md top.md", "deep.md"},
+		{"a folder opens too", "docs/sub", true, "", "docs/ -sub/ --more/ --deep.md top.md", "sub"},
+		{"the filter is cleared", "top.md", false, "zzz", "docs/ top.md", "top.md"},
+		{"a path that is not there", "gone/x.md", false, "", "docs/ top.md", "docs"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tree := New(fsys, ShowAll)
+			tree.SetFilter(tc.filter)
+			tree.Reveal(tc.p, tc.dir)
+			if got := strings.Join(strings.Fields(names(tree.Rows())), " "); got != tc.want {
+				t.Errorf("rows %q, want %q", got, tc.want)
+			}
+			if r, _ := tree.Selected(); r.Name != tc.on {
+				t.Errorf("on %q, want %q", r.Name, tc.on)
+			}
+		})
+	}
+}
