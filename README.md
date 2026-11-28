@@ -4,6 +4,14 @@ A terminal reader that shows text one word at a time in a fixed spot, at a speed
 
 Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode).
 
+## Install
+
+```
+go install github.com/charlesrobsampson/osmo/cmd/osmo@latest
+```
+
+This needs Go; it puts the `osmo` program in `$(go env GOPATH)/bin`.
+
 ## Usage
 
 ```
@@ -676,8 +684,10 @@ The key is whatever is bound to quit. `:q` does not take the offer; it names `:q
 The document model is a Go package: `github.com/charlesrobsampson/osmo/doc` turns
 text, Markdown and files into a read-only document of words, sentences, paragraphs,
 headings and blocks, and `github.com/charlesrobsampson/osmo/doc/convo` does the same
-for agent conversations. What is public and stable, and how versions are told, is in
-[docs/api.md](docs/api.md).
+for agent conversations. `github.com/charlesrobsampson/osmo/edit` opens the user's
+editor for a draft, and `github.com/charlesrobsampson/osmo/reader` is the reader as a
+Bubble Tea component for a host program's pane. What is public and stable, and how
+versions are told, is in [docs/api.md](docs/api.md).
 
 ## Changing keys
 
@@ -707,3 +717,5 @@ by feature, then every clash on standard error, and exits 1 when there is one.
 The reader builds its keys from the same section when it starts. With a clash,
 an unknown preset or action, or a key osmo cannot read, it prints the message
 and does not start; `osmo config check` reports the same errors; `--no-config` ignores the section along with the rest of the file.
+
+License: MIT
