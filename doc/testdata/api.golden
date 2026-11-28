@@ -45,6 +45,8 @@ func (b *Builder) Clone() *Builder
 
 func (b *Builder) Section(title string, body *Document) (heading int, words Span)
 
+func (b *Builder) Subsection(title string, body *Document) (heading int, words Span)
+
 type Document struct {
 	// contains filtered or unexported fields
 }
@@ -137,7 +139,23 @@ package github.com/charlesrobsampson/osmo/doc/convo
 
 const MaxInput = 64 << 20
 
+var ErrSkip = errors.New("record kind is not read")
+
 var ErrTooLarge = errors.New("conversation is too large")
+
+var ErrUnknownAdapter = errors.New("no adapter named")
+
+type Adapter struct {
+	Name	string
+
+	Detect	func(firstLine string) bool
+
+	Record	func(line []byte) (Record, error)
+}
+
+func ClaudeCode() Adapter
+
+func NewMapping(m Mapping) (Adapter, error)
 
 type Follower struct {
 	// contains filtered or unexported fields
@@ -145,11 +163,17 @@ type Follower struct {
 
 func NewFollower(f Format, patterns []*regexp.Regexp) *Follower
 
+func NewFollowerWith(o Options) (*Follower, error)
+
+func (f *Follower) Adapter() string
+
 func (f *Follower) Close() error
 
 func (f *Follower) Reset()
 
 func (f *Follower) Result() *Result
+
+func (f *Follower) SetShow(s Show)
 
 func (f *Follower) Write(p []byte) error
 
@@ -161,10 +185,58 @@ const (
 	JSONL
 )
 
+type Mapping struct {
+	Name	string
+
+	Role	string
+	Text	string
+	ID	string
+	Tool	string
+
+	User	[]string
+	Agent	[]string
+}
+
+func (m Mapping) Validate() error
+
+type Options struct {
+	Format		Format
+	Adapters	[]Adapter
+	Adapter		string
+	Show		Show
+	Patterns	[]*regexp.Regexp
+}
+
+type Part struct {
+	Kind	PartKind
+	Name	string
+	Text	string
+}
+
+type PartKind int
+
+const (
+	PartText	PartKind	= iota
+	PartThinking
+	PartToolCall
+	PartToolResult
+)
+
 type Problem struct {
 	Line	int
 	Reason	string
 }
+
+type Record struct {
+	Role		string
+	ID		string
+	Parts		[]Part
+	NeedsDecision	*bool
+}
+
+type RecordError struct{ Reason string }
+
+func (e *RecordError) Error() string
 
 type Result struct {
 	// contains filtered or unexported fields
@@ -172,13 +244,27 @@ type Result struct {
 
 func Parse(r io.Reader, f Format) (*Result, error)
 
+func ParseWith(r io.Reader, o Options) (*Result, error)
+
+func (r *Result) Adapter() string
+
 func (r *Result) Doc() *doc.Document
 
 func (r *Result) Problems() []Problem
 
+func (r *Result) Skipped() int
+
 func (r *Result) TurnCount() int
 
 func (r *Result) Turns() []Turn
+
+type Show int
+
+const (
+	ShowText	Show	= iota
+	ShowTools
+	ShowAll
+)
 
 type Turn struct {
 	Role		string

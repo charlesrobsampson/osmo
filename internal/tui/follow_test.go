@@ -336,3 +336,66 @@ func TestKeysPaneNamesTheDecisionKeys(t *testing.T) {
 		t.Fatalf("keys pane lists %q", got)
 	}
 }
+
+type showFeed struct {
+	queueFeed
+	shown []string
+}
+
+func (f *showFeed) SetShow(show string) { f.shown = append(f.shown, show) }
+
+func TestSetFollowShowTellsTheFeed(t *testing.T) {
+	feed := &showFeed{}
+	fs := newFakeSettings()
+	fs.vals["follow.show"] = "text"
+	s := newFollow(t, followStart, Options{Feed: feed, Settings: fs})
+	s.m, _ = command(t, s.m, "set follow.show=tools")
+	if len(feed.shown) != 1 || feed.shown[0] != "tools" {
+		t.Fatalf("feed told %q, want [tools]", feed.shown)
+	}
+}
+
+func TestReshapedConversationKeepsTheReadersTurn(t *testing.T) {
+	text := "{\"type\":\"user\",\"uuid\":\"u1\",\"message\":{\"content\":\"first question\"}}\n" +
+		"{\"type\":\"assistant\",\"uuid\":\"a1\",\"message\":{\"id\":\"m1\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\",\"input\":{\"command\":\"ls\"}}]}}\n" +
+		"{\"type\":\"assistant\",\"uuid\":\"a2\",\"message\":{\"id\":\"m2\",\"content\":[{\"type\":\"text\",\"text\":\"the answer is here\"}]}}\n"
+	src, _ := convo.NewFollowerWith(convo.Options{Adapters: []convo.Adapter{convo.ClaudeCode()}})
+	_ = src.Write([]byte(text))
+	res := src.Result()
+	clk := timing.NewFakeClock()
+	m := New(res.Doc(), timing.New(res.Doc(), timing.DefaultConfig(), clk), Options{Clock: clk, Conversation: res})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 60, Height: 12})
+	m.engine.Seek(res.Turns()[1].Words.Start) // in the agent turn that answers
+
+	src.SetShow(convo.ShowTools)
+	m, _ = send(t, m, FollowMsg{Result: src.Result(), Reshaped: true})
+	turns := src.Result().Turns()
+	if got, want := m.engine.Pos(), turns[2].Words.Start; got != want {
+		t.Errorf("Pos %d after the tool turn appeared, want %d: the start of the turn the reader was in", got, want)
+	}
+}
+
+func TestSwitchedFileIsSaidAndReadFromItsStart(t *testing.T) {
+	s := newFollow(t, followStart, Options{})
+	s.m.engine.Seek(5)
+	fresh := convo.NewFollower(convo.Auto, nil)
+	_ = fresh.Write([]byte("=== user ===\nnew session starts here\n"))
+	s.m, _ = send(t, s.m, FollowMsg{Result: fresh.Result(), Reset: true, Switched: "b.jsonl"})
+	if got := s.m.engine.Pos(); got != 0 {
+		t.Errorf("Pos %d, want the start of the new file", got)
+	}
+	if !strings.Contains(lastRow(s.m), "following b.jsonl") {
+		t.Errorf("last row %q does not say which file is followed", lastRow(s.m))
+	}
+}
+
+func TestUnreadableLinesAndSkippedRecordsAreOnTheStatusRow(t *testing.T) {
+	src, _ := convo.NewFollowerWith(convo.Options{Adapters: []convo.Adapter{convo.ClaudeCode()}})
+	_ = src.Write([]byte("{\"type\":\"user\",\"uuid\":\"u\",\"message\":{\"content\":\"hi\"}}\nnot json\n{\"type\":\"weird\"}\n"))
+	res := src.Result()
+	s := newFollow(t, followStart, Options{})
+	s.m, _ = send(t, s.m, FollowMsg{Result: res, Reset: true})
+	if row := lastRow(s.m); !strings.Contains(row, "1 unreadable line, the first is line 2") || !strings.Contains(row, "1 skipped") {
+		t.Errorf("last row %q lacks the problem and the skipped count", row)
+	}
+}

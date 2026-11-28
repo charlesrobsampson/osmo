@@ -11,7 +11,8 @@ osmo [flags] [path or folder]
 
   -c           continue: resume the last document
   -L, --library  list the library folder from the config file instead of this directory
-  --follow     keep reading as the input grows
+  --follow     keep reading as the input grows; a folder follows its newest .jsonl file
+  --format name  how --follow reads: auto (default), text, jsonl, claude-code or a tool from the config
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name
   --long mode  show long tokens (paths, URLs, identifiers) as ticker (default), split or whole
@@ -43,7 +44,7 @@ The same is available to Go programs as the packages `edit` and `edit/tea` (see 
 - `osmo` with no path, nothing piped and a terminal lists the files under the current directory (see Explorer). Without a terminal it does nothing.
 - `osmo -c` continues the last file you opened, at its saved place and speed. It says so if there is none yet, or if that file is gone. Piped text has no name to remember it by, so it is never saved and `-c` never reopens it.
 
-Agent conversations (turn markers or JSON lines) have a documented format in `docs/conversation-format.md`; the reader does not open them yet.
+Agent conversations (turn markers or JSON lines) have a documented format in `docs/conversation-format.md`; `osmo --follow` opens them (see Follow mode), along with the session files of coding agents.
 
 An unreadable path, a directory, or something that is not text (a NUL byte or invalid UTF-8 near the start, or a name ending in `.pdf`, `.epub`, `.docx`, an image or an archive) is refused with a message and exit status 1. Input over 64 MiB is refused.
 
@@ -239,6 +240,23 @@ started.
 | ], [ | next, previous turn that needs a decision, wrapping round |
 
 A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
+
+### Agent transcripts
+
+`osmo --follow session.jsonl` reads the session files of command-line coding agents without a converter. `--format auto` (the default) asks each known tool whether the first line is its own, then tries conversation JSON lines, then plain text; `--format claude-code` (or the name of a tool from the config) forces one. Claude Code's files live under `~/.claude/projects/`.
+
+`osmo --follow folder` follows the newest `.jsonl` file in the folder. When a new file appears there the reader switches to it, from its start, and the status row says `following name.jsonl`; a file that was already there never takes the reader back. A folder with no transcript is refused.
+
+`follow.show` (`:set follow.show=text|tools|all`, also in the config) says how much is read: `text` (default) is what was said, `tools` adds each tool call and result as a section nested under the turn (`tool: Bash`, `result`), and `all` adds `thinking`. Changing it keeps the reader in the same turn. Text that the tool injected into user messages (system reminders and the like) is never shown, side-chain records are left out, and records of unknown kinds are skipped and counted, never fatal. A line that cannot be read is a problem with its line number, never with its text; the status row says how many lines were unreadable and where the first is, and how many records were skipped.
+
+Another tool that writes JSON lines needs no code, only an entry in the config naming the field paths (dotted, nested objects only):
+
+```json
+"adapters": { "mytool": { "role": "who", "text": "message.body", "id": "n",
+  "tool": "call.name", "user": ["human"], "agent": ["bot"] } }
+```
+
+`role` and `text` are required. `text` may be a string or a list of strings and `{"text": ...}` objects. A line where `tool` is a non-empty string is a tool call of that name, nested under the turn before it. `user` and `agent` list the role values that mean those roles; lines with any other role value are skipped (with neither given the role is used as written). With `--format auto` the tool is chosen when the first line has the role and text fields, so give such a tool its own name with `--format mytool` if its lines look like another format's.
 
 A file that is cut short or replaced is read again from its start. A pipe that closes shows `ended` and the reader stays open. A followed input keeps no resume position. With `OSMO_LOG=info` set, counts and timings (never text) go to `osmo.log` in the state directory.
 

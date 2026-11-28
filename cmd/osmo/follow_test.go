@@ -211,7 +211,7 @@ func TestFollowSelectsItsInput(t *testing.T) {
 		{"stdin", options{follow: true}, true, source{kind: followStdin}, ""},
 		{"dash", options{follow: true, path: "-"}, true, source{kind: followStdin}, ""},
 		{"nothing", options{follow: true}, false, source{}, "needs a file to follow"},
-		{"folder", options{follow: true, path: dir}, false, source{}, "is a folder"},
+		{"folder", options{follow: true, path: dir}, false, source{kind: followFolder, path: dir}, ""},
 		{"resume", options{follow: true, resume: true}, false, source{}, "cannot be combined"},
 		{"library", options{follow: true, library: true}, false, source{}, "cannot be combined"},
 	}
@@ -257,6 +257,7 @@ func TestFollowRefusals(t *testing.T) {
 		{"no such file", []string{"--follow", filepath.Join(t.TempDir(), "missing")}, "cannot read"},
 		{"image", []string{"--follow", "x.png"}, "unsupported file type"},
 		{"nothing to follow", []string{"--follow"}, "needs a file to follow"},
+		{"folder without transcripts", []string{"--follow", t.TempDir()}, "no .jsonl transcript in"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

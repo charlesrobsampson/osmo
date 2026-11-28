@@ -79,6 +79,18 @@ Parsing never stops for a malformed line. `Result.Problems` lists each unusable 
 - Input is limited to 64 MiB, as for a file; following stops with a message past that.
 - Which turn needs a decision: a turn says so itself (`decision` in a marker, `"needs_decision": true`), and what it says always wins, `"needs_decision": false` included. A turn that says nothing and whose role is not `user` is guessed to need one when its text matches one of the regular expressions in the config's `follow.patterns`. A guess is marked `?` in the tree, and what the author said `!`, each in its own color (`colors.guess`, `colors.decision`).
 
+## Agent transcripts
+
+Tools that write their own transcript lines are read through an adapter, a value the caller passes in (`convo.Options.Adapters`); osmo keeps no list of them. An adapter has a name, a check on the first non-blank line saying whether the input is this tool's, and a function from one line to a `Record`: a role (empty continues the open turn), an id and parts. A part is text, thinking, a tool call (with the tool's name) or a tool result, and its text is read as Markdown.
+
+- Records with the same role and a non-empty id, and records with an empty role, join the open turn, so a tool that writes one line per content block gives one turn.
+- A turn's own text parts come first and are the turn's text. Each other part shown is a level-2 section nested under the turn titled `thinking`, `tool: <name>` or `result`; headings inside it nest below that. The turn's span of words covers its parts.
+- `Options.Show` (`follow.show` in the config) chooses what is read: `ShowText` (only text parts), `ShowTools` (and calls and results) or `ShowAll` (and thinking). A turn with nothing left to show is left out. `Follower.SetShow` changes it for what was read already.
+- An adapter returns `ErrSkip` for a valid record of a kind it does not read; these are counted in `Result.Skipped`. Any other error is a problem with the line number; a `*RecordError` sets its reason, other errors get a fixed one, and no reason repeats the line.
+- With `Auto`, adapters are asked in the order given before JSON lines and plain text. `Options.Adapter` forces one by name. Because the choice is made from the first non-blank line, how the bytes arrive never changes it.
+- `convo.ClaudeCode()` reads Claude Code's session files: user and assistant text are turns (assistant lines with the same message id are one turn); tool use, tool result and thinking are parts; system reminders and other injected text in user messages, meta records and side-chain records are dropped; other record types are skipped and counted. A tool call shows one line: the command, path or similar main field of its input, never the whole input.
+- `convo.NewMapping` builds an adapter from dotted field paths, as the config's `adapters` section does.
+
 ## Compatibility
 
 New optional JSON fields and new attributes will not break existing readers of this version for JSON lines (unknown fields are ignored). A marker attribute a reader does not know is a problem in this version, so the plain text form gains attributes only with a new version of this document.

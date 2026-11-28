@@ -20,8 +20,9 @@ var errClosed = errors.New("follow conversation: stream already closed")
 // finished are parsed once; only the open last turn is parsed again, so words
 // already read never change position.
 type Follower struct {
-	format   Format
-	patterns []*regexp.Regexp
+	opts    Options
+	forced  *Adapter // named by Options.Adapter
+	adapter *Adapter // reads this stream, once known
 
 	size    int
 	err     error
@@ -34,6 +35,10 @@ type Follower struct {
 	tail      []string
 	base      int // lines before tail[0]
 
+	cur     *rawTurn  // adapter only: the turn more records may still join
+	turns   []rawTurn // adapter only: finished turns as read, so Show can change
+	skipped int
+
 	done         *assembly
 	open         []rawTurn
 	openProblems []Problem
@@ -44,14 +49,29 @@ type Follower struct {
 // that no explicit mark speaks for, and whose text matches one of patterns, is
 // marked Guess.
 func NewFollower(f Format, patterns []*regexp.Regexp) *Follower {
-	fl := &Follower{format: f, patterns: patterns}
-	fl.Reset()
+	fl, _ := NewFollowerWith(Options{Format: f, Patterns: patterns}) // only a named adapter can fail
 	return fl
+}
+
+// NewFollowerWith follows input read as o says. It fails only when o.Adapter names
+// an adapter that o.Adapters does not hold.
+func NewFollowerWith(o Options) (*Follower, error) {
+	fl := &Follower{opts: o}
+	if o.Adapter != "" {
+		i := slices.IndexFunc(o.Adapters, func(a Adapter) bool { return a.Name == o.Adapter })
+		if i < 0 {
+			return nil, fmt.Errorf("follow conversation: %w %q", ErrUnknownAdapter, o.Adapter)
+		}
+		fl.forced = &o.Adapters[i]
+	}
+	fl.Reset()
+	return fl, nil
 }
 
 // Reset forgets everything written, for a file that was cut short or replaced.
 func (f *Follower) Reset() {
-	*f = Follower{format: f.format, patterns: f.patterns, done: newAssembly()}
+	*f = Follower{opts: f.opts, forced: f.forced, adapter: f.forced, done: newAssembly()}
+	f.done.show = f.opts.Show
 }
 
 // Write adds bytes to the stream. It returns ErrTooLarge once more than
@@ -100,13 +120,17 @@ func (f *Follower) Result() *Result {
 	if f.snap != nil {
 		return f.snap
 	}
-	snap := &assembly{b: f.done.b.Clone(), turns: slices.Clone(f.done.turns)}
+	snap := &assembly{b: f.done.b.Clone(), turns: slices.Clone(f.done.turns), show: f.done.show}
 	for _, t := range f.open {
 		// ParseMarkdown reads a string and cannot fail.
 		_ = f.add(snap, t)
 	}
 	snap.problems = slices.Concat(f.done.problems, f.openProblems)
 	res := snap.result()
+	res.skipped = f.skipped
+	if f.adapter != nil {
+		res.adapter = f.adapter.Name
+	}
 	f.snap = res
 	return res
 }
@@ -116,22 +140,36 @@ func normalizeNewlines(s string) string {
 }
 
 func (f *Follower) add(a *assembly, t rawTurn) error {
+	if t.parts != nil {
+		t.text = textOf(t.parts)
+	}
 	t.guess = !t.needsDecision && !t.declined && t.role != "user" &&
-		slices.ContainsFunc(f.patterns, func(p *regexp.Regexp) bool { return p.MatchString(t.text) })
+		slices.ContainsFunc(f.opts.Patterns, func(p *regexp.Regexp) bool { return p.MatchString(t.text) })
 	return a.addTurn(t)
 }
 
 // push takes complete lines, finishes the turns that can no longer change and
 // leaves the open one in f.open.
 func (f *Follower) push(lines []string) error {
+	if f.adapter == nil && !f.decided && f.opts.Format == Auto {
+		f.adapter = f.detect(lines)
+		if f.adapter != nil {
+			f.decided = true
+			f.base += len(f.tail) // blank lines only: nothing was decided before
+			f.tail = nil
+		}
+	}
+	if f.adapter != nil {
+		return f.pushRecords(lines)
+	}
 	for _, l := range lines {
 		f.tail = append(f.tail, strings.ToValidUTF8(l, "�"))
 	}
 	f.snap = nil
 	if !f.decided {
-		f.decided, f.json = f.format != Auto, f.format == JSONL
+		f.decided, f.json = f.opts.Format != Auto, f.opts.Format == JSONL
 		for _, l := range f.tail {
-			if trimmed := strings.TrimSpace(l); f.format == Auto && trimmed != "" {
+			if trimmed := strings.TrimSpace(l); f.opts.Format == Auto && trimmed != "" {
 				f.decided, f.json = true, trimmed[0] == '{'
 				break
 			}
@@ -145,7 +183,7 @@ func (f *Follower) push(lines []string) error {
 	}
 	if f.json {
 		turns, problems := readJSONLines(f.tail)
-		if len(turns) == 0 && f.format == Auto && !f.confirmed {
+		if len(turns) == 0 && f.opts.Format == Auto && !f.confirmed {
 			// Nothing is JSON yet, and Parse would read the input as text.
 			f.open, f.openProblems = readMarkedText(f.tail)
 			f.openProblems = at(f.openProblems)

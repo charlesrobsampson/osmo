@@ -37,16 +37,12 @@ func (c Config) FollowPatterns() []string {
 }
 
 func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
-	if cfg.Follow != nil {
-		return &Error{Line: line, Key: followGroup, Msg: "key given twice"}
-	}
 	if open, err := dec.Token(); err != nil {
 		return syntaxError(text, err, followGroup)
 	} else if open != json.Delim('{') {
-		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns"}
+		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns and show"}
 	}
 	section := Follow{}
-	cfg.Follow = &section
 	seen := map[string]bool{}
 	for dec.More() {
 		name, line, err := readName(dec, text, followGroup)
@@ -58,10 +54,21 @@ func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 			return &Error{Line: line, Key: key, Msg: "key given twice"}
 		}
 		seen[name] = true
-		if name != "patterns" {
+		var raw json.RawMessage
+		switch name {
+		case "show":
+			if err := dec.Decode(&raw); err != nil {
+				return syntaxError(text, err, key)
+			}
+			o, _ := find(key)
+			if msg := o.set(cfg, raw); msg != "" {
+				return &Error{Line: line, Key: key, Msg: msg}
+			}
+			continue
+		case "patterns":
+		default:
 			return &Error{Line: line, Key: key, Msg: "unknown key"}
 		}
-		var raw json.RawMessage
 		if err := dec.Decode(&raw); err != nil {
 			return syntaxError(text, err, key)
 		}
@@ -75,6 +82,7 @@ func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 			}
 		}
 		section.Patterns = append([]string{}, patterns...)
+		cfg.Follow = &section
 	}
 	if _, err := dec.Token(); err != nil {
 		return syntaxError(text, err, followGroup)

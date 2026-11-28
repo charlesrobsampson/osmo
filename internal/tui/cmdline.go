@@ -251,6 +251,10 @@ func (m *Model) apply(changes []Change, a Applied) {
 			m.opts.TreeNumbers = a.TreeNumbers
 		case c.Key == "long" || c.Key == "long_len":
 			m.opts.Long, m.opts.LongLen = a.Long, a.LongLen
+		case c.Key == "follow.show":
+			if s, ok := m.opts.Feed.(ShowSetter); ok {
+				s.SetShow(c.Value)
+			}
 		case c.Key == "save_seconds":
 			m.opts.SaveEvery = a.SaveEvery
 		case c.Key == "theme" || strings.HasPrefix(c.Key, "colors."):

@@ -41,7 +41,12 @@ to the surface is always a reviewed change to that file.
   and so can a host that assembles its own sections. It is not safe for concurrent
   use.
 - `convo.Parse`, `Follower`, `Format`, `Turn`, `Problem`, `Result` (read through
-  `Doc`, `Turns`, `TurnCount`, `Problems`) and `MaxInput`.
+  `Doc`, `Turns`, `TurnCount`, `Problems`, `Skipped`, `Adapter`) and `MaxInput`.
+- Agent transcripts: `convo.Adapter`, `Record`, `Part`, `PartKind`, `Show`, `Options`,
+  `ParseWith`, `NewFollowerWith`, `Follower.SetShow`, `ClaudeCode`, `Mapping` and
+  `NewMapping`, with `ErrSkip`, `ErrUnknownAdapter` and `RecordError`. There is no list
+  of adapters in the package: a host passes the ones it wants. `doc.Builder` gained
+  `Subsection`, which nests a section under the latest one.
 
 `doc` and `doc/convo` import only the standard library and goldmark. They never write
 to the terminal, read the environment or the home directory, or start goroutines;

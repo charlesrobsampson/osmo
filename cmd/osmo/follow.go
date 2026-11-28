@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,15 +47,41 @@ type feed struct {
 	log      *slog.Logger
 	done     chan struct{}
 	once     sync.Once
+	show     chan convo.Show // the latest request of SetShow, for Next to apply
+}
+
+// SetShow asks for more or less of an agent transcript to be read, from the
+// next change on. It is called from the model's goroutine while Next may be
+// waiting in another, so the follower is only touched by Next.
+func (f *feed) SetShow(show string) {
+	select {
+	case <-f.show: // the request nobody has read yet is out of date
+	default:
+	}
+	f.show <- parseShow(show)
+}
+
+func parseShow(s string) convo.Show {
+	switch s {
+	case "tools":
+		return convo.ShowTools
+	case "all":
+		return convo.ShowAll
+	}
+	return convo.ShowText
 }
 
 // Next waits for the conversation to change. After Close it returns a message
 // that ends following.
 func (f *feed) Next() tui.FollowMsg {
+	reshaped := false
 	for {
 		select {
 		case <-f.done:
 			return tui.FollowMsg{Ended: true}
+		case s := <-f.show:
+			f.follower.SetShow(s)
+			reshaped = true
 		default:
 		}
 		chunk, reset, ended, err := f.source.Read()
@@ -62,29 +89,37 @@ func (f *feed) Next() tui.FollowMsg {
 		if reset {
 			f.follower.Reset()
 		}
+		switched := ""
+		if s, ok := f.source.(interface{ Switched() string }); ok {
+			switched = s.Switched()
+		}
 		if err == nil && len(chunk) > 0 {
 			err = f.follower.Write(chunk)
 		}
 		if err == nil && ended {
 			err = f.follower.Close()
 		}
-		changed := reset || len(chunk) > 0 || ended || err != nil
+		changed := reset || reshaped || len(chunk) > 0 || ended || err != nil
 		if !changed {
 			timer := f.clock.NewTimer(followPoll)
 			select {
 			case <-timer.C():
+			case s := <-f.show:
+				timer.Stop()
+				f.follower.SetShow(s)
+				reshaped = true
 			case <-f.done:
 				timer.Stop()
 			}
 			continue
 		}
 		res := f.follower.Result()
-		f.log.Debug("follow change", "bytes", len(chunk), "reset", reset, "ended", ended, "failed", err != nil,
-			"turns", len(res.Turns()), "words", res.Doc().WordCount(), "took", time.Since(start))
+		f.log.Debug("follow change", "bytes", len(chunk), "reset", reset, "reshaped", reshaped, "switched", switched != "", "ended", ended, "failed", err != nil,
+			"turns", len(res.Turns()), "words", res.Doc().WordCount(), "adapter", res.Adapter(), "skipped", res.Skipped(), "problems", len(res.Problems()), "took", time.Since(start))
 		if err != nil {
 			err = fmt.Errorf("follow: %w", err)
 		}
-		return tui.FollowMsg{Result: res, Reset: reset, Ended: ended, Err: err}
+		return tui.FollowMsg{Result: res, Reset: reset, Reshaped: reshaped, Switched: switched, Ended: ended, Err: err}
 	}
 }
 
@@ -109,11 +144,37 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		}
 		patterns = append(patterns, re)
 	}
+	adapters := []convo.Adapter{convo.ClaudeCode()}
+	for _, m := range cfg.Mappings() {
+		a, err := convo.NewMapping(m)
+		if err != nil {
+			return nil, nil, err
+		}
+		adapters = append(adapters, a)
+	}
+	opts := convo.Options{Adapters: adapters, Show: parseShow(cfg.FollowShow), Patterns: patterns}
+	switch env.format {
+	case "", "auto":
+	case "text":
+		opts.Format = convo.Text
+	case "jsonl":
+		opts.Format = convo.JSONL
+	default:
+		opts.Adapter = env.format
+	}
+	follower, err := convo.NewFollowerWith(opts)
+	if err != nil {
+		names := []string{"auto", "text", "jsonl"}
+		for _, a := range adapters {
+			names = append(names, a.Name)
+		}
+		return nil, nil, fmt.Errorf("--format %s: want one of %s", env.format, strings.Join(names, ", "))
+	}
 	clock := env.clock
 	if clock == nil {
 		clock = timing.RealClock{}
 	}
-	f := &feed{follower: convo.NewFollower(convo.Auto, patterns), clock: clock, log: env.followLog(), done: make(chan struct{})}
+	f := &feed{follower: follower, clock: clock, log: env.followLog(), done: make(chan struct{}), show: make(chan convo.Show, 1)}
 	if src.kind == followStdin {
 		if env.stdin == nil {
 			return nil, nil, errors.New("no standard input")
@@ -121,22 +182,24 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		f.source = newReaderSource(env.stdin, f.done)
 		return f.follower.Result(), f, nil
 	}
-	tail, err := openTail(src.path)
-	if err != nil {
+	if src.kind == followFolder {
+		if f.source, err = openDirSource(src.path); err != nil {
+			return nil, nil, err
+		}
+	} else if f.source, err = openTail(src.path); err != nil {
 		return nil, nil, err
 	}
-	f.source = tail
 	for {
-		chunk, _, _, err := tail.Read()
+		chunk, _, _, err := f.source.Read()
 		if err != nil {
-			tail.Close()
+			f.source.Close()
 			return nil, nil, err
 		}
 		if len(chunk) == 0 {
 			break
 		}
 		if err := f.follower.Write(chunk); err != nil {
-			tail.Close()
+			f.source.Close()
 			return nil, nil, fmt.Errorf("read %s: %w", src.path, err)
 		}
 	}
