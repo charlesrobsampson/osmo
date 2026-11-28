@@ -37,6 +37,15 @@ func newBlockTest(t *testing.T, text string, opts ...Options) Model {
 	return m.(Model)
 }
 
+// atBlock moves the reader to block i, which it is then at.
+func atBlock(t *testing.T, m Model, i int) Model {
+	t.Helper()
+	b, _ := m.doc.Block(i)
+	m.engine.Seek(b.Pos)
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: m.width, Height: m.height})
+	return m
+}
+
 // run follows the reader's own commands until it pauses.
 func run(t *testing.T, m Model, cmd tea.Cmd) Model {
 	t.Helper()
@@ -56,28 +65,36 @@ func key(t *testing.T, m Model, msg tea.Msg) Model {
 	return run(t, m, cmd)
 }
 
+// newPageTest is newBlockTest in page mode, where blocks are drawn in the text
+// and the reader stops at each.
+func newPageTest(t *testing.T, text string, opts ...Options) Model {
+	t.Helper()
+	o := Options{}
+	if len(opts) > 0 {
+		o = opts[0]
+	}
+	o.Mode = "page"
+	return newBlockTest(t, text, o)
+}
+
 func TestBlockPauseFlow(t *testing.T) {
-	m := newBlockTest(t, blockText)
+	m := newPageTest(t, blockText)
 	stops := []struct {
-		marker string
-		pos    int
+		drawn string
+		pos   int
 	}{
-		{"[code go 1 line]", 0},
-		{"[table 3x2]", 2},
-		{"[image]", 4},
+		{"fmt.Println()", 0},
+		{"a | b | c", 2},
+		{"[image - b to view]", 4},
 	}
 	for _, s := range stops {
-		if m.Playing() || m.engine.Pos() != s.pos || !strings.Contains(m.Render(), s.marker) {
-			t.Fatalf("want a stop on %s at %d, playing=%v pos=%d:\n%s", s.marker, s.pos, m.Playing(), m.engine.Pos(), m.Render())
+		if m.Playing() || m.engine.Pos() != s.pos || !strings.Contains(m.Render(), s.drawn) {
+			t.Fatalf("want a stop at %d with %q drawn, playing=%v pos=%d:\n%s", s.pos, s.drawn, m.Playing(), m.engine.Pos(), m.Render())
 		}
-		m = key(t, m, space) // opens
-		if !strings.Contains(m.Render(), s.marker) || m.Playing() {
-			t.Fatalf("opened %s should stay paused:\n%s", s.marker, m.Render())
-		}
-		m = key(t, m, space) // resumes after it
+		m = key(t, m, space) // carries on past it
 	}
-	if m.engine.Pos() != 4 || strings.Contains(m.Render(), "[") {
-		t.Errorf("after the last block the reader should rest on the last word:\n%s", m.Render())
+	if m.engine.Pos() != 4 || m.Playing() {
+		t.Errorf("after the last block the reader should rest at the end, pos %d playing %v:\n%s", m.engine.Pos(), m.Playing(), m.Render())
 	}
 }
 
@@ -85,53 +102,57 @@ func TestBlockOpenAndClose(t *testing.T) {
 	tests := []struct {
 		name string
 		keys []tea.Msg
+		pos  int
 		want string
 		not  string
 	}{
-		{"enter opens the source", []tea.Msg{enter}, "fmt.Println()", ""},
-		{"space opens the source", []tea.Msg{space}, "fmt.Println()", ""},
-		{"esc closes and stays on the marker", []tea.Msg{space, escape}, "[code go 1 line]", "fmt.Println()"},
-		{"space opens it again after esc", []tea.Msg{enter, escape, space}, "fmt.Println()", ""},
-		{"enter while open goes on to the next word", []tea.Msg{space, enter}, "alpha", "fmt.Println()"},
-		{"space while open resumes", []tea.Msg{space, space}, "[table 3x2]", "fmt.Println()"},
-		{"esc with nothing open does nothing", []tea.Msg{escape}, "[code go 1 line]", "fmt.Println()"},
+		{"b opens the block whole", []tea.Msg{bKey}, 0, "space resumes", ""},
+		{"esc closes it and stays at the block", []tea.Msg{bKey, escape}, 0, "fmt.Println()", "space resumes"},
+		{"b opens it again after esc", []tea.Msg{bKey, escape, bKey}, 0, "space resumes", ""},
+		{"enter while open goes on to the next word", []tea.Msg{bKey, enter}, 0, "alpha", "space resumes"},
+		{"space while open resumes to the next block", []tea.Msg{bKey, space}, 2, "a | b | c", "space resumes"},
+		{"esc with nothing open does nothing", []tea.Msg{escape}, 0, "fmt.Println()", "space resumes"},
+		{"enter passes a block that is not open", []tea.Msg{enter}, 0, "alpha", "space resumes"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			m := newBlockTest(t, blockText)
+			m := newPageTest(t, blockText)
 			for _, k := range tc.keys {
 				m = key(t, m, k)
 			}
 			got := m.Render()
-			if !strings.Contains(got, tc.want) || (tc.not != "" && strings.Contains(got, tc.not)) {
-				t.Errorf("want %q and not %q:\n%s", tc.want, tc.not, got)
+			if m.engine.Pos() != tc.pos || !strings.Contains(got, tc.want) || (tc.not != "" && strings.Contains(got, tc.not)) {
+				t.Errorf("want pos %d, %q and not %q, got pos %d:\n%s", tc.pos, tc.want, tc.not, m.engine.Pos(), got)
 			}
 		})
 	}
 }
 
-func TestBlockMarkers(t *testing.T) {
+func TestBlockPlaceholders(t *testing.T) {
 	tests := []struct {
 		name, text, plain, color string
 	}{
-		{"table", "| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n", "[table 3x2]", "▣ table 3×2"},
-		{"code with a language", "```go\na\nb\n```\n", "[code go 2 lines]", "▣ code go 2 lines"},
-		{"code without one", "```\na\n```\n", "[code 1 line]", "▣ code 1 line"},
-		{"diagram", "```mermaid\ngraph TD\n```\n", "[diagram mermaid]", "▣ diagram mermaid"},
-		{"image", "![pic](x.png)\n", "[image]", "▣ image"},
+		{"table", "| a | b | c |\n|---|---|---|\n| 1 | 2 | 3 |\n", "[table - 1 row - b to view]", "[table · 1 row · b to view]"},
+		{"table of nine rows", "| a |\n|---|\n" + strings.Repeat("| x |\n", 9), "[table - 9 rows - b to view]", "[table · 9 rows · b to view]"},
+		{"code with a language", "```go\na\nb\n```\n", "[code - go - 2 lines - b to view]", "[code · go · 2 lines · b to view]"},
+		{"code without one", "```\na\n```\n", "[code - 1 line - b to view]", "[code · 1 line · b to view]"},
+		{"diagram", "```mermaid\ngraph TD\n```\n", "[diagram - b to view]", "[diagram · b to view]"},
+		{"image", "![pic](x.png)\n", "[image - b to view]", "[image · b to view]"},
 	}
 	for _, tc := range tests {
-		for _, color := range []bool{false, true} {
-			t.Run(fmt.Sprintf("%s color=%v", tc.name, color), func(t *testing.T) {
-				m := newBlockTest(t, tc.text+"\nword.\n", Options{Color: color})
-				want := tc.plain
-				if color {
-					want = tc.color
-				}
-				if got := m.Render(); !strings.Contains(got, want) {
-					t.Errorf("want %q:\n%s", want, got)
-				}
-			})
+		for _, mode := range []string{"pivot", "ticker"} {
+			for _, color := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s %s color=%v", tc.name, mode, color), func(t *testing.T) {
+					m := newBlockTest(t, tc.text+"\nword.\n", Options{Color: color, Mode: mode})
+					want := tc.plain
+					if color {
+						want = tc.color
+					}
+					if got := m.Render(); !strings.Contains(got, want) {
+						t.Errorf("want %q:\n%s", want, got)
+					}
+				})
+			}
 		}
 	}
 }
@@ -147,38 +168,28 @@ func TestBlockPlainMarkerIsASCII(t *testing.T) {
 }
 
 func TestBlockBackToBack(t *testing.T) {
-	m := newBlockTest(t, "alpha.\n\n```\na\n```\n\n![x](y.png)\n\nbeta.\n")
+	m := newPageTest(t, "alpha.\n\n```\na\n```\n\n![x](y.png)\n\nbeta.\n")
 	m = key(t, m, space) // plays alpha and stops on the first block
-	want := []string{"[code 1 line]", "[image]"}
-	if m.Playing() {
-		t.Fatal("still playing")
+	for i, wantN := range []int{2, 1} {
+		if m.Playing() || m.engine.Pos() != 1 {
+			t.Fatalf("stop %d: want a stop at 1, pos %d playing %v:\n%s", i, m.engine.Pos(), m.Playing(), m.Render())
+		}
+		if got := progressLine(m); !strings.Contains(got, fmt.Sprintf("+ %d block", wantN)) {
+			t.Errorf("stop %d: status %q lacks %d blocks", i, got, wantN)
+		}
+		m = key(t, m, space)
 	}
-	for i, marker := range want {
-		if i > 0 {
-			m = key(t, m, space) // open
-			m = key(t, m, space) // resume
-		}
-		if m.engine.Pos() != 1 || !strings.Contains(m.Render(), marker) {
-			t.Fatalf("stop %d: want %s at 1, pos %d:\n%s", i, marker, m.engine.Pos(), m.Render())
-		}
-		if got, wantN := progressLine(m), fmt.Sprintf("+ %d block", len(want)-i); !strings.Contains(got, wantN) {
-			t.Errorf("stop %d: status %q lacks %q", i, got, wantN)
-		}
-	}
-	m = key(t, m, space)
-	m = key(t, m, space)
-	if m.engine.Pos() != 2 || strings.Contains(m.Render(), "[") || strings.Contains(progressLine(m), "block") {
+	if m.engine.Pos() != 2 || strings.Contains(progressLine(m), "block") {
 		t.Errorf("after both blocks the reader should be at the end with none left:\n%s", m.Render())
 	}
 }
 
 func TestBlockCountsFall(t *testing.T) {
-	m := newBlockTest(t, blockText)
+	m := newPageTest(t, blockText)
 	for _, want := range []string{"+ 3 blocks left", "+ 2 blocks left", "+ 1 block left"} {
 		if got := progressLine(m); !strings.Contains(got, want) {
 			t.Errorf("status %q lacks %q", got, want)
 		}
-		m = key(t, m, space)
 		m = key(t, m, space)
 	}
 	if got := progressLine(m); strings.Contains(got, "block") {
@@ -203,25 +214,34 @@ func TestBlockTimeLeftIsWordsPlusCount(t *testing.T) {
 }
 
 func TestBlockSkip(t *testing.T) {
-	m := newBlockTest(t, blockText).WithBlocks(BlockSettings{doc.BlockCode: BlockSkip, doc.BlockImage: BlockSkip})
+	m := newPageTest(t, blockText).WithBlocks(BlockSettings{doc.BlockCode: BlockSkip, doc.BlockImage: BlockSkip})
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
-	if got := m.Render(); strings.Contains(got, "[code") || !strings.Contains(got, "alpha") {
-		t.Fatalf("a skipped block at the start should be passed silently:\n%s", got)
+	if got := m.Render(); strings.Contains(got, "fmt.Println()") || !strings.Contains(got, "alpha") {
+		t.Fatalf("a skipped block at the start is not drawn and not stopped at:\n%s", got)
 	}
 	if got := progressLine(m); !strings.Contains(got, "+ 1 block left") {
 		t.Errorf("only the table is counted: %q", got)
 	}
 	m = key(t, m, space)
-	if m.engine.Pos() != 2 || !strings.Contains(m.Render(), "[table 3x2]") {
+	if m.engine.Pos() != 2 || !strings.Contains(m.Render(), "a | b | c") {
 		t.Fatalf("the table should still pause:\n%s", m.Render())
 	}
 	m = key(t, m, space)
-	m = key(t, m, space)
-	if strings.Contains(m.Render(), "[image]") {
-		t.Errorf("a skipped image should not pause:\n%s", m.Render())
+	if strings.Contains(m.Render(), "[image") {
+		t.Errorf("a skipped image is not drawn:\n%s", m.Render())
 	}
 	if m.engine.Pos() != 4 || m.Playing() {
 		t.Errorf("want the end, pos %d playing %v", m.engine.Pos(), m.Playing())
+	}
+}
+
+func TestBlockSkipHidesThePlaceholder(t *testing.T) {
+	for _, mode := range []string{"pivot", "ticker"} {
+		m := newBlockTest(t, blockText, Options{Mode: mode}).WithBlocks(BlockSettings{doc.BlockCode: BlockSkip})
+		m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
+		if got := m.Render(); strings.Contains(got, "[code") || !strings.Contains(got, "alpha") {
+			t.Errorf("%s: a skipped block has no placeholder:\n%s", mode, got)
+		}
 	}
 }
 
@@ -248,7 +268,7 @@ func TestBlockJumps(t *testing.T) {
 	}
 	for i, s := range steps {
 		m, _ = send(t, m, press(s.key))
-		if m.engine.Pos() != s.pos || strings.Contains(m.Render(), "[code 1 line]") != s.marker {
+		if m.engine.Pos() != s.pos || strings.Contains(m.Render(), "[code - 1 line - b to view]") != s.marker {
 			t.Fatalf("step %d: pos %d marker %v:\n%s", i, m.engine.Pos(), !s.marker, m.Render())
 		}
 		if got := progressLine(m); s.blocks == "" && strings.Contains(got, "block") || !strings.Contains(got, s.blocks) {
@@ -265,7 +285,7 @@ func TestBlockOpenViewScrolls(t *testing.T) {
 	}
 	src.WriteString("```\n\nword.\n")
 	m := newBlockTest(t, src.String())
-	m = key(t, m, space)
+	m = key(t, m, bKey)
 	got := m.Render()
 	if !strings.Contains(got, "line01") || strings.Contains(got, "line20") {
 		t.Fatalf("the top of the block should show:\n%s", got)
@@ -300,7 +320,7 @@ func TestBlockViewShape(t *testing.T) {
 		for _, opened := range []bool{false, true} {
 			m := newBlockTest(t, blockText)
 			if opened {
-				m = key(t, m, space)
+				m = key(t, m, bKey)
 			}
 			m = resize(t, m, sz[0], sz[1])
 			lines := strings.Split(m.Render(), "\n")
@@ -318,11 +338,10 @@ func TestBlockViewShape(t *testing.T) {
 
 func TestBlockOnlyDocument(t *testing.T) {
 	m := newBlockTest(t, "```\nx\n```\n")
-	if !strings.Contains(m.Render(), "[code 1 line]") {
-		t.Fatalf("a document of one block shows it:\n%s", m.Render())
+	if !strings.Contains(m.Render(), "[code - 1 line - b to view]") {
+		t.Fatalf("a document of one block shows its placeholder:\n%s", m.Render())
 	}
-	m = key(t, m, space)
-	m = key(t, m, space)
+	m = key(t, key(t, m, bKey), space)
 	if strings.Contains(m.Render(), "[code") || m.Playing() {
 		t.Errorf("resuming at the end of a document with no words should rest:\n%s", m.Render())
 	}
@@ -361,7 +380,7 @@ func TestParseBlockMode(t *testing.T) {
 func TestBlockKeysAreInTheHelp(t *testing.T) {
 	m := newBlockTest(t, blockText)
 	help := strings.Join(m.helpLines(), "\n")
-	for _, want := range []string{"open the block the reader stopped at", "carry on after it", "close it and stay paused"} {
+	for _, want := range []string{"open the block shown whole", "carry on after it", "close it and go back to where reading was"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("help lacks %q", want)
 		}
@@ -369,6 +388,7 @@ func TestBlockKeysAreInTheHelp(t *testing.T) {
 }
 
 func TestBlockEnterStepsSpacePlays(t *testing.T) {
+	both := "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n"
 	tests := []struct {
 		name    string
 		text    string
@@ -377,17 +397,18 @@ func TestBlockEnterStepsSpacePlays(t *testing.T) {
 		pos     int
 		shows   string
 	}{
-		{"enter leaves the reader paused on the word after", blockText, []tea.Msg{space, enter}, false, 0, "alpha"},
-		{"space resumes", blockText, []tea.Msg{space, space}, true, 0, ""},
-		{"enter then space plays from the word", blockText, []tea.Msg{space, enter, space}, true, 0, ""},
-		{"enter on the closed marker only opens", blockText, []tea.Msg{enter}, false, 0, "fmt.Println()"},
-		{"back to back: enter reaches the second marker", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{enter, enter}, false, 0, "[table 2x2]"},
-		{"back to back: enter all the way to the word", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{enter, enter, enter, enter}, false, 0, "word."},
-		{"back to back: space stops at the second marker", "```\na\n```\n\n| x | y |\n|---|---|\n| 1 | 2 |\n\nword.\n", []tea.Msg{space, space}, false, 0, "[table 2x2]"},
+		{"enter passes the block and stays paused", blockText, []tea.Msg{enter}, false, 0, "alpha"},
+		{"space carries on past it", blockText, []tea.Msg{space}, true, 0, ""},
+		{"b then enter leaves the reader paused on the word after", blockText, []tea.Msg{bKey, enter}, false, 0, "alpha"},
+		{"b then space carries on", blockText, []tea.Msg{bKey, space}, true, 0, ""},
+		{"enter then space plays from the word", blockText, []tea.Msg{enter, space}, true, 0, ""},
+		{"back to back: enter passes one block at a time", both, []tea.Msg{enter}, false, 0, "x | y"},
+		{"back to back: enter all the way to the word", both, []tea.Msg{enter, enter}, false, 0, "word."},
+		{"back to back: space stops at the second block", both, []tea.Msg{space}, false, 0, "x | y"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			m := newBlockTest(t, tc.text)
+			m := newPageTest(t, tc.text)
 			for i, k := range tc.keys {
 				if i == len(tc.keys)-1 && tc.playing {
 					m, _ = send(t, m, k)
@@ -404,7 +425,7 @@ func TestBlockEnterStepsSpacePlays(t *testing.T) {
 
 func TestBlockHintSaysWhatKeysDo(t *testing.T) {
 	m := resize(t, newBlockTest(t, blockText), 80, 10)
-	m = key(t, m, space)
+	m = key(t, m, bKey)
 	row := strings.Split(m.Render(), "\n")[0]
 	for _, want := range []string{"space resumes", "enter next word", "esc closes"} {
 		if !strings.Contains(row, want) {
@@ -422,16 +443,16 @@ func TestBlockMarkerShowsWithPanes(t *testing.T) {
 				m.setPreset(i)
 				m.treeOpen, m.treeFocus = true, focus
 				m, _ = send(t, m, tea.WindowSizeMsg{Width: 100, Height: 20})
-				m = key(t, m, space) // plays to the stop before the code block
+				m = atBlock(t, m, 0)
 				if focus && !m.treeShown() || m.sideCols() == 0 {
 					t.Fatalf("the tree should be on screen:\n%s", m.Render())
 				}
-				if got := m.Render(); !strings.Contains(got, "[code go 1 line]") {
-					t.Errorf("the marker should show:\n%s", got)
+				if got := m.Render(); !strings.Contains(got, "[code - go - 1 line - b to view]") {
+					t.Errorf("the placeholder should show:\n%s", got)
 				}
-				m = key(t, m, space)
+				m = key(t, m, bKey)
 				if got := m.Render(); !strings.Contains(got, "fmt.Println()") {
-					t.Errorf("space should open the block:\n%s", got)
+					t.Errorf("b should open the block:\n%s", got)
 				}
 			})
 		}

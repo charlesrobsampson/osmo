@@ -177,22 +177,37 @@ Markdown document with headings. Copying does not pause or move the reader.
 
 ## Tables and code
 
-The reader stops before a table or a code block; space or enter opens it (with the
-tree focused only space does, as enter belongs to the tree). A table
+How a block shows depends on the read mode (r changes it).
+
+- **Pivot and ticker** never show a block in pieces. In its place the reader
+  shows a placeholder, `[table · 9 rows · b to view]`, `[code · go · 14 lines · b to view]`,
+  `[diagram · b to view]` or `[image · b to view]` (`-` for `·` without color), for one
+  word's time, and carries on. `b` or enter on it opens the block whole.
+- **Page and scroll** draw the block inline, whole, where it is in the text.
+  When the reading position reaches it playback pauses, as at the end of a
+  section, and space carries on past it (enter passes it and stays paused).
+  A block wider or longer than the pane shows what fits and a `… b to view`
+  line; table cells are never wrapped there, a long one is cut with `…`.
+  `b` opens it full screen.
+
+An opened block fills the reader's area, scrolls both ways, and esc goes back
+to where reading was. With the tree focused enter belongs to the tree. A table
 opens as a text grid: columns fit their widest cell (up to 24 cells; a longer cell
 wraps onto more lines, so all of it shows), alignment follows the `:--`, `--:` and `:-:` of the delimiter row, and the
 header stays on top. Code opens with line numbers and, for Go, Python, JavaScript and
 TypeScript, shell, JSON, YAML, C and C++, Rust, Java and SQL, color for keywords,
 strings, numbers and comments; other languages are shown uncolored. Long lines are cut,
-not wrapped.
+not wrapped. Set `blocks.<kind>` to `skip` to pass a kind without a placeholder, a
+drawing or a pause.
 
 | Key | Does |
 |---|---|
+| b | open the block the reader is at, full screen (`B` in the vim preset, where `b` is the previous heading) |
 | j, k | scroll down or up a row |
 | h, l | scroll left or right: a column in a table, eight cells in code |
 | space | carry on reading after the block |
 | enter | close the block and rest on the next word, paused |
-| esc | close it and stay paused |
+| esc | close it and go back to where reading was |
 
 Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
 

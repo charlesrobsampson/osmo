@@ -99,11 +99,11 @@ func placeholderRows(m Model) int {
 
 func TestImageInline(t *testing.T) {
 	m := newImageTest(t, imageText_, Options{Color: true, Caps: kittyCaps, ImageDir: imageDir(t)})
-	if got := m.Render(); !strings.Contains(got, "▣ image") || strings.Contains(got, "\U0010EEEE") {
-		t.Fatalf("before opening only the marker shows:\n%s", got)
+	if got := m.Render(); !strings.Contains(got, "[image · b to view]") || strings.Contains(got, "\U0010EEEE") {
+		t.Fatalf("before opening only the placeholder shows:\n%s", got)
 	}
 
-	m, raw := pressKey(t, m, space)
+	m, raw := pressKey(t, m, bKey)
 	if !strings.Contains(raw, "a=t,f=100,i=1,q=2,m=") || !strings.Contains(raw, "a=p,U=1,i=1,") {
 		t.Fatalf("opening should send and place the image, wrote %q", raw)
 	}
@@ -122,7 +122,7 @@ func TestImageInline(t *testing.T) {
 		t.Fatalf("esc should delete the image, wrote %q:\n%s", raw, m.Render())
 	}
 
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	m, raw = pressKey(t, m, space)
 	if raw != block.Delete(1) || placeholderRows(m) != 0 || m.engine.Pos() == 0 && strings.Contains(m.Render(), "image") {
 		t.Fatalf("resuming should delete the image and leave the block, wrote %q:\n%s", raw, m.Render())
@@ -131,7 +131,7 @@ func TestImageInline(t *testing.T) {
 
 func TestImageIsPlacedAgainWhenTheRoomChanges(t *testing.T) {
 	m := newImageTest(t, imageText_, Options{Color: true, Caps: kittyCaps, ImageDir: imageDir(t)})
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	before := placeholderRows(m)
 	m, raw := pressKey(t, m, tea.WindowSizeMsg{Width: 40, Height: 14})
 	if !strings.Contains(raw, "a=p,U=1,i=1,") || strings.Contains(raw, "a=t") {
@@ -144,7 +144,7 @@ func TestImageIsPlacedAgainWhenTheRoomChanges(t *testing.T) {
 
 func TestImageAnswerForAClosedBlockIsDropped(t *testing.T) {
 	m := newImageTest(t, imageText_, Options{Color: true, Caps: kittyCaps, ImageDir: imageDir(t)})
-	m, cmd := send(t, m, space)
+	m, cmd := send(t, m, bKey)
 	m, _ = pressKey(t, m, escape)
 	m, raw := settle(t, m, cmd)
 	if raw != "" || placeholderRows(m) != 0 {
@@ -167,7 +167,7 @@ func TestImageViewer(t *testing.T) {
 			os.WriteFile(filepath.Join(dir, "a.svg"), []byte("<svg/>"), 0o600)
 			v := &fakeViewer{}
 			m := newImageTest(t, "![the pic]("+tc.image+")\n\nalpha.\n", Options{Caps: tc.caps, ImageDir: dir, ImageOpener: v.open})
-			m, cmd := send(t, m, space)
+			m, cmd := send(t, m, bKey)
 			if cmd == nil {
 				t.Fatal("opening should start the viewer")
 			}
@@ -191,7 +191,7 @@ func TestImageThatIsNotWhatItsNameSaysGoesToTheViewer(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "photo.png"), []byte("<svg/>"), 0o600)
 	v := &fakeViewer{}
 	m := newImageTest(t, "![x](photo.png)\n\nalpha.\n", Options{Caps: kittyCaps, ImageDir: dir, ImageOpener: v.open})
-	m, raw := pressKey(t, m, space)
+	m, raw := pressKey(t, m, bKey)
 	if raw != "" || len(v.opened) != 1 || !strings.Contains(m.Render(), "opened in the viewer") {
 		t.Fatalf("want the viewer, wrote %q, opened %v:\n%s", raw, v.opened, m.Render())
 	}
@@ -200,7 +200,7 @@ func TestImageThatIsNotWhatItsNameSaysGoesToTheViewer(t *testing.T) {
 func TestImageViewerFailureIsShown(t *testing.T) {
 	v := &fakeViewer{}
 	m := newImageTest(t, imageText_, Options{ImageDir: imageDir(t), ImageOpener: v.open})
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	m, _ = send(t, m, imageViewedMsg{at: 0, err: os.ErrNotExist})
 	if got := m.Render(); !strings.Contains(got, "viewer failed") {
 		t.Fatalf("want the failure shown:\n%s", got)
@@ -209,7 +209,7 @@ func TestImageViewerFailureIsShown(t *testing.T) {
 
 func TestImageWithNothingToShowIt(t *testing.T) {
 	m := newImageTest(t, imageText_, Options{ImageDir: imageDir(t)})
-	m, raw := pressKey(t, m, space)
+	m, raw := pressKey(t, m, bKey)
 	got := m.Render()
 	if raw != "" || !strings.Contains(got, "the pic  a.png") || !strings.Contains(got, "cannot draw images") {
 		t.Fatalf("want the alt text and the path, wrote %q:\n%s", raw, got)
@@ -241,7 +241,7 @@ func TestImageProblemsShowAnErrorBlock(t *testing.T) {
 			}
 			for _, o := range modes {
 				m := newImageTest(t, "![x]("+tc.src+")\n\nalpha beta.\n", o)
-				m, raw := pressKey(t, m, space)
+				m, raw := pressKey(t, m, bKey)
 				if got := strings.Join(strings.Fields(m.Render()), " "); raw != "" || !strings.Contains(got, "cannot show the image") || !strings.Contains(got, tc.want) {
 					t.Fatalf("wrote %q, want an error with %q:\n%s", raw, tc.want, got)
 				}
@@ -259,7 +259,7 @@ func TestImageProblemsShowAnErrorBlock(t *testing.T) {
 
 func TestImageWithoutADirectory(t *testing.T) {
 	m := newImageTest(t, imageText_, Options{Caps: kittyCaps})
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	if got := m.Render(); !strings.Contains(got, "no directory") {
 		t.Fatalf("want an error block:\n%s", got)
 	}
@@ -270,10 +270,10 @@ func TestDiagramShowsItsSourceWithANote(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.lang, func(t *testing.T) {
 			m := newImageTest(t, "```"+tc.lang+"\ngraph TD\n  A-->B\n```\n\nalpha.\n", Options{})
-			if got := m.Render(); !strings.Contains(got, tc.lang) || strings.Contains(got, "A-->B") {
-				t.Fatalf("the marker names the language:\n%s", got)
+			if got := m.Render(); !strings.Contains(got, "[diagram - b to view]") || strings.Contains(got, "A-->B") {
+				t.Fatalf("the placeholder names the block, not its source:\n%s", got)
 			}
-			m, _ = pressKey(t, m, space)
+			m, _ = pressKey(t, m, bKey)
 			got := m.Render()
 			for _, want := range []string{"not drawn", tc.tool, "graph TD", "  A-->B"} {
 				if !strings.Contains(got, want) {
@@ -291,7 +291,7 @@ func TestLongDiagramScrollsBelowItsNote(t *testing.T) {
 	}
 	m := newImageTest(t, "```mermaid\n"+src.String()+"```\n", Options{})
 	m, _ = send(t, m, tea.WindowSizeMsg{Width: 80, Height: 10})
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	for i := 0; i < 60; i++ {
 		m, _ = pressKey(t, m, press('j'))
 	}
@@ -312,7 +312,7 @@ func TestImageOfABookIsFoundByTheResolver(t *testing.T) {
 	if len(asked) != 0 {
 		t.Fatalf("the image was looked for before it was opened: %v", asked)
 	}
-	m, raw := pressKey(t, m, space)
+	m, raw := pressKey(t, m, bKey)
 	if !strings.Contains(raw, "a=p,U=1,i=1,") || placeholderRows(m) < 5 {
 		t.Fatalf("want the image drawn, wrote %q:\n%s", raw, m.Render())
 	}
@@ -323,7 +323,7 @@ func TestImageOfABookIsFoundByTheResolver(t *testing.T) {
 
 func TestImageOfABookWithoutAResolverShowsItsAltText(t *testing.T) {
 	m := newImageTest(t, "![the pic](epub:OEBPS/img/a.png)\n\nalpha.\n", Options{Caps: kittyCaps})
-	m, raw := pressKey(t, m, space)
+	m, raw := pressKey(t, m, bKey)
 	got := m.Render()
 	if raw != "" || !strings.Contains(got, "the pic") || strings.Contains(got, "epub:") || strings.Contains(got, "error") {
 		t.Fatalf("want the alt text alone, wrote %q:\n%s", raw, got)
@@ -333,7 +333,7 @@ func TestImageOfABookWithoutAResolverShowsItsAltText(t *testing.T) {
 func TestImageOfABookThatCannotBeExtractedShowsWhy(t *testing.T) {
 	resolve := func(string) (string, error) { return "", errors.New("image is larger than 32 MiB") }
 	m := newImageTest(t, "![the pic](epub:OEBPS/img/a.png)\n\nalpha.\n", Options{Caps: kittyCaps, ImageResolver: resolve})
-	m, _ = pressKey(t, m, space)
+	m, _ = pressKey(t, m, bKey)
 	if got := m.Render(); !strings.Contains(got, "larger than 32 MiB") {
 		t.Fatalf("want the failure shown:\n%s", got)
 	}

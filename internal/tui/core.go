@@ -18,7 +18,8 @@ func (m Model) togglePlay() (Model, tea.Cmd) {
 		return m, nil // at the end: nothing to play
 	}
 	m.playing = true
-	return m, m.wait()
+	cmd := m.next()
+	return m, cmd
 }
 
 // sentenceAt is the sentence the reader is in; the last one at the end.

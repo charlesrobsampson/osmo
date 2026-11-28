@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"sort"
 
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -49,20 +50,68 @@ func (m Model) tickerRows(rows, width int) []string {
 	return aroundWord(rows, width, line, m.style())
 }
 
+// blocksAt is the blocks that sit before the word at pos and are drawn in the
+// text, in order; a kind set to skip is not drawn.
+func (m Model) blocksAt(pos int) []doc.Block {
+	modes := ext[blockState](m, blockExt).modes
+	n := m.doc.BlockCount()
+	var out []doc.Block
+	i := sort.Search(n, func(i int) bool { b, _ := m.doc.Block(i); return b.Pos >= pos })
+	for ; i < n; i++ {
+		if b, _ := m.doc.Block(i); b.Pos != pos {
+			break
+		} else if modes[b.Kind] != BlockSkip {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// blockRowsAt is the rows of the blocks before the word at pos, one after the
+// other with a blank row between them. Each block gets at most a pane less two
+// rows, so it fits the pane with the row that says it is cut.
+func (m Model) blockRowsAt(pos, rows, width int) []string {
+	var out []string
+	for _, b := range m.blocksAt(pos) {
+		if len(out) > 0 {
+			out = append(out, "")
+		}
+		out = append(out, m.inlineBlock(b, max(rows-2, 1), width)...)
+	}
+	return out
+}
+
 // scrollRows is the words around the current one a row each, with the
-// current word on the reader's row.
+// current word on the reader's row and the blocks drawn between the words.
 func (m Model) scrollRows(rows, width int) []string {
 	if m.doc.WordCount() == 0 || rows <= 0 {
 		return make([]string, max(rows, 0))
 	}
 	pos := m.peekWord()
-	return render.Scroll(m.wordTexts(pos-modeContext, pos), m.doc.WordText(pos),
-		m.wordTexts(pos+1, pos+1+modeContext), wordRow(rows), rows, width, m.style())
+	context := render.Style{Word: m.style().Context, Pivot: m.style().Context}
+	var before, after []string
+	for i := max(pos-modeContext, 0); i <= min(pos+modeContext, m.doc.WordCount()); i++ {
+		rowsAt := m.blockRowsAt(i, rows, width)
+		if i < m.doc.WordCount() && i != pos {
+			rowsAt = append(rowsAt, render.Pivot(m.doc.WordText(i), width, context))
+		}
+		if i <= pos {
+			before = append(before, rowsAt...)
+		} else {
+			after = append(after, rowsAt...)
+		}
+	}
+	// the block the reader stopped at is shown whole above the word
+	row := wordRow(rows)
+	if stopped := len(m.blockRowsAt(pos, rows, width)); stopped > row {
+		row = min(stopped, rows-1)
+	}
+	return render.ScrollRows(before, m.doc.WordText(pos), after, row, rows, width, m.style())
 }
 
 // pageRows wraps the paragraphs around the current one, as many as there are
 // rows so that enough lines are above and below, and draws them with the
-// current line on the reader's row.
+// current line on the reader's row and the blocks between the paragraphs.
 func (m Model) pageRows(rows, width int) []string {
 	if m.doc.WordCount() == 0 || rows <= 0 {
 		return make([]string, max(rows, 0))
@@ -72,17 +121,43 @@ func (m Model) pageRows(rows, width int) []string {
 	first, _ := m.doc.Paragraph(max(p-rows, 0))
 	last, _ := m.doc.Paragraph(min(p+rows, m.doc.ParagraphCount()-1))
 	wrapped := wrapSpan(m.doc, doc.Span{Start: first.Start, End: last.End}, width)
-	lines := make([]render.Line, len(wrapped))
-	for i, l := range wrapped {
-		lines[i].Cur = -1
+	var lines []render.Line
+	blocksFor := func(at int) []render.Line {
+		var out []render.Line
+		for _, row := range m.blockRowsAt(at, rows, width) {
+			out = append(out, render.Line{Cur: -1, Row: row})
+		}
+		if len(out) > 0 {
+			out = append(out, render.Line{Cur: -1})
+		}
+		return out
+	}
+	lines = append(lines, blocksFor(first.Start)...)
+	for _, l := range wrapped {
+		if l.start == l.end { // the blank row before a paragraph, which blocks sit after
+			lines = append(lines, render.Line{Cur: -1})
+			lines = append(lines, blocksFor(l.start)...)
+			continue
+		}
+		line := render.Line{Cur: -1}
 		for w := l.start; w < l.end; w++ {
-			lines[i].Words = append(lines[i].Words, m.doc.WordText(w))
+			line.Words = append(line.Words, m.doc.WordText(w))
 			if w == pos {
-				lines[i].Cur = w - l.start
+				line.Cur = w - l.start
 			}
 		}
+		lines = append(lines, line)
 	}
-	return render.Page(lines, wordRow(rows), rows, width, m.style())
+	if last.End == m.doc.WordCount() {
+		if tail := blocksFor(last.End); len(tail) > 0 {
+			lines = append(append(lines, render.Line{Cur: -1}), tail...)
+		}
+	}
+	row := wordRow(rows)
+	if above := len(m.blockRowsAt(pos, rows, width)); above >= row {
+		row = min(above+1, rows-1)
+	}
+	return render.Page(lines, row, rows, width, m.style())
 }
 
 func stepMode(by readMode) func(*Model) tea.Cmd {

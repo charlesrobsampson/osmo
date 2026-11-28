@@ -151,7 +151,7 @@ func TestFileSettingsShowOnScreen(t *testing.T) {
 		{"code skip leaves tables", `{"blocks": {"code": "skip"}}`, nil, "| a | b |\n|---|---|\n| 1 | 2 |\n\nafter\n", []string{"table"}, nil},
 		{"diagram skip", `{"blocks": {"diagram": "skip"}}`, nil, "```mermaid\ngraph TD\n```\n\nafter\n", []string{"after"}, []string{"diagram"}},
 		{"image skip", `{"blocks": {"image": "skip"}}`, nil, "![a picture](pic.png)\n\nafter\n", []string{"after"}, []string{"[image]"}},
-		{"image pause", ``, nil, "![a picture](pic.png)\n\nafter\n", []string{"[image]"}, nil},
+		{"image pause", ``, nil, "![a picture](pic.png)\n\nafter\n", []string{"[image - b to view]"}, nil},
 		{"color always on a dumb terminal", `{"color": "always"}`, map[string]string{"TERM": "dumb"}, "alpha\n", []string{"\x1b"}, nil},
 		{"color never", `{"color": "never"}`, nil, "alpha\n", nil, []string{"\x1b"}},
 		{"color auto obeys NO_COLOR", `{"color": "auto"}`, map[string]string{"NO_COLOR": "1"}, "alpha\n", nil, []string{"\x1b"}},

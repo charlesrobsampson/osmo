@@ -36,7 +36,7 @@ func TestTableEveryCellReachable(t *testing.T) {
 				m := newBlockTest(t, src+"\nword.\n")
 				m = resize(t, m, size.w, size.h)
 				m.treeOpen = tree
-				m = key(t, m, space)
+				m = key(t, m, bKey)
 				seen := map[string]bool{}
 				look := func() {
 					screen := m.Render()
@@ -75,7 +75,7 @@ func TestTableLongCellReachable(t *testing.T) {
 			t.Run(fmt.Sprintf("w=%d tree=%v", w, tree), func(t *testing.T) {
 				m := resize(t, newBlockTest(t, src+"\nword.\n"), w, 10)
 				m.treeOpen = tree
-				m = key(t, m, space)
+				m = key(t, m, bKey)
 				got := ""
 				for i := 0; i < 8; i++ {
 					got += m.Render()

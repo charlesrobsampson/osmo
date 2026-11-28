@@ -36,7 +36,7 @@ func writeDocWithImage(t *testing.T) (md, dir string) {
 func openFirstBlock(t *testing.T, m tea.Model) (tea.Model, string) {
 	t.Helper()
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	m, cmd := m.Update(tea.KeyPressMsg{Code: 'b', Text: "b"})
 	if cmd != nil {
 		m, _ = m.Update(cmd())
 	}

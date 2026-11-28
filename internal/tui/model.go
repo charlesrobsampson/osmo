@@ -232,7 +232,17 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.stop()
 			return m, nil
 		}
-		return m, m.wait()
+		cmd := m.next()
+		return m, cmd
+	case blockBeatMsg:
+		if !m.playing || msg.gen != m.gen {
+			return m, nil
+		}
+		st := ext[blockState](m, blockExt)
+		st.passed++
+		setExt(&m, blockExt, st)
+		cmd := m.wait()
+		return m, cmd
 	}
 	return m, nil
 }
@@ -263,6 +273,28 @@ func (m *Model) wait() tea.Cmd {
 	}
 }
 
+// blockBeatMsg ends the beat a placeholder is shown for.
+type blockBeatMsg struct {
+	owner *timing.Engine
+	gen   int
+}
+
+// next is the wait for the next word. When the pivot or ticker is at a block
+// it first shows the placeholder for a beat, one word's time, and carries on.
+func (m *Model) next() tea.Cmd {
+	*m = m.syncBlocks()
+	if _, at := m.blockStop(); !at || m.inlineBlocks() {
+		return m.wait()
+	}
+	m.gen++
+	gen, e, clock, beat := m.gen, m.engine, m.clock, m.engine.Delay(m.engine.Pos())
+	return func() tea.Msg {
+		t := clock.NewTimer(beat)
+		<-t.C()
+		return blockBeatMsg{owner: e, gen: gen}
+	}
+}
+
 // headingAt is the title of the last heading at or before pos, or "" if none.
 func (m Model) headingAt(pos int) string {
 	i := m.headingAfter(pos)
@@ -290,6 +322,8 @@ func ownerOf(msg tea.Msg) (*timing.Engine, bool) {
 	case advanceMsg:
 		return msg.owner, true
 	case holdTickMsg:
+		return msg.owner, true
+	case blockBeatMsg:
 		return msg.owner, true
 	case saveTickMsg:
 		return msg.owner, true

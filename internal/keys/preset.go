@@ -19,6 +19,7 @@ func presets() map[string]map[Action][]string {
 		"vim": {
 			HeadingNext:  {"w"},
 			HeadingPrev:  {"b"},
+			BlockView:    {"B"},
 			SentencePrev: {"h", "("},
 			SentenceNext: {"l", ")"},
 			Quit:         {"q", "Z Z", "ctrl+c"},
