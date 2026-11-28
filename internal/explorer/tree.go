@@ -153,28 +153,9 @@ func readDir(fsys fs.FS, dir string) listing {
 	}
 	var entries []Entry
 	for _, de := range des {
-		name := de.Name()
-		if strings.HasPrefix(name, ".") {
-			continue
+		if e, ok := entryOf(fsys, dir, de); ok {
+			entries = append(entries, e)
 		}
-		p := path.Join(dir, name)
-		// Stat follows a symlink; a FIFO or device is never opened, as that can block.
-		info, err := fs.Stat(fsys, p)
-		if err != nil || (info.IsDir() && de.Type()&fs.ModeSymlink != 0) {
-			continue
-		}
-		e := Entry{Path: p, Name: name, Dir: info.IsDir(), Size: info.Size()}
-		if !e.Dir {
-			if !info.Mode().IsRegular() {
-				continue
-			}
-			head, err := sniff(fsys, p)
-			if err != nil {
-				continue
-			}
-			e.Kind = Detect(name, info.Size(), head)
-		}
-		entries = append(entries, e)
 	}
 	slices.SortFunc(entries, func(a, b Entry) int {
 		if a.Dir != b.Dir {
@@ -186,6 +167,34 @@ func readDir(fsys fs.FS, dir string) listing {
 		return strings.Compare(a.Name, b.Name)
 	})
 	return listing{entries: entries}
+}
+
+// entryOf describes one directory entry; ok is false for what the tree never
+// lists: dot files, symlinked directories, and files that are not regular or
+// cannot be read.
+func entryOf(fsys fs.FS, dir string, de fs.DirEntry) (Entry, bool) {
+	name := de.Name()
+	if strings.HasPrefix(name, ".") {
+		return Entry{}, false
+	}
+	p := path.Join(dir, name)
+	// Stat follows a symlink; a FIFO or device is never opened, as that can block.
+	info, err := fs.Stat(fsys, p)
+	if err != nil || (info.IsDir() && de.Type()&fs.ModeSymlink != 0) {
+		return Entry{}, false
+	}
+	e := Entry{Path: p, Name: name, Dir: info.IsDir(), Size: info.Size()}
+	if !e.Dir {
+		if !info.Mode().IsRegular() {
+			return Entry{}, false
+		}
+		head, err := sniff(fsys, p)
+		if err != nil {
+			return Entry{}, false
+		}
+		e.Kind = Detect(name, info.Size(), head)
+	}
+	return e, true
 }
 
 func sniff(fsys fs.FS, name string) ([]byte, error) {
