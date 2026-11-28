@@ -114,3 +114,16 @@ func TestSavingLeavesTheFollowSectionAlone(t *testing.T) {
 		t.Fatalf("saved\n%s\nwant\n%s", got, want)
 	}
 }
+
+func TestSavingFollowShowKeepsThePatternsNextToIt(t *testing.T) {
+	in := "{\n  \"follow\": { \"patterns\": [\"ok\\\\?\"] }\n}\n"
+	snap := from(t, in, func(c *Config) { c.FollowShow = "all" })
+	got, err := saveText(t, &in, snap, PartAll, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Parse([]byte(got))
+	if err != nil || cfg.FollowShow != "all" || !reflect.DeepEqual(cfg.FollowPatterns(), []string{`ok\?`}) {
+		t.Fatalf("saved\n%s\nreloads as show %q, patterns %q, err %v", got, cfg.FollowShow, cfg.FollowPatterns(), err)
+	}
+}

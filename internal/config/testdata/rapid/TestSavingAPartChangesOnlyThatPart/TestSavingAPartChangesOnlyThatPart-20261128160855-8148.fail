@@ -1,0 +1,341 @@
+# 2026/11/28 16:08:55.104458 [TestSavingAPartChangesOnlyThatPart] [rapid] draw starting file: 0
+# 2026/11/28 16:08:55.104468 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before wpm: 1
+# 2026/11/28 16:08:55.104471 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before comma_mult: 27.945471127583936
+# 2026/11/28 16:08:55.104472 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before sentence_mult: 28.38116455078125
+# 2026/11/28 16:08:55.104474 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before paragraph_mult: 1.4898774363973644
+# 2026/11/28 16:08:55.104475 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_len: 31
+# 2026/11/28 16:08:55.104476 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_mult: 100
+# 2026/11/28 16:08:55.104477 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before part_len: 594
+# 2026/11/28 16:08:55.104479 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before block_seconds: 1.9772619273866698e-125
+# 2026/11/28 16:08:55.104481 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long: "ticker"
+# 2026/11/28 16:08:55.104482 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_len: 2
+# 2026/11/28 16:08:55.104483 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before mode: "pivot"
+# 2026/11/28 16:08:55.104484 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before preset: "quiet"
+# 2026/11/28 16:08:55.104484 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before title: "name"
+# 2026/11/28 16:08:55.104485 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before tree_numbers: "off"
+# 2026/11/28 16:08:55.104487 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before color: "always"
+# 2026/11/28 16:08:55.104487 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before alt_screen: "always"
+# 2026/11/28 16:08:55.104488 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before save_seconds: 1
+# 2026/11/28 16:08:55.104489 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before follow.show: "all"
+# 2026/11/28 16:08:55.104490 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.table: "skip"
+# 2026/11/28 16:08:55.104491 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.code: "pause"
+# 2026/11/28 16:08:55.104491 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.image: "skip"
+# 2026/11/28 16:08:55.104492 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.diagram: "pause"
+# 2026/11/28 16:08:55.104493 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.word: 157
+# 2026/11/28 16:08:55.104494 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.pivot: 255
+# 2026/11/28 16:08:55.104494 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.guide: 13
+# 2026/11/28 16:08:55.104495 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.context: 0
+# 2026/11/28 16:08:55.104496 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.status: 2
+# 2026/11/28 16:08:55.104496 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.title: 28
+# 2026/11/28 16:08:55.104497 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.keyword: 81
+# 2026/11/28 16:08:55.104498 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.string: 0
+# 2026/11/28 16:08:55.104499 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.number: 2
+# 2026/11/28 16:08:55.104499 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.comment: 172
+# 2026/11/28 16:08:55.104500 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.frame: 0
+# 2026/11/28 16:08:55.104501 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.tree_numbers: 162
+# 2026/11/28 16:08:55.104501 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.tree_number_current: 0
+# 2026/11/28 16:08:55.104502 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.decision: 0
+# 2026/11/28 16:08:55.104503 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.guess: 2
+# 2026/11/28 16:08:55.104503 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before keys section: true
+# 2026/11/28 16:08:55.104504 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before preset: "home"
+# 2026/11/28 16:08:55.104505 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before bind section: false
+# 2026/11/28 16:08:55.107419 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after wpm: 14
+# 2026/11/28 16:08:55.107426 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after comma_mult: 62
+# 2026/11/28 16:08:55.107429 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after sentence_mult: 20.185310401321658
+# 2026/11/28 16:08:55.107430 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after paragraph_mult: 11.908503781936874
+# 2026/11/28 16:08:55.107430 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_word_len: 1
+# 2026/11/28 16:08:55.107431 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_word_mult: 61.9375
+# 2026/11/28 16:08:55.107432 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after part_len: 180
+# 2026/11/28 16:08:55.107433 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after block_seconds: 1.471109404996996e-36
+# 2026/11/28 16:08:55.107435 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long: "split"
+# 2026/11/28 16:08:55.107436 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after long_len: 2
+# 2026/11/28 16:08:55.107436 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after mode: "scroll"
+# 2026/11/28 16:08:55.107437 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after preset: "cockpit"
+# 2026/11/28 16:08:55.107438 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after title: "none"
+# 2026/11/28 16:08:55.107439 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after tree_numbers: "off"
+# 2026/11/28 16:08:55.107442 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after color: "always"
+# 2026/11/28 16:08:55.107442 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after alt_screen: "auto"
+# 2026/11/28 16:08:55.107443 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after save_seconds: 350.9375
+# 2026/11/28 16:08:55.107444 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after follow.show: "text"
+# 2026/11/28 16:08:55.107445 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.table: "pause"
+# 2026/11/28 16:08:55.107450 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.code: "pause"
+# 2026/11/28 16:08:55.107451 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.image: "skip"
+# 2026/11/28 16:08:55.107452 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after blocks.diagram: "pause"
+# 2026/11/28 16:08:55.107454 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.word: 125
+# 2026/11/28 16:08:55.107455 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.pivot: 2
+# 2026/11/28 16:08:55.107456 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.guide: 4
+# 2026/11/28 16:08:55.107456 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.context: 36
+# 2026/11/28 16:08:55.107457 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.status: 7
+# 2026/11/28 16:08:55.107458 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.title: 46
+# 2026/11/28 16:08:55.107458 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.keyword: 2
+# 2026/11/28 16:08:55.107459 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.string: 128
+# 2026/11/28 16:08:55.107460 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.number: 58
+# 2026/11/28 16:08:55.107460 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.comment: 116
+# 2026/11/28 16:08:55.107461 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.frame: 127
+# 2026/11/28 16:08:55.107462 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.tree_numbers: 73
+# 2026/11/28 16:08:55.107488 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.tree_number_current: 3
+# 2026/11/28 16:08:55.107489 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.decision: 10
+# 2026/11/28 16:08:55.107490 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after colors.guess: 4
+# 2026/11/28 16:08:55.107490 [TestSavingAPartChangesOnlyThatPart] [rapid] draw after keys section: false
+# 2026/11/28 16:08:55.107491 [TestSavingAPartChangesOnlyThatPart] [rapid] draw parts: 13
+# 2026/11/28 16:08:55.110256 [TestSavingAPartChangesOnlyThatPart] parts 1101: loaded {WPM:14 CommaMult:62 SentenceMult:20.185310401321658 ParagraphMult:11.908503781936874 LongWordLen:1 LongWordMult:61.9375 PartLen:180 BlockSeconds:1.471109404996996e-36 Long:split LongLen:2 Mode:scroll Preset:cockpit Layout: Theme: Library: Title:none TreeNumbers:off Color:always AltScreen:auto SaveSeconds:350.9375 BlockTable:pause BlockCode:pause BlockImage:skip BlockDiagram:pause Keys:<nil> Follow:0x6bc48584e5e8 FollowShow:text Adapters:<nil> Colors:{Word:157 Pivot:255 Guide:13 Context:0 Status:2 Title:28 Keyword:81 String:0 Number:2 Comment:172 Frame:0 TreeNumbers:162 TreeNumberCurrent:0 Decision:0 Guess:2} Arrange:<nil> Named:<nil>} keys <nil>, want {WPM:14 CommaMult:62 SentenceMult:20.185310401321658 ParagraphMult:11.908503781936874 LongWordLen:1 LongWordMult:61.9375 PartLen:180 BlockSeconds:1.471109404996996e-36 Long:split LongLen:2 Mode:scroll Preset:cockpit Layout: Theme: Library: Title:none TreeNumbers:off Color:always AltScreen:auto SaveSeconds:350.9375 BlockTable:pause BlockCode:pause BlockImage:skip BlockDiagram:pause Keys:<nil> Follow:<nil> FollowShow:text Adapters:<nil> Colors:{Word:157 Pivot:255 Guide:13 Context:0 Status:2 Title:28 Keyword:81 String:0 Number:2 Comment:172 Frame:0 TreeNumbers:162 TreeNumberCurrent:0 Decision:0 Guess:2} Arrange:<nil> Named:<nil>} keys <nil>
+# 
+v0.4.8#94330167264019256
+0x19368eb42fab40
+0x3f4697f8385c2
+0x0
+0xa1612a4629b36
+0xc80d2044bd5c4
+0x0
+0x7f917118fb9e3
+0x461ce3fd34c93
+0x7098a4790a420
+0x4
+0xb
+0x35
+0xf20a65544906
+0x15c8634ab64ff
+0xe619536947338
+0x146ac1f7cb4b95
+0x4
+0xc
+0xf
+0x619529ee524c
+0x1dd297b6511215
+0xbd78a962c9bfc
+0x406376859bb2c
+0x0
+0x0
+0x23
+0x7d689b9072f29
+0x1b4a3864a87b0e
+0xe6ae1b3993700
+0x1f
+0x115885bfa470eb
+0x139369c1df41cf
+0x8103604bae6a8
+0x6
+0x0
+0x0
+0x0
+0xf234a51b1ed36
+0x132e50e3eef4e8
+0x252
+0x17f93ef004b28c
+0x1b666e9fdbdd73
+0x147e83115a36b5
+0x19e
+0x0
+0x21
+0xac4de26cdea30
+0xfb0026114d19
+0x0
+0x10a3c3e7d34356
+0xeaaf0e920357
+0x1
+0xecbbb112273db
+0x0
+0x3ef573561c986
+0x1
+0x9730af0dcd364
+0x0
+0x7ce992469cdef
+0x0
+0x10cdf1e5d00c85
+0x1
+0x99740be062088
+0x1
+0x16ac94ababcad3
+0x1ae0b60a8c56b2
+0x298f750e78b9c
+0x0
+0x0
+0x0
+0x0
+0x1fa243be4db167
+0xffffffffffffffff
+0x622e722a0750b
+0x1
+0xbeab605ec265d
+0x0
+0x15b4b9ac2f8e9a
+0x1
+0x57bf72298a8a3
+0x0
+0x2944508c8b040
+0x152e5e34f97ecc
+0x9d
+0x10b6b275537d8d
+0x1fe39be0badd96
+0xffffffffffffffff
+0x19758506ad556f
+0xd2431e23a041b
+0xd
+0x5aac2b58b1a3c
+0x6149f8a275a3
+0x0
+0xa135985ba3c0b
+0x3c5745560d1e2
+0x2
+0x1ea2e0ce604af4
+0x1d3cbb08136002
+0x1c
+0xc34dd0e3bd254
+0x1142189c723d06
+0x51
+0x6aae90e287c7d
+0xce82209890b5e
+0x0
+0x1ff90543f0e253
+0x7a9632407b0a7
+0x2
+0xb6d2fbdb5788d
+0x1e3f11424b4e43
+0xac
+0x9493f5fd65249
+0xa9d6d600520a
+0x0
+0x1990d2ebe2d32b
+0x1dea99a85baad1
+0xa2
+0x1e6ccfbb82419d
+0x3234badbddc8
+0x0
+0x115a3f3303e8c9
+0x1327ea687c1af
+0x0
+0xa1966f14888d9
+0x398e0695e4557
+0x2
+0x1
+0xc74e3c0d8d71d
+0x0
+0x0
+0x2b4e59bd8b12d
+0xc88bf9dc339e8
+0xd
+0x712eda2828499
+0xe2f137750da69
+0x18e930ae6d4159
+0x5
+0x1e
+0x2
+0xff61c528a4e
+0x15b51c68dd291b
+0x1862bc3b4de960
+0xc0da4418267bb
+0x4
+0x4
+0x2a
+0x2f7080a14922
+0x198c0f57b2e8b
+0x7f123195aced
+0x1a1018f949518d
+0x3
+0x3
+0x3a
+0x1d127685f6c21
+0x1dc6f77a3e98f0
+0x2821fc8cb8f5e
+0x1
+0x1ce5f4472d95b9
+0x175b8c5e42833e
+0x1c068ed747bccf
+0x5
+0x1d
+0x6
+0x783e39da7ba2
+0x1c1c55acb4bd59
+0x125386698fbee4
+0xb4
+0xb2647361aaef7
+0x16050d4455bfe1
+0x113d2b88ac3e04
+0x77
+0x0
+0x16
+0xf497b6754e8b3
+0x19e139e75e773c
+0x3
+0x1
+0xd0ab21bb67db9
+0x2ed8dcb43876c
+0x1
+0x1dbf67a5fdec45
+0x2
+0xde6261c5bf550
+0x4
+0x1961291f910eda
+0x1
+0x134cbf90c5a51a
+0x0
+0x67ab359301f1a
+0x1
+0xa04347805de1b
+0x0
+0x70076e8234be5
+0xa4f428d4f51dd
+0x13258214b29f07
+0x8
+0x5e
+0x4
+0xf262297df0a
+0x12fa34a95700e3
+0x0
+0xff6aa730bd26f
+0x0
+0xfb83c18a3b4fa
+0x0
+0x57a55f3356194
+0x1
+0x2361cd1493f20
+0x0
+0x964a8cd0cc357
+0x1131fbfb147c5d
+0x7d
+0x1add0a36a49d37
+0x3dbdd3c51bdc7
+0x2
+0x1d186ff13648ea
+0x9f0ed9b373420
+0x4
+0x1de478b660adb1
+0x1ea6a553a4dd30
+0x24
+0x3da2c3912af33
+0xc4c365c7bb29d
+0x7
+0x167df86c458e5a
+0x1c70d14a69644f
+0x2e
+0xf0b1e95045103
+0xf90c8ce605f87
+0x2
+0xf6610b630120d
+0x1a8461bf9ee614
+0x80
+0x1d5dcd0a9f653e
+0xea51be83d56e7
+0x3a
+0x67392e3cfe4b9
+0x16e1795142c14a
+0x74
+0x1db52c1ed9ede9
+0x17bfd68b56b89d
+0x7f
+0x1acd7e800272e2
+0x1e6e803e39b869
+0x49
+0x1863743d51b0e
+0x7659d3309a79a
+0x3
+0x3312dc2b59408
+0xb76a1a1e13245
+0xa
+0xf8cb07800f79a
+0x987bbd8a84d87
+0x4
+0x0
+0x6b9c5b6659f8e
+0x1d08ea59d2b66d
+0xc

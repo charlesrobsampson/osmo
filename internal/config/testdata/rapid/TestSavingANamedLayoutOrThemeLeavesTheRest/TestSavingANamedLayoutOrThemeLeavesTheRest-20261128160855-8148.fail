@@ -1,0 +1,182 @@
+# 2026/11/28 16:08:55.676584 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw starting file: 0
+# 2026/11/28 16:08:55.676609 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session wpm: 138
+# 2026/11/28 16:08:55.676612 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session comma_mult: 5.9125639870762825
+# 2026/11/28 16:08:55.676615 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session sentence_mult: 2.408020129427314
+# 2026/11/28 16:08:55.676616 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session paragraph_mult: 3.5607264563441277
+# 2026/11/28 16:08:55.676617 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session long_word_len: 130292
+# 2026/11/28 16:08:55.676618 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session long_word_mult: 55.56659770388866
+# 2026/11/28 16:08:55.676619 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session part_len: 39
+# 2026/11/28 16:08:55.676620 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session block_seconds: 1.5425084105640263e-47
+# 2026/11/28 16:08:55.676622 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session long: "split"
+# 2026/11/28 16:08:55.676623 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session long_len: 2
+# 2026/11/28 16:08:55.676623 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session mode: "pivot"
+# 2026/11/28 16:08:55.676624 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session preset: "guided"
+# 2026/11/28 16:08:55.676625 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session title: "none"
+# 2026/11/28 16:08:55.676625 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session tree_numbers: "relative"
+# 2026/11/28 16:08:55.676626 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session color: "always"
+# 2026/11/28 16:08:55.676628 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session alt_screen: "never"
+# 2026/11/28 16:08:55.676629 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session save_seconds: 6.36829948425293
+# 2026/11/28 16:08:55.676630 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session follow.show: "tools"
+# 2026/11/28 16:08:55.676631 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session blocks.table: "pause"
+# 2026/11/28 16:08:55.676631 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session blocks.code: "skip"
+# 2026/11/28 16:08:55.676632 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session blocks.image: "skip"
+# 2026/11/28 16:08:55.676633 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session blocks.diagram: "skip"
+# 2026/11/28 16:08:55.676634 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.word: 6
+# 2026/11/28 16:08:55.676634 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.pivot: 0
+# 2026/11/28 16:08:55.676635 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.guide: 190
+# 2026/11/28 16:08:55.676636 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.context: 2
+# 2026/11/28 16:08:55.676636 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.status: 31
+# 2026/11/28 16:08:55.676637 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.title: 235
+# 2026/11/28 16:08:55.676638 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.keyword: 255
+# 2026/11/28 16:08:55.676638 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.string: 148
+# 2026/11/28 16:08:55.676639 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.number: 51
+# 2026/11/28 16:08:55.676639 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.comment: 86
+# 2026/11/28 16:08:55.676640 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.frame: 63
+# 2026/11/28 16:08:55.676641 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.tree_numbers: 64
+# 2026/11/28 16:08:55.676641 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.tree_number_current: 8
+# 2026/11/28 16:08:55.676642 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.decision: 255
+# 2026/11/28 16:08:55.676644 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session colors.guess: 93
+# 2026/11/28 16:08:55.676644 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw session keys section: false
+# 2026/11/28 16:08:55.676651 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw name: "3"
+# 2026/11/28 16:08:55.676654 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw panes: []string{}
+# 2026/11/28 16:08:55.676656 [TestSavingANamedLayoutOrThemeLeavesTheRest] [rapid] draw part: 0x2
+# 2026/11/28 16:08:55.678444 [TestSavingANamedLayoutOrThemeLeavesTheRest] saving a name changed the file's own settings: {WPM:300 CommaMult:1.5 SentenceMult:2 ParagraphMult:3 LongWordLen:9 LongWordMult:1.3 PartLen:0 BlockSeconds:10 Long:ticker LongLen:14 Mode:pivot Preset:quiet Layout: Theme: Library: Title:name TreeNumbers:off Color:auto AltScreen:auto SaveSeconds:30 BlockTable:pause BlockCode:pause BlockImage:pause BlockDiagram:pause Keys:<nil> Follow:0x6bc485a65758 FollowShow:text Adapters:<nil> Colors:{Word:-1 Pivot:1 Guide:244 Context:244 Status:244 Title:244 Keyword:5 String:2 Number:6 Comment:244 Frame:244 TreeNumbers:244 TreeNumberCurrent:1 Decision:3 Guess:6} Arrange:<nil> Named:<nil>}, was {WPM:300 CommaMult:1.5 SentenceMult:2 ParagraphMult:3 LongWordLen:9 LongWordMult:1.3 PartLen:0 BlockSeconds:10 Long:ticker LongLen:14 Mode:pivot Preset:quiet Layout: Theme: Library: Title:name TreeNumbers:off Color:auto AltScreen:auto SaveSeconds:30 BlockTable:pause BlockCode:pause BlockImage:pause BlockDiagram:pause Keys:<nil> Follow:<nil> FollowShow:text Adapters:<nil> Colors:{Word:-1 Pivot:1 Guide:244 Context:244 Status:244 Title:244 Keyword:5 String:2 Number:6 Comment:244 Frame:244 TreeNumbers:244 TreeNumberCurrent:1 Decision:3 Guess:6} Arrange:<nil> Named:<nil>}
+# 
+v0.4.8#17064000925433336724
+0x20026042ca019
+0x3d6a48ef4523b
+0x0
+0x13dcd4af268e25
+0x1ac34b89143085
+0x89
+0xfd4887922a754
+0x134aec61f1545b
+0x1afdd02fb8fde4
+0x2
+0x1
+0x1e
+0x3a6772c8b1371
+0x8ff10ca28da3c
+0x243c82a4e354a
+0x65de5c1856fb7
+0x1
+0x0
+0x1d
+0x343a00ec58e1f
+0x2e2ef12d078df
+0x1340b19f624f0b
+0x1e95feb9f6bf67
+0x1
+0x1
+0x1b
+0x47c5e27d7bc9a
+0x10c943942464ec
+0x1eac83f154d236
+0x1fcf4
+0x5e1a6b2ddb2da
+0x87870422c6a6d
+0x7d171fc63cfbf
+0x5
+0x17
+0x32
+0x488646081862
+0x195e0cb475a767
+0xd9736c11d576a
+0x27
+0xfaba48fbdbe3b
+0x11b65b2d66ee2f
+0x179e41d8cc8706
+0x9b
+0x0
+0x1e
+0x68b3589e55a4c
+0x93fa860337ff1
+0x3
+0x1
+0x12ce716ff9821c
+0xa8e9496de7f0
+0x1
+0x22f0e11711bb0
+0x0
+0x118750f2d4ae65
+0x2
+0x1294cc194a9183
+0x1
+0x75aa301e416e3
+0x1
+0x6846c9b248478
+0x1
+0xac8f4f739b58e
+0x3
+0x2
+0x184485a4ea8274
+0x2513fff9cec58
+0x1445f1cb14421e
+0x2
+0x2
+0x13
+0x1792397993f75
+0x13fc236614e0d5
+0x1
+0xfa0f85d9891cc
+0x0
+0x1853d628017c0c
+0x1
+0x1c366d6e27ff3a
+0x1
+0x34bfa12185153
+0x1
+0x6aae5c80e06ab
+0xc04f2ed80add6
+0x6
+0x12e00d13ca3579
+0x528aae36ac6c1
+0x0
+0xaec5be7f49a4f
+0x166213a8d6ed5e
+0xbe
+0x175d9e3db35556
+0x43a78c7e8b5d4
+0x2
+0x1a73a346b1afca
+0xfba10798a9acf
+0x1f
+0x4f3906516382c
+0x1c72a317df2814
+0xeb
+0x493e113480120
+0x1ff385ab26f5b6
+0xffffffffffffffff
+0x1c27c8529b87d4
+0x19f44fba076b8d
+0x94
+0x576278e10aa3d
+0x10c9932729fd8a
+0x33
+0x1995e2ddecf522
+0x1235a9c652199a
+0x56
+0x13de7e1878e418
+0xf2fc9b2a64819
+0x3f
+0x1fac728334af39
+0x1eba46215f7bd1
+0x40
+0x41cfb6772c0b
+0xfa3cb27b803d9
+0x8
+0x178d2c22e0606f
+0x1fdf918d1916e0
+0xffffffffffffffff
+0x46c0dfb6ccbff
+0x1e13089d5a95c8
+0x5d
+0x0
+0x1b4581b6ff2e60
+0x0
+0xa8d15727c240f
+0x4
+0x4919f2c480928
+0xa25d64a23f6f2
+0x8e94f3476cf8e
+0x1

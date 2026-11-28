@@ -1,0 +1,241 @@
+# 2026/11/28 16:08:55.023203 [TestRoundTrip] [rapid] draw wpm: 1379
+# 2026/11/28 16:08:55.023213 [TestRoundTrip] [rapid] draw wpm present: false
+# 2026/11/28 16:08:55.023216 [TestRoundTrip] [rapid] draw comma_mult: 47.4716796875
+# 2026/11/28 16:08:55.023218 [TestRoundTrip] [rapid] draw comma_mult present: true
+# 2026/11/28 16:08:55.023220 [TestRoundTrip] [rapid] draw sentence_mult: 8.884447057636125
+# 2026/11/28 16:08:55.023221 [TestRoundTrip] [rapid] draw sentence_mult present: true
+# 2026/11/28 16:08:55.023222 [TestRoundTrip] [rapid] draw paragraph_mult: 3.2303514320228714
+# 2026/11/28 16:08:55.023223 [TestRoundTrip] [rapid] draw paragraph_mult present: true
+# 2026/11/28 16:08:55.023225 [TestRoundTrip] [rapid] draw long_word_len: 0
+# 2026/11/28 16:08:55.023225 [TestRoundTrip] [rapid] draw long_word_len present: false
+# 2026/11/28 16:08:55.023226 [TestRoundTrip] [rapid] draw long_word_mult: 8.344785352397594
+# 2026/11/28 16:08:55.023227 [TestRoundTrip] [rapid] draw long_word_mult present: true
+# 2026/11/28 16:08:55.023227 [TestRoundTrip] [rapid] draw part_len: 3
+# 2026/11/28 16:08:55.023228 [TestRoundTrip] [rapid] draw part_len present: false
+# 2026/11/28 16:08:55.023230 [TestRoundTrip] [rapid] draw block_seconds: 2.384185791015625e-07
+# 2026/11/28 16:08:55.023231 [TestRoundTrip] [rapid] draw block_seconds present: true
+# 2026/11/28 16:08:55.023232 [TestRoundTrip] [rapid] draw long: "ticker"
+# 2026/11/28 16:08:55.023233 [TestRoundTrip] [rapid] draw long present: true
+# 2026/11/28 16:08:55.023234 [TestRoundTrip] [rapid] draw long_len: 2
+# 2026/11/28 16:08:55.023234 [TestRoundTrip] [rapid] draw long_len present: false
+# 2026/11/28 16:08:55.023235 [TestRoundTrip] [rapid] draw mode: "pivot"
+# 2026/11/28 16:08:55.023236 [TestRoundTrip] [rapid] draw mode present: false
+# 2026/11/28 16:08:55.023237 [TestRoundTrip] [rapid] draw preset: "quiet"
+# 2026/11/28 16:08:55.023237 [TestRoundTrip] [rapid] draw preset present: false
+# 2026/11/28 16:08:55.023238 [TestRoundTrip] [rapid] draw layout present: true
+# 2026/11/28 16:08:55.023238 [TestRoundTrip] [rapid] draw theme present: true
+# 2026/11/28 16:08:55.023239 [TestRoundTrip] [rapid] draw library present: false
+# 2026/11/28 16:08:55.023240 [TestRoundTrip] [rapid] draw title: "name"
+# 2026/11/28 16:08:55.023240 [TestRoundTrip] [rapid] draw title present: true
+# 2026/11/28 16:08:55.023241 [TestRoundTrip] [rapid] draw tree_numbers: "off"
+# 2026/11/28 16:08:55.023242 [TestRoundTrip] [rapid] draw tree_numbers present: true
+# 2026/11/28 16:08:55.023243 [TestRoundTrip] [rapid] draw color: "auto"
+# 2026/11/28 16:08:55.023243 [TestRoundTrip] [rapid] draw color present: false
+# 2026/11/28 16:08:55.023244 [TestRoundTrip] [rapid] draw alt_screen: "never"
+# 2026/11/28 16:08:55.023245 [TestRoundTrip] [rapid] draw alt_screen present: false
+# 2026/11/28 16:08:55.023247 [TestRoundTrip] [rapid] draw save_seconds: 430.94775390625
+# 2026/11/28 16:08:55.023248 [TestRoundTrip] [rapid] draw save_seconds present: false
+# 2026/11/28 16:08:55.023249 [TestRoundTrip] [rapid] draw follow.show: "text"
+# 2026/11/28 16:08:55.023250 [TestRoundTrip] [rapid] draw blocks.table: "pause"
+# 2026/11/28 16:08:55.023250 [TestRoundTrip] [rapid] draw blocks.code: "skip"
+# 2026/11/28 16:08:55.023251 [TestRoundTrip] [rapid] draw blocks.image: "skip"
+# 2026/11/28 16:08:55.023253 [TestRoundTrip] [rapid] draw blocks.diagram: "skip"
+# 2026/11/28 16:08:55.023254 [TestRoundTrip] [rapid] draw colors.word: -1
+# 2026/11/28 16:08:55.023255 [TestRoundTrip] [rapid] draw colors.pivot: 16
+# 2026/11/28 16:08:55.023256 [TestRoundTrip] [rapid] draw colors.guide: 28
+# 2026/11/28 16:08:55.023256 [TestRoundTrip] [rapid] draw colors.context: 12
+# 2026/11/28 16:08:55.023257 [TestRoundTrip] [rapid] draw colors.status: 193
+# 2026/11/28 16:08:55.023258 [TestRoundTrip] [rapid] draw colors.title: 0
+# 2026/11/28 16:08:55.023259 [TestRoundTrip] [rapid] draw colors.keyword: 2
+# 2026/11/28 16:08:55.023260 [TestRoundTrip] [rapid] draw colors.string: 14
+# 2026/11/28 16:08:55.023260 [TestRoundTrip] [rapid] draw colors.number: 219
+# 2026/11/28 16:08:55.023262 [TestRoundTrip] [rapid] draw colors.comment: 4
+# 2026/11/28 16:08:55.023262 [TestRoundTrip] [rapid] draw colors.frame: 118
+# 2026/11/28 16:08:55.023263 [TestRoundTrip] [rapid] draw colors.tree_numbers: 1
+# 2026/11/28 16:08:55.023264 [TestRoundTrip] [rapid] draw colors.tree_number_current: 25
+# 2026/11/28 16:08:55.023265 [TestRoundTrip] [rapid] draw colors.decision: 10
+# 2026/11/28 16:08:55.023265 [TestRoundTrip] [rapid] draw colors.guess: 2
+# 2026/11/28 16:08:55.023336 [TestRoundTrip] got {WPM:300 CommaMult:47.4716796875 SentenceMult:8.884447057636125 ParagraphMult:3.2303514320228714 LongWordLen:9 LongWordMult:8.344785352397594 PartLen:0 BlockSeconds:2.384185791015625e-07 Long:ticker LongLen:14 Mode:pivot Preset:quiet Layout: Theme: Library: Title:name TreeNumbers:off Color:auto AltScreen:auto SaveSeconds:30 BlockTable:pause BlockCode:skip BlockImage:skip BlockDiagram:skip Keys:<nil> Follow:0x6bc485deac30 FollowShow:text Adapters:<nil> Colors:{Word:-1 Pivot:16 Guide:28 Context:12 Status:193 Title:0 Keyword:2 String:14 Number:219 Comment:4 Frame:118 TreeNumbers:1 TreeNumberCurrent:25 Decision:10 Guess:2} Arrange:<nil> Named:<nil>}, want {WPM:300 CommaMult:47.4716796875 SentenceMult:8.884447057636125 ParagraphMult:3.2303514320228714 LongWordLen:9 LongWordMult:8.344785352397594 PartLen:0 BlockSeconds:2.384185791015625e-07 Long:ticker LongLen:14 Mode:pivot Preset:quiet Layout: Theme: Library: Title:name TreeNumbers:off Color:auto AltScreen:auto SaveSeconds:30 BlockTable:pause BlockCode:skip BlockImage:skip BlockDiagram:skip Keys:<nil> Follow:<nil> FollowShow:text Adapters:<nil> Colors:{Word:-1 Pivot:16 Guide:28 Context:12 Status:193 Title:0 Keyword:2 String:14 Number:219 Comment:4 Frame:118 TreeNumbers:1 TreeNumberCurrent:25 Decision:10 Guess:2} Arrange:<nil> Named:<nil>} from {
+#   "block_seconds": 2.384185791015625e-7,
+#   "blocks": {
+#     "code": "skip",
+#     "diagram": "skip",
+#     "image": "skip",
+#     "table": "pause"
+#   },
+#   "colors": {
+#     "comment": 4,
+#     "context": 12,
+#     "decision": 10,
+#     "frame": 118,
+#     "guess": 2,
+#     "guide": 28,
+#     "keyword": 2,
+#     "number": 219,
+#     "pivot": 16,
+#     "status": 193,
+#     "string": 14,
+#     "title": 0,
+#     "tree_number_current": 25,
+#     "tree_numbers": 1,
+#     "word": -1
+#   },
+#   "comma_mult": 47.4716796875,
+#   "follow": {
+#     "show": "text"
+#   },
+#   "layout": "",
+#   "long": "ticker",
+#   "long_word_mult": 8.344785352397594,
+#   "paragraph_mult": 3.2303514320228714,
+#   "sentence_mult": 8.884447057636125,
+#   "theme": "",
+#   "title": "name",
+#   "tree_numbers": "off"
+# }
+# 
+v0.4.8#13071757995290316446
+0xc9e97d7d68e88
+0x1cc1cda888b158
+0x562
+0x0
+0x6913adcaf266a
+0x1e9b995538fdef
+0xc6e5afb1904e0
+0x5
+0xf
+0xc
+0x3c66788f2de4
+0x1
+0x183bfcc15dec41
+0x6e1096f6fe295
+0x14253acb735d5e
+0x3
+0x0
+0x38
+0x1c4d63ea72e61
+0x1
+0x18ba335fd255ca
+0x1eee94e7faf4c2
+0x1e6407a2ecefd7
+0x1
+0x1
+0x24
+0x1d7c27dd902a6
+0x1
+0x1814dbc0b589d4
+0x1139c70c8d537
+0x0
+0x0
+0x26506a4c1d5b9
+0x19c20e4e83d2fa
+0x1b03d4612af411
+0x3
+0x0
+0x29
+0xb087b4a960b2
+0x1
+0x4f2d51030d8cc
+0x331cf3af41014
+0x3
+0x0
+0x19dc61005bd1e2
+0x1bf2b6fbcb9926
+0xcc7c545e47c84
+0x15
+0x0
+0x0
+0x9148871266aa2
+0x1
+0x153396748512d8
+0x0
+0x1
+0x1a2ab3665fee78
+0x8ebaf31ed0d58
+0x1
+0x0
+0x16f040a36417f6
+0x0
+0x0
+0xc62dfe2a720f2
+0x7
+0x1
+0x0
+0x1
+0x1
+0x0
+0x166fe194946b06
+0x0
+0x1
+0x1a72b7a7ab2e2b
+0x0
+0x1
+0x90068e874034e
+0x0
+0x0
+0x1f3e15b73c6426
+0xffffffffffffffff
+0x0
+0x2acd107117544
+0x50ec5165fdf6c
+0x136bf9b69d05a4
+0x8
+0xae
+0xb
+0xf2a2c8e526f
+0x0
+0x685996f1c7f99
+0x0
+0x1d3d9997914ccc
+0x0
+0xa8bdf93419358
+0x1
+0x301bd594b50ce
+0x1
+0x1ac26238f9313d
+0x1
+0x1fba4de602118d
+0xbb8df3323d182
+0x0
+0xbe85934d1b360
+0xc1423c749cb7a
+0x10
+0x19ed1e3a91fd10
+0x11b3c93e99cc38
+0x1c
+0x11c48ef62f9275
+0x1f0e2be7d66a5b
+0xc
+0x196dd5e1efe109
+0x19f85599fd32cd
+0xc1
+0x384fe39516117
+0x451bb64f03f61
+0x0
+0x1d5035ab309eec
+0x89c70bb89fad1
+0x2
+0x1183735bfd2a94
+0x1c8dd8293d9c5f
+0xe
+0x1dd980be5b62ef
+0x121d500caa58d9
+0xdb
+0x1f5445ba869b87
+0xb56974fb8c8d6
+0x4
+0x198a448194c38b
+0x10677441370593
+0x76
+0x1ffe739df332e5
+0x369141024a94b
+0x1
+0x46d67d76405f3
+0xe6a516e83fd47
+0x19
+0x55f5e4ed86218
+0xb2d8a24b123af
+0xa
+0x1745aa615a847a
+0x93c6faf22b4a7
+0x2

@@ -113,6 +113,12 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			}
 			continue
 		}
+		if key == adaptersGroup {
+			if err := readAdapters(dec, text, line, cfg); err != nil {
+				return err
+			}
+			continue
+		}
 		if key == arrangeKey {
 			a, err := readArrange(dec, text, key, line)
 			if err != nil {

@@ -45,6 +45,12 @@ type Config struct {
 	// the default then.
 	Follow *Follow
 
+	// FollowShow is how much of an agent transcript is read: text, tools or all.
+	FollowShow string
+
+	// Adapters is nil when the file has no adapters section; Mappings gives none then.
+	Adapters *Adapters
+
 	Colors Colors
 
 	// Arrange is how the reader moved panes away from the preset. nil is the
@@ -75,6 +81,7 @@ func Default() Config {
 		Color:         "auto",
 		AltScreen:     "auto",
 		SaveSeconds:   30,
+		FollowShow:    "text",
 		BlockTable:    "pause",
 		BlockCode:     "pause",
 		BlockImage:    "pause",
@@ -147,6 +154,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.AltScreen }, 0, 0, autoValues},
 	{"save_seconds", "Seconds between saves of the place in a document. It is also saved on quit.",
 		func(c *Config) any { return &c.SaveSeconds }, 1, noMax, nil},
+	{"follow.show", "How much of an agent's transcript osmo --follow reads: text (what was said), tools (and the tool calls and results as nested parts) or all (and thinking).",
+		func(c *Config) any { return &c.FollowShow }, 0, 0, []string{"text", "tools", "all"}},
 	{"blocks.table", "What the reader does at a table: pause (stop before it) or skip (pass it).",
 		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
 	{"blocks.code", "The same for a code block.",

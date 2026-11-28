@@ -31,11 +31,18 @@ const templateKeys = `
 // templateFollow is shown, not active: leaving the section out means the
 // default patterns.
 const templateFollow = `
-  // Follow mode (osmo --follow). A turn that does not say whether it needs a
-  // decision is marked ? when its text matches one of these regular
-  // expressions; an empty list turns the guess off. What a turn says itself
-  // always wins, and turns by user are never guessed.
-  // "follow": { "patterns": ["\\?\\s*$", "(?i)\\bshall i\\b"] },
+  // Follow mode (osmo --follow). Add "patterns" to the follow section below:
+  // a turn that does not say whether it needs a decision is marked ? when its
+  // text matches one of these regular expressions; an empty list turns the
+  // guess off. What a turn says itself always wins, and turns by user are never
+  // guessed.
+  // "patterns": ["\\?\\s*$", "(?i)\\bshall i\\b"]
+  //
+  // Other tools' transcripts, one entry per tool, used with osmo --format name:
+  // the dotted paths of the fields of each JSON line, and which values of the
+  // role mean user and agent.
+  // "adapters": { "mytool": { "role": "who", "text": "message.body", "id": "n",
+  //   "tool": "call.name", "user": ["human"], "agent": ["bot"] } },
 `
 
 // templateNamed is shown, not active, like templateKeys.
@@ -48,8 +55,11 @@ const templateNamed = `
 `
 
 func groupHead(group string) string {
-	if group == colorsGroup {
+	switch group {
+	case colorsGroup:
 		return "Colors as 256-color numbers, 0 to 255. osmo colors shows them."
+	case followGroup:
+		return "Follow mode (osmo --follow)."
 	}
 	return "What the reader does when it comes to each kind of block."
 }
