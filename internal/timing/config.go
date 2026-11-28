@@ -90,15 +90,15 @@ const minPartMult = 0.5
 
 // pause is the multiplier for the clause, sentence or paragraph end at pos.
 func (c Config) pause(d *doc.Document, pos int) float64 {
-	w := d.Words[pos]
+	w, _ := d.Word(pos)
 	mult := 1.0
 	if endsComma(w.Text) {
 		mult = c.CommaMult
 	}
-	if w.Sentence >= 0 && w.Sentence < len(d.Sentences) && d.Sentences[w.Sentence].End-1 == pos {
+	if sp, ok := d.Sentence(w.Sentence); ok && sp.End-1 == pos {
 		mult = math.Max(mult, c.SentenceMult)
 	}
-	if w.Paragraph >= 0 && w.Paragraph < len(d.Paragraphs) && d.Paragraphs[w.Paragraph].End-1 == pos {
+	if sp, ok := d.Paragraph(w.Paragraph); ok && sp.End-1 == pos {
 		mult = math.Max(mult, c.ParagraphMult)
 	}
 	return mult
@@ -108,11 +108,11 @@ func (c Config) base() float64 { return float64(time.Minute) / float64(c.WPM) }
 
 // delay is how long the word at pos is shown whole. c must be normalized.
 func (c Config) delay(d *doc.Document, pos int) time.Duration {
-	if pos < 0 || pos >= len(d.Words) {
+	if pos < 0 || pos >= d.WordCount() {
 		return 0
 	}
 	mult := c.pause(d, pos)
-	if c.LongWordLen > 0 && wordLen(d.Words[pos].Text) >= c.LongWordLen {
+	if c.LongWordLen > 0 && wordLen(d.WordText(pos)) >= c.LongWordLen {
 		mult *= c.LongWordMult
 	}
 	return time.Duration(math.Round(c.base() * mult))
@@ -121,10 +121,10 @@ func (c Config) delay(d *doc.Document, pos int) time.Duration {
 // partDelays is how long each part of the word at pos is shown, or nil when the
 // word is shown whole. c must be normalized.
 func (c Config) partDelays(d *doc.Document, pos int) []time.Duration {
-	if c.PartLen <= 0 || pos < 0 || pos >= len(d.Words) {
+	if c.PartLen <= 0 || pos < 0 || pos >= d.WordCount() {
 		return nil
 	}
-	parts := cells.Parts(d.Words[pos].Text, c.PartLen)
+	parts := cells.Parts(d.WordText(pos), c.PartLen)
 	if len(parts) < 2 {
 		return nil
 	}

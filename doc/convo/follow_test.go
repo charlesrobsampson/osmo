@@ -114,9 +114,9 @@ func TestFollowerKeepsEarlierPositions(t *testing.T) {
 		}
 		res := f.Result()
 		if prev != nil {
-			for i, w := range prev.Doc.Words {
-				if res.Doc.Words[i].Text != w.Text {
-					t.Fatalf("word %d changed from %q to %q", i, w.Text, res.Doc.Words[i].Text)
+			for i, w := range prev.Doc.Words() {
+				if res.Doc.WordText(i) != w.Text {
+					t.Fatalf("word %d changed from %q to %q", i, w.Text, res.Doc.WordText(i))
 				}
 			}
 		}

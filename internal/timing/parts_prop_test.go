@@ -19,7 +19,7 @@ func TestPropTokenTimeIsBounded(t *testing.T) {
 		cfg = e.Config()
 		base := float64(time.Minute) / float64(cfg.WPM)
 		pause := math.Max(cfg.CommaMult, math.Max(cfg.SentenceMult, cfg.ParagraphMult))
-		for pos, w := range d.Words {
+		for pos, w := range d.Words() {
 			parts := cells.Parts(w.Text, cfg.PartLen)
 			if len(parts) == 1 {
 				continue
@@ -72,7 +72,7 @@ func TestPropWholeTimingIgnoresParts(t *testing.T) {
 		cfg := genConfig().Draw(t, "cfg")
 		cfg.PartLen = 0
 		e := New(d, cfg, NewAutoClock())
-		for pos := range d.Words {
+		for pos := range d.Words() {
 			if got := e.Delay(pos); got != e.Config().delay(d, pos) {
 				t.Fatalf("Delay(%d) = %v with parts off", pos, got)
 			}

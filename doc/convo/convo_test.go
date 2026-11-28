@@ -23,8 +23,8 @@ func parse(t *testing.T, in string, f convo.Format) *convo.Result {
 func words(res *convo.Result, turn int) string {
 	span := res.Turns[turn].Words
 	var out []string
-	for _, w := range res.Doc.Words[span.Start:span.End] {
-		out = append(out, w.Text)
+	for i := span.Start; i < span.End; i++ {
+		out = append(out, res.Doc.WordText(i))
 	}
 	return strings.Join(out, " ")
 }
@@ -132,15 +132,15 @@ func checkTurns(t *testing.T, res *convo.Result, want []convo.Turn, texts []stri
 	if len(res.Turns) != len(want) {
 		t.Fatalf("got %d turns, want %d: %+v", len(res.Turns), len(want), res.Turns)
 	}
-	if len(res.Doc.Headings) != len(want) {
-		t.Fatalf("got %d headings, want %d", len(res.Doc.Headings), len(want))
+	if res.Doc.HeadingCount() != len(want) {
+		t.Fatalf("got %d headings, want %d", res.Doc.HeadingCount(), len(want))
 	}
 	for i, w := range want {
 		got := res.Turns[i]
 		if got.Role != w.Role || got.ID != w.ID || got.NeedsDecision != w.NeedsDecision {
 			t.Errorf("turn %d = %+v, want %+v", i, got, w)
 		}
-		h := res.Doc.Headings[got.Heading]
+		h := headingOf(t, res.Doc, got.Heading)
 		if h.Level != 1 || h.Title != w.Role || h.Parent != -1 || h.Pos != got.Words.Start {
 			t.Errorf("turn %d heading = %+v, turn %+v", i, h, got)
 		}
@@ -321,8 +321,8 @@ func TestDocumentMatchesTurnsParsedApart(t *testing.T) {
 		if turn.Words.Start != wantWords || turn.Words.End != wantWords+d.WordCount() {
 			t.Errorf("turn %d words = %+v, want start %d count %d", i, turn.Words, wantWords, d.WordCount())
 		}
-		for j, w := range d.Words {
-			got := res.Doc.Words[wantWords+j]
+		for j, w := range d.Words() {
+			got, _ := res.Doc.Word(wantWords + j)
 			if got.Text != w.Text || got.Sentence != w.Sentence+wantSentences || got.Paragraph != w.Paragraph+wantParagraphs {
 				t.Errorf("turn %d word %d = %+v, want %+v shifted", i, j, got, w)
 			}
@@ -334,7 +334,7 @@ func TestDocumentMatchesTurnsParsedApart(t *testing.T) {
 	if res.Doc.WordCount() != wantWords || res.Doc.SentenceCount() != wantSentences || res.Doc.ParagraphCount() != wantParagraphs {
 		t.Errorf("document counts = %d/%d/%d, want %d/%d/%d", res.Doc.WordCount(), res.Doc.SentenceCount(), res.Doc.ParagraphCount(), wantWords, wantSentences, wantParagraphs)
 	}
-	if p := res.Doc.Headings[1].Pos; p != res.Turns[2].Words.Start {
+	if p := headingOf(t, res.Doc, 1).Pos; p != res.Turns[2].Words.Start {
 		t.Errorf("empty turn heading Pos = %d, want next word %d", p, res.Turns[2].Words.Start)
 	}
 }

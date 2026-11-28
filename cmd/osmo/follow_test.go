@@ -30,7 +30,7 @@ func appendTo(t *testing.T, path, text string) {
 
 func wordsOf(msg tui.FollowMsg) string {
 	var w []string
-	for _, x := range msg.Result.Doc.Words {
+	for _, x := range msg.Result.Doc.Words() {
 		w = append(w, x.Text)
 	}
 	return strings.Join(w, " ")

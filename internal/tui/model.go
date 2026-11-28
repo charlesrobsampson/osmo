@@ -247,10 +247,21 @@ func (m *Model) wait() tea.Cmd {
 
 // headingAt is the title of the last heading at or before pos, or "" if none.
 func (m Model) headingAt(pos int) string {
-	h := m.doc.Headings
-	i := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
+	i := m.headingAfter(pos)
 	if i == 0 {
 		return ""
 	}
-	return h[i-1].Title
+	return m.heading(i - 1).Title
+}
+
+// heading is heading i, or the zero heading when there is none.
+func (m Model) heading(i int) doc.Heading {
+	h, _ := m.doc.Heading(i)
+	return h
+}
+
+// headingAfter is the index of the first heading that starts past pos, so the one
+// before it is the heading at or before pos.
+func (m Model) headingAfter(pos int) int {
+	return sort.Search(m.doc.HeadingCount(), func(i int) bool { return m.heading(i).Pos > pos })
 }

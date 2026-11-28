@@ -35,7 +35,7 @@ func parseMDProp(t *rapid.T, in string) *Document {
 
 func paragraphStarts(d *Document) map[int]bool {
 	m := map[int]bool{d.WordCount(): true}
-	for _, p := range d.Paragraphs {
+	for _, p := range d.paragraphs {
 		m[p.Start] = true
 	}
 	return m
@@ -45,7 +45,7 @@ func TestPropMarkdownWordsAndSpans(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		d := parseMDProp(t, mdText().Draw(t, "in"))
 		n := d.WordCount()
-		for i, w := range d.Words {
+		for i, w := range d.words {
 			if w.Text == "" || strings.IndexFunc(w.Text, unicode.IsSpace) >= 0 {
 				t.Fatalf("bad word %q at %d", w.Text, i)
 			}
@@ -53,7 +53,7 @@ func TestPropMarkdownWordsAndSpans(t *testing.T) {
 		if (n == 0) != (d.SentenceCount() == 0) || (n == 0) != (d.ParagraphCount() == 0) {
 			t.Fatalf("counts disagree: %d words, %d sentences, %d paragraphs", n, d.SentenceCount(), d.ParagraphCount())
 		}
-		for kind, spans := range map[string][]Span{"sentence": d.Sentences, "paragraph": d.Paragraphs} {
+		for kind, spans := range map[string][]Span{"sentence": d.sentences, "paragraph": d.paragraphs} {
 			next := 0
 			for i, sp := range spans {
 				if sp.Start != next || sp.End <= sp.Start {
@@ -65,7 +65,7 @@ func TestPropMarkdownWordsAndSpans(t *testing.T) {
 				t.Fatalf("%s spans end at %d, want %d", kind, next, n)
 			}
 		}
-		for pos, w := range d.Words {
+		for pos, w := range d.words {
 			s, _ := d.Sentence(w.Sentence)
 			p, _ := d.Paragraph(w.Paragraph)
 			if pos < s.Start || pos >= s.End || pos < p.Start || pos >= p.End || s.Start < p.Start || s.End > p.End {
@@ -81,7 +81,7 @@ func TestPropBlockPositions(t *testing.T) {
 		d := parseMDProp(t, mdText().Draw(t, "in"))
 		starts := paragraphStarts(d)
 		prev := 0
-		for i, b := range d.Blocks {
+		for i, b := range d.blocks {
 			if b.Pos < prev || b.Pos > d.WordCount() {
 				t.Fatalf("block %d at %d: out of order or range (previous %d, %d words)", i, b.Pos, prev, d.WordCount())
 			}
@@ -109,7 +109,7 @@ func TestPropHeadings(t *testing.T) {
 		d := parseMDProp(t, mdText().Draw(t, "in"))
 		starts := paragraphStarts(d)
 		prev := 0
-		for i, h := range d.Headings {
+		for i, h := range d.headings {
 			if h.Pos < prev || h.Pos > d.WordCount() || !starts[h.Pos] {
 				t.Fatalf("heading %d at %d: out of order, range or paragraph start (previous %d)", i, h.Pos, prev)
 			}
@@ -119,7 +119,7 @@ func TestPropHeadings(t *testing.T) {
 			// the parent is the nearest earlier heading with a lower level
 			want := -1
 			for j := i - 1; j >= 0; j-- {
-				if d.Headings[j].Level < h.Level {
+				if d.headings[j].Level < h.Level {
 					want = j
 					break
 				}
@@ -154,12 +154,12 @@ func TestPropPlainWordsMatchText(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(md.Words) != len(txt.Words) {
-			t.Fatalf("md %d words, text %d", len(md.Words), len(txt.Words))
+		if len(md.words) != len(txt.words) {
+			t.Fatalf("md %d words, text %d", len(md.words), len(txt.words))
 		}
-		for i := range md.Words {
-			if md.Words[i].Text != txt.Words[i].Text {
-				t.Fatalf("word %d: %q vs %q", i, md.Words[i].Text, txt.Words[i].Text)
+		for i := range md.words {
+			if md.words[i].Text != txt.words[i].Text {
+				t.Fatalf("word %d: %q vs %q", i, md.words[i].Text, txt.words[i].Text)
 			}
 		}
 	})

@@ -241,8 +241,8 @@ func TestRemaining(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.WordCount() != 4 || len(d.Blocks) != 2 {
-		t.Fatalf("test document: %d words, %d blocks", d.WordCount(), len(d.Blocks))
+	if d.WordCount() != 4 || d.BlockCount() != 2 {
+		t.Fatalf("test document: %d words, %d blocks", d.WordCount(), d.BlockCount())
 	}
 	e := New(d, cfg, NewFakeClock())
 	// delays: one 1s, two. 3s (paragraph end), three 1s, four 3s (paragraph end)

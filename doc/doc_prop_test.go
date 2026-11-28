@@ -34,7 +34,7 @@ func TestPropJoinReproducesText(t *testing.T) {
 		in := text().Draw(t, "in")
 		d := parse(t, in)
 		var b strings.Builder
-		for _, w := range d.Words {
+		for _, w := range d.words {
 			b.WriteString(w.Text)
 		}
 		want := strings.Map(func(r rune) rune {
@@ -53,8 +53,8 @@ func TestPropPositions(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		d := parse(t, text().Draw(t, "in"))
 		n := d.WordCount()
-		if n != len(d.Words) {
-			t.Fatalf("WordCount %d != len %d", n, len(d.Words))
+		if n != len(d.words) {
+			t.Fatalf("WordCount %d != len %d", n, len(d.words))
 		}
 		for i := 0; i < n; i++ {
 			w, ok := d.Word(i)
@@ -119,11 +119,11 @@ func TestPropDeterministic(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		in := text().Draw(t, "in")
 		a, b := parse(t, in), parse(t, in)
-		if len(a.Words) != len(b.Words) {
+		if len(a.words) != len(b.words) {
 			t.Fatal("word counts differ")
 		}
-		for i := range a.Words {
-			if a.Words[i] != b.Words[i] {
+		for i := range a.words {
+			if a.words[i] != b.words[i] {
 				t.Fatalf("word %d differs", i)
 			}
 		}

@@ -12,9 +12,6 @@ import (
 // MaxInput is the most bytes Parse reads, the same limit as the file reader.
 const MaxInput = 64 << 20
 
-// maxHeadingLevel is the deepest level of the section tree, Markdown's h6.
-const maxHeadingLevel = 6
-
 // ErrTooLarge is returned when the input is longer than MaxInput.
 var ErrTooLarge = errors.New("conversation is too large")
 
@@ -29,8 +26,8 @@ const (
 	JSONL
 )
 
-// Turn is one speaker's contribution. Heading indexes Result.Doc.Headings and Words
-// is the turn's span of Result.Doc.Words.
+// Turn is one speaker's contribution. Heading is its heading's index in Result.Doc and
+// Words is its span of Result.Doc's words.
 type Turn struct {
 	Role          string
 	ID            string
@@ -105,57 +102,42 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 		turns, problems = readMarkedText(lines)
 	}
 
-	res := &Result{Doc: &doc.Document{}, Problems: problems}
+	a := newAssembly()
+	a.problems = problems
 	for _, t := range turns {
-		if err := res.addTurn(t); err != nil {
+		if err := a.addTurn(t); err != nil {
 			return nil, err
 		}
 	}
-	return res, nil
+	return a.result(), nil
 }
+
+// assembly is a conversation being put together, turn by turn.
+type assembly struct {
+	b        *doc.Builder
+	turns    []Turn
+	problems []Problem
+}
+
+func newAssembly() *assembly { return &assembly{b: &doc.Builder{}} }
 
 // addTurn parses one turn's text and appends it as the next section. It is the
 // one place a turn becomes words and a heading, shared by Parse and Follower.
-func (r *Result) addTurn(t rawTurn) error {
-	d, err := doc.ParseMarkdown(strings.NewReader(t.text))
+func (a *assembly) addTurn(t rawTurn) error {
+	body, err := doc.ParseMarkdown(strings.NewReader(t.text))
 	if err != nil {
-		return fmt.Errorf("parse turn %d: %w", len(r.Turns)+1, err)
+		return fmt.Errorf("parse turn %d: %w", len(a.turns)+1, err)
 	}
-	words, sentences, paragraphs := len(r.Doc.Words), len(r.Doc.Sentences), len(r.Doc.Paragraphs)
-	for _, w := range d.Words {
-		w.Sentence += sentences
-		w.Paragraph += paragraphs
-		r.Doc.Words = append(r.Doc.Words, w)
-	}
-	for _, sp := range d.Sentences {
-		r.Doc.Sentences = append(r.Doc.Sentences, doc.Span{Start: sp.Start + words, End: sp.End + words})
-	}
-	for _, sp := range d.Paragraphs {
-		r.Doc.Paragraphs = append(r.Doc.Paragraphs, doc.Span{Start: sp.Start + words, End: sp.End + words})
-	}
-	for _, b := range d.Blocks {
-		b.Pos += words
-		r.Doc.Blocks = append(r.Doc.Blocks, b)
-	}
-
-	turnHeading := len(r.Doc.Headings)
-	r.Doc.Headings = append(r.Doc.Headings, doc.Heading{Level: 1, Title: t.role, Pos: words, Parent: -1})
-	// The cap can make two levels equal, so parents are found again here instead of copied.
-	open := []int{turnHeading}
-	for _, h := range d.Headings {
-		h.Level = min(h.Level+1, maxHeadingLevel)
-		h.Pos += words
-		for r.Doc.Headings[open[len(open)-1]].Level >= h.Level {
-			open = open[:len(open)-1]
-		}
-		h.Parent = open[len(open)-1]
-		open = append(open, len(r.Doc.Headings))
-		r.Doc.Headings = append(r.Doc.Headings, h)
-	}
-	r.Turns = append(r.Turns, Turn{
+	heading, words := a.b.Section(t.role, body)
+	a.turns = append(a.turns, Turn{
 		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
-		Heading: turnHeading,
-		Words:   doc.Span{Start: words, End: len(r.Doc.Words)},
+		Heading: heading,
+		Words:   words,
 	})
 	return nil
+}
+
+// result ends the assembly: the builder is spent.
+func (a *assembly) result() *Result {
+	return &Result{Doc: a.b.Build(), Turns: a.turns, Problems: a.problems}
 }

@@ -64,7 +64,7 @@ func (m *Model) resetPeek() {
 // cyclePeek shows the next level. Without headings there is no section.
 func (m *Model) cyclePeek() {
 	m.peek.level = (m.peek.level + 1) % (peekSection + 1)
-	if m.peek.level == peekSection && len(m.doc.Headings) == 0 {
+	if m.peek.level == peekSection && m.doc.HeadingCount() == 0 {
 		m.peek.level = peekSentence
 	}
 	m.resetPeek()
@@ -88,14 +88,13 @@ func (m Model) peekSpan() (doc.Span, bool) {
 // sectionSpan is the words from the heading at or before pos to the next
 // heading; before the first heading it starts at the first word.
 func (m Model) sectionSpan(pos int) doc.Span {
-	h := m.doc.Headings
-	i := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
+	i := m.headingAfter(pos)
 	span := doc.Span{End: m.doc.WordCount()}
 	if i > 0 {
-		span.Start = h[i-1].Pos
+		span.Start = m.heading(i - 1).Pos
 	}
-	if i < len(h) {
-		span.End = h[i].Pos
+	if i < m.doc.HeadingCount() {
+		span.End = m.heading(i).Pos
 	}
 	return span
 }
@@ -131,7 +130,7 @@ func wrapSpan(d *doc.Document, span doc.Span, width int) []peekLine {
 		}
 		used, from := 0, start
 		for i := start; i < end; i++ {
-			w := min(cellWidth(d.Words[i].Text), inner)
+			w := min(cellWidth(d.WordText(i)), inner)
 			if i > from && used+1+w > inner {
 				lines = append(lines, peekLine{from, i})
 				used, from = 0, i
@@ -214,7 +213,7 @@ func (m *Model) scrollPeek(delta int) {
 	}
 	m.peek.line = clamp(m.peek.line+delta, 0, len(m.peek.lines)-1)
 	if l := m.peek.lines[m.peek.line]; l.end > l.start {
-		m.peek.sent = m.doc.Words[l.start].Sentence
+		m.peek.sent, _ = m.doc.SentenceOf(l.start)
 	}
 }
 
@@ -266,16 +265,9 @@ func (m Model) peekSentenceRow(cur, width int) string {
 	if marked {
 		anchor = cur
 	}
-	words := m.doc.Words
-	join := func(from, to int) string {
-		parts := make([]string, 0, to-from)
-		for _, w := range words[from:to] {
-			parts = append(parts, w.Text)
-		}
-		return strings.Join(parts, " ")
-	}
+	join := func(from, to int) string { return strings.Join(m.wordTexts(from, to), " ") }
 	before, after := join(span.Start, anchor), join(anchor+1, span.End)
-	head, pivot, tail := render.Split(words[anchor].Text)
+	head, pivot, tail := render.Split(m.doc.WordText(anchor))
 	left, right := before, pivot+tail
 	switch {
 	case marked && !m.opts.Color:
@@ -334,7 +326,7 @@ func (m Model) peekWrappedRow(l peekLine, cur, width int) string {
 		if i > l.start {
 			b.WriteString(sep(i, i == cur || i == cur+1))
 		}
-		text := cond.Truncate(m.doc.Words[i].Text, inner, ellipsis)
+		text := cond.Truncate(m.doc.WordText(i), inner, ellipsis)
 		if i == cur && m.opts.Color {
 			text = reverse.Render(text)
 		}

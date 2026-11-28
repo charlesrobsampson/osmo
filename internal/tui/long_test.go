@@ -223,7 +223,7 @@ func TestLongLenSetsWhereATokenSplits(t *testing.T) {
 
 func TestOrdinaryWordsAreNeverSplitOrMarked(t *testing.T) {
 	m, _, _ := newLong(t, "and/or well-known e.g. it's 3.14 done", Options{})
-	for _, w := range m.doc.Words {
+	for _, w := range m.doc.Words() {
 		m = seek(t, m, w.Text)
 		if got := strings.TrimSpace(screenLines(m)[wordRow(8)]); got != w.Text {
 			t.Errorf("%q drawn as %q", w.Text, got)

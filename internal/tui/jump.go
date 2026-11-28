@@ -37,16 +37,14 @@ func init() {
 			return nil
 		},
 		keys.HeadingPrev: func(m *Model) tea.Cmd {
-			h := m.doc.Headings
-			if i := sort.Search(len(h), func(i int) bool { return h[i].Pos >= m.engine.Pos() }); i > 0 {
-				m.jump(h[max(i-max(m.matcher.Count(), 1), 0)].Pos)
+			if i := sort.Search(m.doc.HeadingCount(), func(i int) bool { return m.heading(i).Pos >= m.engine.Pos() }); i > 0 {
+				m.jump(m.heading(max(i-max(m.matcher.Count(), 1), 0)).Pos)
 			}
 			return nil
 		},
 		keys.HeadingNext: func(m *Model) tea.Cmd {
-			h := m.doc.Headings
-			if i := sort.Search(len(h), func(i int) bool { return h[i].Pos > m.engine.Pos() }); i < len(h) {
-				m.jump(h[min(i+max(m.matcher.Count(), 1)-1, len(h)-1)].Pos)
+			if i := m.headingAfter(m.engine.Pos()); i < m.doc.HeadingCount() {
+				m.jump(m.heading(min(i+max(m.matcher.Count(), 1)-1, m.doc.HeadingCount()-1)).Pos)
 			}
 			return nil
 		},

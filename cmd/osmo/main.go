@@ -290,8 +290,13 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	color, altScreen := screenCaps(cfg, env.getenv)
 	// Asking the terminal what it draws costs a moment, so only a document
 	// with an image asks.
-	if env.caps != nil && slices.ContainsFunc(d.Blocks, func(b doc.Block) bool { return b.Kind == doc.BlockImage }) {
-		topts.Caps = env.caps()
+	if env.caps != nil {
+		for _, b := range d.Blocks() {
+			if b.Kind == doc.BlockImage {
+				topts.Caps = env.caps()
+				break
+			}
+		}
 	}
 	if following != nil {
 		topts.Conversation, topts.Feed = conversation, following

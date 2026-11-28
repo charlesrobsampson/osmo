@@ -98,8 +98,8 @@ func (b *mdBuilder) flush() {
 }
 
 func (b *mdBuilder) addBlock(bl Block) {
-	bl.Pos = len(b.doc.Words)
-	b.doc.Blocks = append(b.doc.Blocks, bl)
+	bl.Pos = len(b.doc.words)
+	b.doc.blocks = append(b.doc.blocks, bl)
 }
 
 func (b *mdBuilder) heading(h *ast.Heading) {
@@ -107,16 +107,16 @@ func (b *mdBuilder) heading(h *ast.Heading) {
 	b.inline(h)
 	b.inHead = false
 	title := strings.Join(strings.Fields(b.cur.String()), " ")
-	for len(b.stack) > 0 && b.doc.Headings[b.stack[len(b.stack)-1]].Level >= h.Level {
+	for len(b.stack) > 0 && b.doc.headings[b.stack[len(b.stack)-1]].Level >= h.Level {
 		b.stack = b.stack[:len(b.stack)-1]
 	}
 	parent := -1
 	if len(b.stack) > 0 {
 		parent = b.stack[len(b.stack)-1]
 	}
-	b.stack = append(b.stack, len(b.doc.Headings))
-	b.doc.Headings = append(b.doc.Headings, Heading{
-		Level: h.Level, Title: title, Pos: len(b.doc.Words), Parent: parent,
+	b.stack = append(b.stack, len(b.doc.headings))
+	b.doc.headings = append(b.doc.headings, Heading{
+		Level: h.Level, Title: title, Pos: len(b.doc.words), Parent: parent,
 	})
 	b.flush()
 	for _, bl := range b.pending {

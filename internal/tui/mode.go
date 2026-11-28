@@ -32,8 +32,8 @@ const modeContext = 3
 // wordTexts is the text of the words from..to, cut to the document.
 func (m Model) wordTexts(from, to int) []string {
 	var out []string
-	for _, w := range m.doc.Words[max(from, 0):min(to, m.doc.WordCount())] {
-		out = append(out, w.Text)
+	for i := max(from, 0); i < min(to, m.doc.WordCount()); i++ {
+		out = append(out, m.doc.WordText(i))
 	}
 	return out
 }
@@ -44,7 +44,7 @@ func (m Model) tickerRows(rows, width int) []string {
 		return make([]string, max(rows, 0))
 	}
 	pos := m.peekWord()
-	line := render.Ticker(m.wordTexts(pos-modeContext, pos), m.doc.Words[pos].Text,
+	line := render.Ticker(m.wordTexts(pos-modeContext, pos), m.doc.WordText(pos),
 		m.wordTexts(pos+1, pos+1+modeContext), width, m.style())
 	return aroundWord(rows, width, line, m.style())
 }
@@ -56,7 +56,7 @@ func (m Model) scrollRows(rows, width int) []string {
 		return make([]string, max(rows, 0))
 	}
 	pos := m.peekWord()
-	return render.Scroll(m.wordTexts(pos-modeContext, pos), m.doc.Words[pos].Text,
+	return render.Scroll(m.wordTexts(pos-modeContext, pos), m.doc.WordText(pos),
 		m.wordTexts(pos+1, pos+1+modeContext), wordRow(rows), rows, width, m.style())
 }
 
@@ -76,7 +76,7 @@ func (m Model) pageRows(rows, width int) []string {
 	for i, l := range wrapped {
 		lines[i].Cur = -1
 		for w := l.start; w < l.end; w++ {
-			lines[i].Words = append(lines[i].Words, m.doc.Words[w].Text)
+			lines[i].Words = append(lines[i].Words, m.doc.WordText(w))
 			if w == pos {
 				lines[i].Cur = w - l.start
 			}

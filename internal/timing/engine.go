@@ -67,7 +67,7 @@ func New(d *doc.Document, cfg Config, clock Clock) *Engine {
 
 // build recomputes the per-word tables for the current config.
 func (e *Engine) build() {
-	n := len(e.doc.Words)
+	n := e.doc.WordCount()
 	e.delays = make([]time.Duration, n)
 	e.cum = make([]time.Duration, n+1)
 	e.parts = map[int][]time.Duration{}
@@ -86,7 +86,7 @@ func (e *Engine) build() {
 	// and is still ahead from every position before the end. The end of the text
 	// counts as done, so nothing is ahead at position n.
 	e.blocksFrom = make([]int, n+1)
-	for _, b := range e.doc.Blocks {
+	for _, b := range e.doc.Blocks() {
 		e.blocksFrom[min(max(b.Pos, 0), n)]++
 	}
 	for i := n - 1; i >= 0; i-- {
@@ -163,7 +163,7 @@ func (e *Engine) Grow(d *doc.Document) {
 	e.settle()
 	e.doc = d
 	e.build()
-	e.pos = min(e.pos, len(d.Words))
+	e.pos = min(e.pos, d.WordCount())
 	if e.part >= len(e.parts[e.pos]) {
 		e.part = 0
 	}
@@ -174,7 +174,7 @@ func (e *Engine) Grow(d *doc.Document) {
 func (e *Engine) Seek(pos int) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.pos = min(max(pos, 0), len(e.doc.Words))
+	e.pos = min(max(pos, 0), e.doc.WordCount())
 	e.part = 0
 	e.frac = 1
 	e.waiting = false
@@ -186,7 +186,7 @@ func (e *Engine) Seek(pos int) {
 func (e *Engine) Remaining(pos int) Left {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	n := len(e.doc.Words)
+	n := e.doc.WordCount()
 	pos = min(max(pos, 0), n)
 	blocks := e.blocksFrom[pos]
 	return Left{
@@ -212,7 +212,7 @@ func (e *Engine) Next(ctx context.Context) (pos int, done bool, err error) {
 	default:
 	}
 	for {
-		n := len(e.doc.Words)
+		n := e.doc.WordCount()
 		if e.pos >= n {
 			pos = e.pos
 			e.mu.Unlock()

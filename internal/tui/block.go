@@ -72,8 +72,8 @@ type blockState struct {
 // passed, when it sits before the word at the position.
 func (m Model) blockStop() (doc.Block, bool) {
 	st := ext[blockState](m, blockExt)
-	if st.passed < len(m.doc.Blocks) && m.doc.Blocks[st.passed].Pos == m.engine.Pos() {
-		return m.doc.Blocks[st.passed], true
+	if b, ok := m.doc.Block(st.passed); ok && b.Pos == m.engine.Pos() {
+		return b, true
 	}
 	return doc.Block{}, false
 }
@@ -93,15 +93,16 @@ func (m Model) otherViewOpen() bool {
 func (m Model) syncBlocks() Model {
 	st := ext[blockState](m, blockExt)
 	was := st
-	blocks, pos := m.doc.Blocks, m.engine.Pos()
-	for st.passed > 0 && (blocks[st.passed-1].Pos > pos || pos < st.at && blocks[st.passed-1].Pos == pos) {
+	blocks, pos := m.doc, m.engine.Pos()
+	at := func(i int) doc.Block { b, _ := blocks.Block(i); return b }
+	for st.passed > 0 && (at(st.passed-1).Pos > pos || pos < st.at && at(st.passed-1).Pos == pos) {
 		st.passed--
 	}
-	for st.passed < len(blocks) && (blocks[st.passed].Pos < pos ||
-		blocks[st.passed].Pos == pos && st.modes[blocks[st.passed].Kind] == BlockSkip) {
+	for st.passed < blocks.BlockCount() && (at(st.passed).Pos < pos ||
+		at(st.passed).Pos == pos && st.modes[at(st.passed).Kind] == BlockSkip) {
 		st.passed++
 	}
-	stopped := st.passed < len(blocks) && blocks[st.passed].Pos == pos
+	stopped := st.passed < blocks.BlockCount() && at(st.passed).Pos == pos
 	if !stopped {
 		st.open = false
 	}
@@ -121,10 +122,11 @@ func (m Model) syncBlocks() Model {
 func (m Model) left(pos int) timing.Left {
 	l := m.engine.Remaining(pos)
 	st := ext[blockState](m, blockExt)
-	blocks := m.doc.Blocks
+	at := func(i int) doc.Block { b, _ := m.doc.Block(i); return b }
+	n := m.doc.BlockCount()
 	pending := 0
-	for i := max(sort.Search(len(blocks), func(i int) bool { return blocks[i].Pos >= pos }), st.passed); i < len(blocks); i++ {
-		if st.modes[blocks[i].Kind] == BlockPause {
+	for i := max(sort.Search(n, func(i int) bool { return at(i).Pos >= pos }), st.passed); i < n; i++ {
+		if st.modes[at(i).Kind] == BlockPause {
 			pending++
 		}
 	}

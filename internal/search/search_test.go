@@ -71,8 +71,8 @@ func TestFindProperties(t *testing.T) {
 			}
 			prevEnd = m.Pos + m.Words
 			var got []string
-			for _, w := range d.Words[m.Pos:prevEnd] {
-				got = append(got, w.Text)
+			for i := m.Pos; i < prevEnd; i++ {
+				got = append(got, d.WordText(i))
 			}
 			haystack, needle := strings.Join(got, " "), strings.Join(strings.Fields(query), " ")
 			if needle == strings.ToLower(needle) {

@@ -20,11 +20,16 @@
 // diagrams). A block holds no words; it sits between two words, or at either end.
 package doc
 
-// Word is one word to show. Its position is its index in Document.Words.
+import (
+	"iter"
+	"slices"
+)
+
+// Word is one word to show. Its position is its index in the document.
 type Word struct {
 	Text      string
-	Sentence  int // index into Document.Sentences
-	Paragraph int // index into Document.Paragraphs
+	Sentence  int // index of its sentence
+	Paragraph int // index of its paragraph
 }
 
 // Span is a run of words: positions Start up to, not including, End.
@@ -34,7 +39,7 @@ type Span struct {
 
 // Heading is a Markdown heading. Pos is the position of its first word (the title
 // is part of the word stream); a heading with no words has the position of the
-// next word. Parent is the index in Document.Headings of the nearest earlier
+// next word. Parent is the heading index of the nearest earlier
 // heading with a lower level, or -1 for a top-level heading.
 type Heading struct {
 	Level  int // 1 to 6
@@ -65,26 +70,38 @@ type Block struct {
 	Raw  string
 }
 
-// Document is a parsed text. Headings and Blocks are in position order and come
-// only from Markdown.
+// MaxHeadingLevel is the deepest heading level, Markdown's h6.
+const MaxHeadingLevel = 6
+
+// Document is a parsed text. It is read-only: a Document never changes after it is
+// returned, so it may be shared between goroutines. Headings and blocks come only
+// from Markdown and from conversations, and are in position order.
 type Document struct {
-	Words      []Word
-	Sentences  []Span
-	Paragraphs []Span
-	Headings   []Heading
-	Blocks     []Block
+	words      []Word
+	sentences  []Span
+	paragraphs []Span
+	headings   []Heading
+	blocks     []Block
 }
 
-func (d *Document) WordCount() int      { return len(d.Words) }
-func (d *Document) SentenceCount() int  { return len(d.Sentences) }
-func (d *Document) ParagraphCount() int { return len(d.Paragraphs) }
+func (d *Document) WordCount() int      { return len(d.words) }
+func (d *Document) SentenceCount() int  { return len(d.sentences) }
+func (d *Document) ParagraphCount() int { return len(d.paragraphs) }
+func (d *Document) HeadingCount() int   { return len(d.headings) }
+func (d *Document) BlockCount() int     { return len(d.blocks) }
 
 // Word returns the word at pos.
 func (d *Document) Word(pos int) (Word, bool) {
-	if pos < 0 || pos >= len(d.Words) {
+	if pos < 0 || pos >= len(d.words) {
 		return Word{}, false
 	}
-	return d.Words[pos], true
+	return d.words[pos], true
+}
+
+// WordText returns the text of the word at pos, or "" when there is none.
+func (d *Document) WordText(pos int) string {
+	w, _ := d.Word(pos)
+	return w.Text
 }
 
 // SentenceOf returns the index of the sentence containing the word at pos.
@@ -101,16 +118,47 @@ func (d *Document) ParagraphOf(pos int) (int, bool) {
 
 // Sentence returns the span of sentence i.
 func (d *Document) Sentence(i int) (Span, bool) {
-	if i < 0 || i >= len(d.Sentences) {
+	if i < 0 || i >= len(d.sentences) {
 		return Span{}, false
 	}
-	return d.Sentences[i], true
+	return d.sentences[i], true
 }
 
 // Paragraph returns the span of paragraph i.
 func (d *Document) Paragraph(i int) (Span, bool) {
-	if i < 0 || i >= len(d.Paragraphs) {
+	if i < 0 || i >= len(d.paragraphs) {
 		return Span{}, false
 	}
-	return d.Paragraphs[i], true
+	return d.paragraphs[i], true
 }
+
+// Heading returns heading i.
+func (d *Document) Heading(i int) (Heading, bool) {
+	if i < 0 || i >= len(d.headings) {
+		return Heading{}, false
+	}
+	return d.headings[i], true
+}
+
+// Block returns block i.
+func (d *Document) Block(i int) (Block, bool) {
+	if i < 0 || i >= len(d.blocks) {
+		return Block{}, false
+	}
+	return d.blocks[i], true
+}
+
+// Words walks the words in order with their positions.
+func (d *Document) Words() iter.Seq2[int, Word] { return slices.All(d.words) }
+
+// Sentences walks the sentence spans in order.
+func (d *Document) Sentences() iter.Seq2[int, Span] { return slices.All(d.sentences) }
+
+// Paragraphs walks the paragraph spans in order.
+func (d *Document) Paragraphs() iter.Seq2[int, Span] { return slices.All(d.paragraphs) }
+
+// Headings walks the headings in order.
+func (d *Document) Headings() iter.Seq2[int, Heading] { return slices.All(d.headings) }
+
+// Blocks walks the blocks in order.
+func (d *Document) Blocks() iter.Seq2[int, Block] { return slices.All(d.blocks) }
