@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
+	"github.com/charlesrobsampson/osmo/internal/state"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -277,5 +279,30 @@ func TestExplorerFindSaysWhenItListsOnlyTheBest(t *testing.T) {
 	}
 	if e = e.keys(t, "0", "0", "1"); has(e, "only the best") {
 		t.Errorf("the hint stayed for a short list:\n%s", e.screen())
+	}
+}
+
+func TestExplorerFromTheReaderEscClearsTheFilterBeforeGoingBack(t *testing.T) {
+	r := &explorerRig{withBack: true, root: t.TempDir(), store: &state.Store{Dir: filepath.Join(t.TempDir(), "osmo")}}
+	for name, text := range findFiles {
+		p := filepath.Join(r.root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := r.explorer(t).keys(t, "/", "st", keyEnter, keyEsc)
+	if r.back != 0 || has(e, "filter:") {
+		t.Errorf("went back %d times, screen:\n%s", r.back, e.screen())
+	}
+	e.keys(t, keyEsc)
+	if r.back != 1 {
+		t.Errorf("a second esc went back %d times, want 1", r.back)
+	}
+	e = r.explorer(t).keys(t, "f", "q")
+	if r.back != 1 || !has(e, "find: q_") {
+		t.Errorf("q while finding is text: went back %d times\n%s", r.back, e.screen())
 	}
 }
