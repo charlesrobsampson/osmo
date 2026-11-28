@@ -31,8 +31,8 @@ func TestDelay(t *testing.T) {
 	}{
 		{"plain word", "one two three", 0, nil, secs(1)},
 		{"comma", "one, two three", 0, nil, secs(1.5)},
-		{"semicolon", "one; two three", 0, nil, secs(1.5)},
-		{"colon", "one: two three", 0, nil, secs(1.5)},
+		{"semicolon", "one; two three", 0, nil, secs(1.75)},
+		{"colon", "one: two three", 0, nil, secs(1.75)},
 		{"em-dash", "one— two three", 0, nil, secs(1.5)},
 		{"comma inside closing quote", "\"one,\" two three", 0, nil, secs(1.5)},
 		{"period", "one. Two three", 0, nil, secs(2)},
