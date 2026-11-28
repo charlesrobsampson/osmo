@@ -26,14 +26,25 @@ type Feed interface {
 	Next() FollowMsg
 }
 
+// ShowSetter is a Feed that reads agent transcripts and can change how much of
+// them it reads: text, tools or all. The next message it brings is Reshaped.
+type ShowSetter interface {
+	SetShow(show string)
+}
+
 // FollowMsg is the followed conversation after a change. Reset says the source
 // was cut short or replaced, so the words are not an extension of the old ones.
-// Ended says nothing more will come, and Err that following failed and stops.
+// Reshaped says the same conversation was put together again, as when more or
+// less of its parts are shown, so the reader keeps its turn. Switched is the
+// name of the file that took the place of the one followed, in a folder. Ended
+// says nothing more will come, and Err that following failed and stops.
 type FollowMsg struct {
-	Result *convo.Result
-	Reset  bool
-	Ended  bool
-	Err    error
+	Result   *convo.Result
+	Reset    bool
+	Reshaped bool
+	Switched string
+	Ended    bool
+	Err      error
 }
 
 // followState is what follow mode keeps between messages.
@@ -42,6 +53,8 @@ type followState struct {
 	base  int // turns the reader has caught up with: those after it are new
 	ended bool
 	err   error
+
+	file string // the file followed in a folder, once it has switched
 }
 
 func (m Model) waitFeed() tea.Cmd {
@@ -77,9 +90,12 @@ func (m Model) following(res *convo.Result, base int) Model {
 func (m Model) followed(msg FollowMsg) (Model, tea.Cmd) {
 	st := ext[followState](m, followExt)
 	st.ended, st.err = msg.Ended, msg.Err
+	if msg.Switched != "" {
+		st.file = msg.Switched
+	}
 	setExt(&m, followExt, st)
 	if msg.Result != nil {
-		if msg.Reset {
+		if msg.Reset || msg.Reshaped {
 			m.stop()
 			m.treeCur = -2
 		}
@@ -87,13 +103,39 @@ func (m Model) followed(msg FollowMsg) (Model, tea.Cmd) {
 		if msg.Reset {
 			base = 0
 		}
+		at := -1 // where to go in the new document, when the old place means nothing
+		switch {
+		case msg.Switched != "":
+			at = 0
+		case msg.Reshaped:
+			at = sameTurnStart(st.turns, msg.Result.Turns(), m.engine.Pos())
+		}
 		m.engine.Grow(msg.Result.Doc())
+		if at >= 0 {
+			m.engine.Seek(at)
+		}
 		m = m.following(msg.Result, base)
 	}
 	if msg.Ended || msg.Err != nil {
 		return m, nil
 	}
 	return m, m.waitFeed()
+}
+
+// sameTurnStart is the first word of the turn in now that is the one pos is in
+// in was: by its id, and by its place in the list when it has none or is no
+// longer shown. It is -1 when there are no turns.
+func sameTurnStart(was, now []convo.Turn, pos int) int {
+	if len(now) == 0 {
+		return -1
+	}
+	i := max(turnAt(was, pos), 0)
+	if i < len(was) && was[i].ID != "" {
+		if j := slices.IndexFunc(now, func(t convo.Turn) bool { return t.ID == was[i].ID }); j >= 0 {
+			return now[j].Words.Start
+		}
+	}
+	return now[min(i, len(now)-1)].Words.Start
 }
 
 // turnAt is the index of the turn the position is in, or -1 before the first.
@@ -120,6 +162,9 @@ func (m Model) latestTurn() (int, bool) {
 func followNote(m Model) string {
 	st := ext[followState](m, followExt)
 	var notes []string
+	if st.file != "" {
+		notes = append(notes, "following "+st.file)
+	}
 	switch n := m.newTurns(); n {
 	case 0:
 	case 1:
