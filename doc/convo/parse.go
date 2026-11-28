@@ -53,6 +53,8 @@ type Result struct {
 	doc      *doc.Document
 	turns    []Turn
 	problems []Problem
+	skipped  int
+	adapter  string
 }
 
 // Doc is the whole conversation as one document.
@@ -67,13 +69,22 @@ func (r *Result) TurnCount() int { return len(r.turns) }
 // Problems is a copy of the lines that could not be used, in order.
 func (r *Result) Problems() []Problem { return slices.Clone(r.problems) }
 
+// Skipped is how many records an adapter left out because their kind is not one it
+// reads. Lines that were not usable are in Problems instead.
+func (r *Result) Skipped() int { return r.skipped }
+
+// Adapter is the name of the adapter that read the input, or "" when it was read as
+// conversation JSON lines or plain text.
+func (r *Result) Adapter() string { return r.adapter }
+
 type rawTurn struct {
 	role, id      string
 	needsDecision bool
 	declined      bool
 	guess         bool
 	text          string
-	line          int // index of the marker line, or of the first line for text before any marker
+	parts         []Part // set by an adapter; text is then the text parts joined
+	line          int    // index of the marker line, or of the first line for text before any marker
 }
 
 // Parse reads r to the end. A malformed line is reported in Result.Problems and
@@ -127,6 +138,7 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 
 // assembly is a conversation being put together, turn by turn.
 type assembly struct {
+	show     Show
 	b        *doc.Builder
 	turns    []Turn
 	problems []Problem
@@ -137,6 +149,9 @@ func newAssembly() *assembly { return &assembly{b: &doc.Builder{}} }
 // addTurn parses one turn's text and appends it as the next section. It is the
 // one place a turn becomes words and a heading, shared by Parse and Follower.
 func (a *assembly) addTurn(t rawTurn) error {
+	if t.parts != nil {
+		return a.addAdapted(t)
+	}
 	body, err := doc.ParseMarkdown(strings.NewReader(t.text))
 	if err != nil {
 		return fmt.Errorf("parse turn %d: %w", len(a.turns)+1, err)
