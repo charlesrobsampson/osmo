@@ -28,6 +28,16 @@ const templateKeys = `
   // "keys": { "preset": "home", "bind": { "play_pause": ["space", "p"] } },
 `
 
+// templateFollow is shown, not active: leaving the section out means the
+// default patterns.
+const templateFollow = `
+  // Follow mode (osmo --follow). A turn that does not say whether it needs a
+  // decision is marked ? when its text matches one of these regular
+  // expressions; an empty list turns the guess off. What a turn says itself
+  // always wins, and turns by user are never guessed.
+  // "follow": { "patterns": ["\\?\\s*$", "(?i)\\bshall i\\b"] },
+`
+
 // templateNamed is shown, not active, like templateKeys.
 const templateNamed = `
   // Layouts and themes saved by name with :w -l -n name and :w -c -n name. A
@@ -49,7 +59,7 @@ func groupHead(group string) string {
 func Template() string {
 	cfg := Default()
 	var b strings.Builder
-	b.WriteString(templateHead + "{" + templateKeys + templateNamed)
+	b.WriteString(templateHead + "{" + templateKeys + templateFollow + templateNamed)
 	group := ""
 	for i, o := range options {
 		g, leaf, nested := strings.Cut(o.key, ".")

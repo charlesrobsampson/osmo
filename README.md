@@ -2,7 +2,7 @@
 
 A terminal reader that shows text one word at a time in a fixed spot, at a speed you choose, so your eyes never have to track across lines.
 
-Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `--follow` is not wired yet.
+Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode).
 
 ## Usage
 
@@ -217,6 +217,19 @@ then step through the matches, wrapping. Esc in the prompt, before enter,
 returns to where you pressed `/`. After enter, esc and t both close the results
 and keep the new place; `,,` goes back along the jump trail to where the search
 started.
+
+## Follow mode
+
+`osmo --follow` reads a conversation (see `docs/conversation-format.md`) from a file or from a pipe and keeps reading as it grows. New turns are added without moving the reader, whether it is paused or flowing; the status row says `3 new turns` until the reader reaches the last turn.
+
+| Key | Does |
+|---|---|
+| G | in follow mode, jump to the first word of the latest turn |
+| ], [ | next, previous turn that needs a decision, wrapping round |
+
+A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
+
+A file that is cut short or replaced is read again from its start. A pipe that closes shows `ended` and the reader stays open. A followed input keeps no resume position. With `OSMO_LOG=info` set, counts and timings (never text) go to `osmo.log` in the state directory.
 
 ## Tree
 

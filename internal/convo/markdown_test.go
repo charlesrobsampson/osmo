@@ -142,7 +142,11 @@ func TestSameMarkdownConversationInBothForms(t *testing.T) {
 	text := "=== user id=u1 ===\nWhat now?\n=== agent id=a1 decision ===\n" + richTurn
 	var lines strings.Builder
 	for _, turn := range [][3]string{{"user", "u1", "What now?\n"}, {"agent", "a1", richTurn}} {
-		line, _ := json.Marshal(map[string]any{"role": turn[0], "id": turn[1], "text": turn[2], "needs_decision": turn[0] == "agent"})
+		fields := map[string]any{"role": turn[0], "id": turn[1], "text": turn[2]}
+		if turn[0] == "agent" {
+			fields["needs_decision"] = true
+		}
+		line, _ := json.Marshal(fields)
 		lines.Write(line)
 		lines.WriteByte('\n')
 	}

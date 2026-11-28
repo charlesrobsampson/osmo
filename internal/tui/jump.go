@@ -29,6 +29,10 @@ func init() {
 			return nil
 		},
 		keys.Bottom: func(m *Model) tea.Cmd {
+			if latest, ok := m.latestTurn(); ok {
+				m.jump(latest)
+				return nil
+			}
 			m.jump(max(m.doc.WordCount()-1, 0))
 			return nil
 		},

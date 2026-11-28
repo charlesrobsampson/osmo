@@ -15,6 +15,7 @@ type listItem struct {
 	Text  string
 	Level int
 	Value int
+	Mark  rune // drawn before the text, such as ! for a turn that needs a decision; 0 for none
 }
 
 // list is a scrolling, selectable list of rows. It knows nothing about
@@ -32,16 +33,22 @@ type list struct {
 	top   int // first item in the window
 	rows  int // height of the window
 
+	marks map[rune]int // the 256-color number each Mark is drawn in when the list is viewed with color
+
 	numbers                   bool // each row shows its distance from the selection
 	numberColor, currentColor int  // 256-color numbers of the distances and of the selected row's 0
 }
 
 // label is the text of the row: the dashes for its level, then the text.
 func (it listItem) label() string {
-	if it.Level > 0 {
-		return strings.Repeat("-", it.Level) + " " + it.Text
+	text := it.Text
+	if it.Mark != 0 {
+		text = string(it.Mark) + " " + text
 	}
-	return it.Text
+	if it.Level > 0 {
+		return strings.Repeat("-", it.Level) + " " + text
+	}
+	return text
 }
 
 // listMarkCells is the room the selection and highlight markers take before a label.
@@ -111,6 +118,23 @@ func (l list) NumberColors(distance, selected int) list {
 	return l
 }
 
+// SetItems replaces the items, keeping the selection and the highlight on the
+// same rows when they still exist, for a list whose owner added to the end.
+func (l list) SetItems(items []listItem) list {
+	l.items = items
+	l.sel = clamp(l.sel, 0, len(items)-1)
+	if l.hi >= len(items) {
+		l.hi = -1
+	}
+	return l.reveal()
+}
+
+// MarkColors sets the colors rows with a Mark are drawn in, by mark.
+func (l list) MarkColors(colors map[rune]int) list {
+	l.marks = colors
+	return l
+}
+
 // Highlight marks item i as the current one; -1 clears it.
 func (l list) Highlight(i int) list {
 	l.hi = i
@@ -171,6 +195,9 @@ func (l list) View(width, rows int, color bool) []string {
 		line := padCells(cond.Truncate(string(mark)+text, width, ellipsis), width)
 		if color {
 			style := lipgloss.NewStyle()
+			if c, ok := l.marks[it.Mark]; ok && it.Mark != 0 {
+				style = style.Foreground(lipgloss.Color(strconv.Itoa(c)))
+			}
 			switch {
 			case i == l.sel:
 				style = style.Reverse(true)

@@ -14,6 +14,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/clip"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/state"
+	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tty"
 )
 
@@ -31,12 +32,14 @@ type environment struct {
 	copy       func(text string) error                  // the clipboard; nil turns copying off
 	caps       func() caps.Caps                         // what the terminal draws; nil means plain text
 	opener     block.Opener                             // opens an image in the system viewer; nil means none
+	clock      timing.Clock                             // times the polling of a followed file; nil is the real clock
 	noConfig   bool                                     // --no-config: this run does not own the config file
 }
 
 func systemEnv() environment {
 	return environment{
 		store:      state.DefaultStore(),
+		clock:      timing.RealClock{},
 		getenv:     os.Getenv,
 		home:       os.UserHomeDir,
 		getwd:      os.Getwd,
