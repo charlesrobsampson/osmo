@@ -35,6 +35,7 @@ func Contexts() []ContextKey {
 		{"tree", "", []string{"enter"}, "go to the item"},
 		{"tree", Tree, nil, "move the keys between the tree and the reader"},
 		{"tree", TreeClose, []string{"esc"}, "close (esc only while the tree has the keys)"},
+		{"explorer from the reader", "", []string{"esc", "q", "ctrl+c"}, "back to the document"},
 		{"search results", "", []string{"esc"}, "back to where you were"},
 		{"search results", "", []string{"t"}, "keep the new place"},
 		{"help", HoldForward, []string{"down"}, "scroll down"},
