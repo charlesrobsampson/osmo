@@ -67,6 +67,16 @@ Parsing never stops for a malformed line. `Result.Problems` lists each unusable 
 
 `Parse` returns an error only when the read fails or the input is longer than 64 MiB. There is no limit on the length of one line or one turn inside that.
 
+## Following a conversation
+
+`osmo --follow` reads a conversation that is still being written, from a file or from a pipe, in either form above (`convo.Follower` is the reader behind it).
+
+- Only complete lines count. A last line without its newline is held back until the newline arrives or the stream ends, so a word is never shown half written. Words already read keep their positions when more text arrives: only the open last turn is read again.
+- A file that gets shorter, or is replaced by another file (rotation), starts over: the reader keeps a valid place, clamped to the new text, and reads on from the new content. The last lines of the old file are read before the new file is.
+- A pipe that closes ends the stream: the held-back line is added, the status row says `ended`, and the reader stays open.
+- Input is limited to 64 MiB, as for a file; following stops with a message past that.
+- Which turn needs a decision: a turn says so itself (`decision` in a marker, `"needs_decision": true`), and what it says always wins, `"needs_decision": false` included. A turn that says nothing and whose role is not `user` is guessed to need one when its text matches one of the regular expressions in the config's `follow.patterns`. A guess is marked `?` in the tree, and what the author said `!`, each in its own color (`colors.guess`, `colors.decision`).
+
 ## Compatibility
 
 New optional JSON fields and new attributes will not break existing readers of this version for JSON lines (unknown fields are ignored). A marker attribute a reader does not know is a problem in this version, so the plain text form gains attributes only with a new version of this document.

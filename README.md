@@ -2,7 +2,7 @@
 
 A terminal reader that shows text one word at a time in a fixed spot, at a speed you choose, so your eyes never have to track across lines.
 
-Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `--follow` is not wired yet.
+Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode).
 
 ## Usage
 
@@ -227,7 +227,9 @@ started.
 | G | in follow mode, jump to the first word of the latest turn |
 | ], [ | next, previous turn that needs a decision, wrapping round |
 
-A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern.
+A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
+
+A file that is cut short or replaced is read again from its start. A pipe that closes shows `ended` and the reader stays open. A followed input keeps no resume position. With `OSMO_LOG=info` set, counts and timings (never text) go to `osmo.log` in the state directory.
 
 ## Tree
 

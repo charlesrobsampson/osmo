@@ -321,3 +321,18 @@ func TestResetKeepsAValidPlace(t *testing.T) {
 		t.Fatalf("the new text is not shown:\n%s", s.screen())
 	}
 }
+
+func TestKeysPaneNamesTheDecisionKeys(t *testing.T) {
+	m, _, _ := newTest(t, "one two")
+	var entries []string
+	for _, g := range m.keyGroups() {
+		if g.name == "follow" {
+			for _, e := range g.entries {
+				entries = append(entries, e.text)
+			}
+		}
+	}
+	if got := strings.Join(entries, "|"); got != "[ decision prev|] decision next" {
+		t.Fatalf("keys pane lists %q", got)
+	}
+}
