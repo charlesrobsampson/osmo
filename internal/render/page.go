@@ -5,9 +5,13 @@ import "strings"
 // Line is one wrapped line of the page mode: its words, and the index of the
 // current word on it, or -1 when the word is on another line. A line without
 // words is the blank row between paragraphs.
+//
+// Row is a row drawn by the caller, a line of a block, and is padded to the
+// width as it is; with Words empty and Row empty the line is blank.
 type Line struct {
 	Words []string
 	Cur   int
+	Row   string
 }
 
 // Page returns rows lines of width cells for the page mode. The line that
@@ -43,6 +47,9 @@ func Page(lines []Line, row, rows, width int, s Style) []string {
 func pageLine(l Line, width int, s Style) string {
 	if width <= 0 {
 		return ""
+	}
+	if l.Row != "" {
+		return l.Row + strings.Repeat(" ", max(width-cond.StringWidth(l.Row), 0))
 	}
 	if len(l.Words) == 0 {
 		return strings.Repeat(" ", width)
