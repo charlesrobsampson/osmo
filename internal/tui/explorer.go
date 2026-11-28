@@ -24,7 +24,11 @@ type ExplorerOptions struct {
 	Opener block.Opener
 	// Done is asked what to do when a text file is picked (its path) or the
 	// explorer is quit (""). Nil quits the program.
-	Done      func(path string) tea.Cmd
+	Done func(path string) tea.Cmd
+	// Back is asked what to do when the explorer was opened from a reader and
+	// esc or the quit key is pressed: it goes back there instead of quitting.
+	// Nil means the explorer was not opened from a reader.
+	Back      func() tea.Cmd
 	Color     bool
 	AltScreen bool
 }
@@ -103,8 +107,13 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 		e.tree.CycleShow()
 	case "enter":
 		return e.open()
-	case "q", "ctrl+c":
-		return e, e.done("")
+	case "esc", "q", "ctrl+c":
+		switch {
+		case e.opts.Back != nil:
+			return e, e.opts.Back()
+		case name != "esc":
+			return e, e.done("")
+		}
 	}
 	return e, nil
 }
@@ -207,7 +216,11 @@ func (e Explorer) Render() string {
 	}
 	if e.height >= 2 {
 		footer := e.message
-		if footer == "" {
+		switch {
+		case footer != "":
+		case e.opts.Back != nil:
+			footer = "j/k move  enter open  h/l fold  a show  q back"
+		default:
 			footer = "j/k move  enter open  h/l fold  a show  q quit"
 		}
 		lines = append(lines, padCells(footer, e.width))

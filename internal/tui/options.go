@@ -67,6 +67,12 @@ type Options struct {
 	// it is and is shown as a message. nil means the host cannot open anything.
 	OpenDoc func(path string, pos int) (tea.Cmd, error)
 
+	// Explore is asked to leave the reader for the file explorer on the
+	// document's folder. The model has already saved its place. An error, such
+	// as a document with no folder, leaves the reader where it is and is shown
+	// as a message. nil means the host has no explorer.
+	Explore func(Return) (tea.Cmd, error)
+
 	// Copy puts text on the clipboard. nil turns copying off.
 	Copy func(text string) error
 
