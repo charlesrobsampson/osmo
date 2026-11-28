@@ -18,7 +18,7 @@ func helpCommands(t *testing.T, w, h int, color bool) Model {
 }
 
 func TestHelpCommandsExplainsEveryCommandInTheTable(t *testing.T) {
-	m := helpCommands(t, 100, 80, false)
+	m := helpCommands(t, 100, 100, false)
 	got := m.Render()
 	for _, c := range commands() {
 		for _, want := range []string{c.usage, strings.SplitN(c.about, "\n", 2)[0], "example: " + c.example} {

@@ -53,29 +53,11 @@ func openExplorer(cfg config.Config, env environment, root string) error {
 	if _, err := os.ReadDir(root); err != nil {
 		return fmt.Errorf("cannot list %s: %w", root, err)
 	}
-	color, altScreen := screenCaps(cfg, env.getenv)
 	// One tree for every visit, so coming back from the reader finds the
 	// folders still open and the cursor on the file that was read.
 	tree := explorer.New(os.DirFS(root), explorer.ShowText)
 	for {
-		input, closeInput, err := env.keys()
-		if err != nil {
-			return err
-		}
-		var picked string
-		err = env.start(tui.NewExplorer(tui.ExplorerOptions{
-			Root:      root,
-			Tree:      tree,
-			Store:     env.store,
-			Opener:    env.opener,
-			Color:     color,
-			AltScreen: altScreen,
-			Done: func(path string) tea.Cmd {
-				picked = path
-				return tea.Quit
-			},
-		}), input)
-		closeInput()
+		picked, err := pickFile(root, tree, false, cfg, env)
 		if err != nil || picked == "" {
 			return err
 		}
@@ -83,4 +65,34 @@ func openExplorer(cfg config.Config, env environment, root string) error {
 			return err
 		}
 	}
+}
+
+// pickFile shows the tree until a text file is picked and returns its path. It
+// returns "" when the explorer is quit, or, with fromReader, when it goes back
+// to the reader it was opened from.
+func pickFile(root string, tree *explorer.Tree, fromReader bool, cfg config.Config, env environment) (string, error) {
+	input, closeInput, err := env.keys()
+	if err != nil {
+		return "", err
+	}
+	defer closeInput()
+	color, altScreen := screenCaps(cfg, env.getenv)
+	var picked string
+	opts := tui.ExplorerOptions{
+		Root:      root,
+		Tree:      tree,
+		Store:     env.store,
+		Opener:    env.opener,
+		Color:     color,
+		AltScreen: altScreen,
+		Done: func(path string) tea.Cmd {
+			picked = path
+			return tea.Quit
+		},
+	}
+	if fromReader {
+		opts.Back = func() tea.Cmd { return tea.Quit }
+	}
+	err = env.start(tui.NewExplorer(opts), input)
+	return picked, err
 }

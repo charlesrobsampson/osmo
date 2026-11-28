@@ -19,6 +19,9 @@ func TestKeysCommand(t *testing.T) {
 		wantErr  []string
 	}{
 		{name: "no file lists home", wantOut: []string{"preset: home", "no config file", "play_pause", "space", "heading_next"}},
+		{name: "explore is listed", wantOut: []string{"E  explore"}},
+		{name: "explore can be rebound", config: `{"keys": {"bind": {"explore": ["ctrl+e"]}}}`,
+			wantOut: []string{"ctrl+e  explore"}, notOut: []string{"E  explore"}},
 		{name: "vim preset", config: `{"keys": {"preset": "vim"}}`,
 			wantOut: []string{"preset: vim", "q, Z Z, ctrl+c", "heading_next"}},
 		{name: "rebinding shows at once", config: `{"keys": {"bind": {"play_pause": ["p"]}}}`,

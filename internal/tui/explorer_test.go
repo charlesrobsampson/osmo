@@ -15,10 +15,12 @@ import (
 )
 
 type explorerRig struct {
-	root   string
-	store  *state.Store
-	opened []string // what the system viewer was asked to open
-	done   []string // what the explorer finished with; "" is a quit
+	root     string
+	store    *state.Store
+	opened   []string // what the system viewer was asked to open
+	done     []string // what the explorer finished with; "" is a quit
+	back     int      // how many times it went back to the reader; set withBack
+	withBack bool
 }
 
 func newExplorerRig(t *testing.T, files map[string]string) (*explorerRig, Explorer) {
@@ -38,7 +40,12 @@ func newExplorerRig(t *testing.T, files map[string]string) (*explorerRig, Explor
 
 func (r *explorerRig) explorer(t *testing.T) Explorer {
 	t.Helper()
+	var back func() tea.Cmd
+	if r.withBack {
+		back = func() tea.Cmd { r.back++; return nil }
+	}
 	e := NewExplorer(ExplorerOptions{
+		Back:  back,
 		Root:  r.root,
 		Tree:  explorer.New(os.DirFS(r.root), explorer.ShowText),
 		Store: r.store,
@@ -100,6 +107,8 @@ func (e Explorer) key(t *testing.T, keys ...string) Explorer {
 			msg = tea.KeyPressMsg{Code: tea.KeyEnter}
 		case "ctrl+c":
 			msg = tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+		case "esc":
+			msg = tea.KeyPressMsg{Code: tea.KeyEscape}
 		default:
 			msg = press([]rune(k)[0])
 		}
@@ -345,5 +354,44 @@ func TestExplorerShowsTheWholeTreeWhenItStartsOnALowRow(t *testing.T) {
 	e = e.size(t, 40, 30) // growing leaves no blank rows above the list's end
 	if s := e.screen(); !strings.Contains(s, "a.txt") {
 		t.Errorf("after growing the first row is gone:\n%s", s)
+	}
+}
+
+func TestExplorerOpenedFromTheReaderGoesBackInsteadOfQuitting(t *testing.T) {
+	tests := []struct {
+		name     string
+		withBack bool
+		keys     []string
+		wantBack int
+		wantDone []string
+	}{
+		{"esc goes back", true, []string{"esc"}, 1, nil},
+		{"q goes back", true, []string{"q"}, 1, nil},
+		{"ctrl+c goes back", true, []string{"ctrl+c"}, 1, nil},
+		{"a file is still read", true, []string{"->story.md", "enter"}, 0, []string{"story.md"}},
+		{"bare explorer quits on q", false, []string{"q"}, 0, []string{""}},
+		{"bare explorer ignores esc", false, []string{"esc"}, 0, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := &explorerRig{withBack: tt.withBack, root: t.TempDir(), store: &state.Store{Dir: filepath.Join(t.TempDir(), "osmo")}}
+			for name, text := range explorerFiles {
+				p := filepath.Join(r.root, filepath.FromSlash(name))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			e := r.explorer(t)
+			if hint := strings.Contains(e.screen(), "q back"); hint != tt.withBack {
+				t.Errorf("footer says back: %v, want %v:\n%s", hint, tt.withBack, e.screen())
+			}
+			e.key(t, tt.keys...)
+			if r.back != tt.wantBack || strings.Join(r.done, ",") != strings.Join(tt.wantDone, ",") {
+				t.Errorf("went back %d times and finished with %q, want %d and %q", r.back, r.done, tt.wantBack, tt.wantDone)
+			}
+		})
 	}
 }

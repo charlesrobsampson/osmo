@@ -25,7 +25,11 @@ type ExplorerOptions struct {
 	Opener block.Opener
 	// Done is asked what to do when a text file is picked (its path) or the
 	// explorer is quit (""). Nil quits the program.
-	Done      func(path string) tea.Cmd
+	Done func(path string) tea.Cmd
+	// Back is asked what to do when the explorer was opened from a reader and
+	// esc or the quit key is pressed: it goes back there instead of quitting.
+	// Nil means the explorer was not opened from a reader.
+	Back      func() tea.Cmd
 	Color     bool
 	AltScreen bool
 }
@@ -143,11 +147,25 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 		e.mode, e.input, e.matches, e.pick = finding, "", nil, 0
 	case "r":
 		e.mode, e.recents, e.pick = recent, e.opts.Store.Recents(), 0
-	case "esc":
-		e.tree.SetFilter("")
 	case "enter":
 		return e.open()
-	case "q", "ctrl+c":
+	case "esc", "q", "ctrl+c":
+		if name == "esc" && e.tree.Filter() != "" {
+			e.tree.SetFilter("")
+			return e, nil
+		}
+		return e.leave(name)
+	}
+	return e, nil
+}
+
+// leave goes back to the reader the explorer was opened from, or quits. Esc
+// alone does not quit.
+func (e Explorer) leave(name string) (Explorer, tea.Cmd) {
+	switch {
+	case e.opts.Back != nil:
+		return e, e.opts.Back()
+	case name != "esc":
 		return e, e.done("")
 	}
 	return e, nil
@@ -166,7 +184,7 @@ func (e Explorer) pressRecent(name string) (Explorer, tea.Cmd) {
 			return e, e.done(e.recents[e.pick])
 		}
 	case "q", "ctrl+c":
-		return e, e.done("")
+		return e.leave(name)
 	}
 	return e, nil
 }
@@ -176,7 +194,7 @@ func (e Explorer) pressRecent(name string) (Explorer, tea.Cmd) {
 func (e Explorer) typing(msg tea.KeyPressMsg) (Explorer, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
-		return e.supersede(), e.done("")
+		return e.supersede().leave("ctrl+c")
 	case "esc":
 		if e.mode == filtering {
 			e.tree.SetFilter("")
@@ -398,9 +416,16 @@ func (e Explorer) footer() string {
 		}
 		return "type to find  up/down choose  enter open  esc back"
 	case recent:
-		return "j/k move  enter open  r back  q quit"
+		return "j/k move  enter open  r back  q " + e.leaveWord()
 	}
-	return "j/k move  enter open  h/l fold  a show  / filter  f find  r recent  q quit"
+	return "j/k move  enter open  h/l fold  a show  q " + e.leaveWord() + "  / filter  f find  r recent"
+}
+
+func (e Explorer) leaveWord() string {
+	if e.opts.Back != nil {
+		return "back"
+	}
+	return "quit"
 }
 
 func (e Explorer) nothingListed() string {

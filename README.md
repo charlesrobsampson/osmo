@@ -405,6 +405,19 @@ to the tree. Bare `osmo` then `r` then Enter resumes the last document.
 
 These keys are fixed; they are not part of the keymap that can be changed.
 
+### From the reader
+
+| Key | Does |
+|---|---|
+| E | leave the document for the explorer, on the document's folder with the file selected; the same as `:explore` and `:Ex` |
+
+`E` is a normal key of the keymap, so `:map explore ctrl+e` moves it. The place
+is saved first. In an explorer opened this way `esc`, `q` and `ctrl+c` go back
+to the document at the same word, with the layout, keys and settings you had
+changed but not yet written, and nothing is written. Choosing a file there reads
+that file instead, as usual. A document with no file (piped text) has no folder,
+so `E` says so.
+
 ## Resume
 
 osmo remembers the position and speed of each file you read and picks up there
