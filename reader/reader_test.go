@@ -426,3 +426,38 @@ func TestOsmoProgramTuneChangesWhatTheReaderIsBuiltWith(t *testing.T) {
 		t.Errorf("the tuned speed is not shown:\n%s", r.Render())
 	}
 }
+
+func TestBlocksInPageAndScrollModes(t *testing.T) {
+	text := "# Cards\n\n(\"4 cards for: <request>\")\n\n| id | card |\n|---|---|\n| r1 | card1 |\n| r2 | card2 |\n\nafter.\n"
+	for _, mode := range []string{"page", "scroll"} {
+		t.Run(mode, func(t *testing.T) {
+			clk := newClock()
+			r := sized(t, Options{ID: "a", Clock: clk, Store: &memStore{}, Mode: mode, WPM: 60}, text)
+			r.SetSize(60, 20)
+			r.Focus()
+			h := newHost(t, r)
+			h.press(" ")
+			for i := 0; i < 20 && h.r.in.Playing(); i++ {
+				waitTimer(t, clk)
+				clk.Advance(5 * time.Second)
+				h.settle()
+			}
+			got := h.r.Render()
+			if h.r.in.Playing() || !strings.Contains(got, "r1 | card1") || !strings.Contains(got, "r2 | card2") {
+				t.Fatalf("the reader should pause at the whole table, playing=%v:\n%s", h.r.in.Playing(), got)
+			}
+			if mode == "page" && !strings.Contains(got, "<request>") {
+				t.Errorf("the angle-bracket text shows:\n%s", got)
+			}
+			pos := h.r.Pos()
+			h.press(" ")
+			if !h.r.in.Playing() {
+				t.Errorf("space should carry on past the block")
+			}
+			h.press(" ")
+			if h.r.Pos() < pos {
+				t.Errorf("went back from %d to %d", pos, h.r.Pos())
+			}
+		})
+	}
+}

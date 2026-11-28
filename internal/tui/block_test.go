@@ -18,7 +18,10 @@ const blockText = "```go\nfmt.Println()\n```\n\nalpha beta.\n\n| a | b | c |\n|-
 
 // newBlockTest is a model over Markdown with a clock that ends every wait at
 // once, 80 cells wide so the status row is not cut.
-func newBlockTest(t *testing.T, text string, opts ...Options) Model {
+func newBlockTest(t interface {
+	Helper()
+	Fatal(...any)
+}, text string, opts ...Options) Model {
 	t.Helper()
 	d, err := doc.ParseMarkdown(strings.NewReader(text))
 	if err != nil {

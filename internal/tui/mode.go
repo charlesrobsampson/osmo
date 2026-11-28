@@ -81,6 +81,18 @@ func (m Model) blockRowsAt(pos, rows, width int) []string {
 	return out
 }
 
+// rowBelowBlocks is the row the current word goes on: the reader's row, or lower
+// when the blocks before it, and gap blank rows, do not fit above it, so the block
+// the reader stopped at is whole. The rows left are shared between the text
+// before the block and what follows the word.
+func (m Model) rowBelowBlocks(pos, rows, width, gap int) int {
+	row := wordRow(rows)
+	if above := len(m.blockRowsAt(pos, rows, width)); above > 0 && above+gap > row {
+		row = min(above+gap+max(rows-above-gap-1, 0)/2, rows-1)
+	}
+	return row
+}
+
 // scrollRows is the words around the current one a row each, with the
 // current word on the reader's row and the blocks drawn between the words.
 func (m Model) scrollRows(rows, width int) []string {
@@ -101,11 +113,7 @@ func (m Model) scrollRows(rows, width int) []string {
 			after = append(after, rowsAt...)
 		}
 	}
-	// the block the reader stopped at is shown whole above the word
-	row := wordRow(rows)
-	if stopped := len(m.blockRowsAt(pos, rows, width)); stopped > row {
-		row = min(stopped, rows-1)
-	}
+	row := m.rowBelowBlocks(pos, rows, width, 0)
 	return render.ScrollRows(before, m.doc.WordText(pos), after, row, rows, width, m.style())
 }
 
@@ -153,10 +161,7 @@ func (m Model) pageRows(rows, width int) []string {
 			lines = append(append(lines, render.Line{Cur: -1}), tail...)
 		}
 	}
-	row := wordRow(rows)
-	if above := len(m.blockRowsAt(pos, rows, width)); above >= row {
-		row = min(above+1, rows-1)
-	}
+	row := m.rowBelowBlocks(pos, rows, width, 1)
 	return render.Page(lines, row, rows, width, m.style())
 }
 
