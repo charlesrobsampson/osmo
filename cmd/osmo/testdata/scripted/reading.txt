@@ -1,0 +1,183 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- three sentences on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       uno
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 40% · 0:05 left
+
+-- one back
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Beta
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 36% · 0:05 left
+
+-- next sentence
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       uno
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 40% · 0:05 left
+
+-- next heading
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Gamma
+                                        |
+
+
+
+
+
+
+
+
+
+Gamma
+300 wpm · 72% · 0:03 left
+
+-- bottom
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                      purple.
+                                        |
+
+
+
+
+
+
+
+
+
+Gamma
+300 wpm · 96% · 0:01 left
+
+-- top
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+

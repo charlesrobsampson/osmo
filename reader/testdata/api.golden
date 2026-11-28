@@ -97,6 +97,8 @@ type Options struct {
 	SaveEvery	time.Duration
 
 	Markdown	bool
+
+	OsmoProgramTune	func(*tui.Options, *timing.Config)
 }
 
 type Position struct {

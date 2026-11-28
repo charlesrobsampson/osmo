@@ -14,12 +14,8 @@ func (c configured) quits(t *testing.T, key string) bool {
 		t.Fatalf("the reader did not start: code %d, stderr %q", c.code, c.stderr)
 	}
 	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 70, Height: 14})
-	_, cmd := m.Update(tea.KeyPressMsg{Code: []rune(key)[0], Text: key})
-	if cmd == nil {
-		return false
-	}
-	_, quit := cmd().(tea.QuitMsg)
-	return quit
+	m, cmd := m.Update(tea.KeyPressMsg{Code: []rune(key)[0], Text: key})
+	return quitsAfter(m, cmd)
 }
 
 func TestReaderUsesTheKeysSection(t *testing.T) {

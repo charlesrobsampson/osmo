@@ -16,12 +16,14 @@ import (
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
+	"github.com/charlesrobsampson/osmo/reader"
 )
 
 const version = "0.0.0"
@@ -234,54 +236,40 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	if back != nil {
 		cfg = back.settings.cfg
 	}
-	engine := timing.New(d, timingConfig(cfg), timing.RealClock{})
-	var save func(pos, wpm int) error
-	topts := readerOptions(cfg)
-	keymap, err := keys.FromConfig(cfg.KeyBindings())
-	if err != nil {
+	keepsPlace := src.kind == fromFile && env.store != nil && env.store.Dir != ""
+	preset, bind := cfg.KeyBindings()
+	if _, err := keys.FromConfig(preset, bind); err != nil {
 		return readEnd{}, fmt.Errorf("config file: keys: %w", err)
 	}
-	topts.Title = filepath.Base(path)
+	ro := readerOptions(cfg)
+	theme := reader.Theme(ro.Theme)
+	color, altScreen := screenCaps(cfg, env.getenv)
+	opts := reader.Options{
+		Color:      color,
+		Theme:      &theme,
+		Keys:       bind,
+		KeyPreset:  preset,
+		Mouse:      altScreen && env.getenv("OSMO_MOUSE") != "0",
+		KeyRelease: true,
+		Mode:       ro.Mode,
+		Preset:     ro.Preset,
+		SaveEvery:  ro.SaveEvery,
+		WPM:        cfg.WPM,
+		Viewer:     env.opener,
+	}
+	title := filepath.Base(path)
 	if src.kind == fromStdin {
-		topts.Title = "stdin"
+		title = "stdin"
 	} else if abs, err := filepath.Abs(path); err == nil {
-		topts.ImageDir = filepath.Dir(abs)
+		opts.ImageDir = filepath.Dir(abs)
 	}
 	var end readEnd
 	// Piped text has no name to remember it by, so only files resume and
 	// become the document -c continues.
-	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
-		// Resume where the last run left off. A saved position is clamped to
-		// this document, and no file at all means the start.
-		r := env.store.Load(path, d.WordCount())
-		if r.WPM > 0 {
-			engine.SetWPM(r.WPM)
-		}
-		engine.Seek(r.Pos)
-		// A failed save must never stop the reader: the model only retries it.
-		save = func(pos, wpm int) error { return env.store.Save(path, state.Resume{Pos: pos, WPM: wpm}) }
+	if keepsPlace {
+		opts.Store, opts.Key = reader.DirStore(env.store.Dir), path
 		if at >= 0 {
-			engine.Seek(at)
-		}
-		if p, err := filepath.Abs(path); err == nil {
-			topts.Path = p
-		}
-		topts.Marks = env.store.LoadMarks(path, d.WordCount())
-		topts.SaveMarks = func(m state.Marks) error { return env.store.SaveMarks(path, m) }
-		topts.Globals = env.store.Globals
-		topts.SetGlobal = func(r rune, pos int) error { return env.store.SetGlobal(r, path, pos) }
-		topts.OpenDoc = func(p string, pos int) (tea.Cmd, error) {
-			// Checked before the reader quits, so a document that is gone
-			// leaves the session where it is.
-			if _, err := doc.Load(p); err != nil {
-				return nil, err
-			}
-			end.switchTo = &state.Global{Path: p, Pos: pos}
-			return tea.Quit, nil
-		}
-		topts.Explore = func(r tui.Return) (tea.Cmd, error) {
-			end.explore = &r
-			return tea.Quit, nil
+			opts.StartPos = &at
 		}
 	}
 	input, closeInput, err := env.keys()
@@ -289,41 +277,29 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		return readEnd{}, err
 	}
 	defer closeInput()
-	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
+	if keepsPlace {
 		// Only a document that is about to be shown becomes the last one.
 		// Best effort: not knowing it costs only -c.
 		_ = env.store.SaveLast(path)
 		_ = env.store.AddRecent(path)
 	}
-	color, altScreen := screenCaps(cfg, env.getenv)
 	// Asking the terminal what it draws costs a moment, so only a document
 	// with an image asks.
+	var imageCaps caps.Caps
 	if env.caps != nil {
 		for _, b := range d.Blocks() {
 			if b.Kind == doc.BlockImage {
-				topts.Caps = env.caps()
+				imageCaps = env.caps()
 				break
 			}
 		}
 	}
+	var followRead convo.Options
 	if following != nil {
-		topts.Conversation, topts.Feed = conversation, following
-		topts.SpeakerLabel = cfg.FollowSpeaker == "label"
-		read, err := conversationOptions(cfg, env)
-		if err != nil {
+		if followRead, err = conversationOptions(cfg, env); err != nil {
 			return readEnd{}, err
 		}
-		topts.Reply, topts.ReplyWhy = replyOptions(src, cfg, env, read)
-		topts.Edit = env.edit
-		if topts.Edit == nil {
-			topts.Edit = func(req edit.Request) tea.Cmd {
-				req.Getenv = env.getenv
-				return edittea.Cmd(req)
-			}
-		}
 	}
-	topts.ImageOpener = env.opener
-	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy
 	settings := &liveSettings{cfg: cfg, base: cfg, getenv: env.getenv}
 	if back != nil {
 		settings = back.settings
@@ -333,14 +309,60 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	if env.noConfig {
 		settings.pathErr = errors.New("not saved: the config file is off for this run (--no-config)")
 	}
-	topts.Settings = settings
-	topts.Mouse = altScreen && env.getenv("OSMO_MOUSE") != "0"
-	topts.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
-	m := tui.New(d, engine, topts).WithKeymap(keymap)
-	if back != nil {
-		m = m.WithSession(back.session)
+	opts.OsmoProgramTune = func(o *tui.Options, pacing *timing.Config) {
+		wpm := pacing.WPM
+		*pacing = timingConfig(cfg)
+		pacing.WPM = wpm
+		o.Title = title
+		o.Long, o.LongLen, o.TitleMode, o.TreeNumbers, o.Blocks = ro.Long, ro.LongLen, ro.TitleMode, ro.TreeNumbers, ro.Blocks
+		o.Arrangement, o.Layout, o.Panes = ro.Arrangement, ro.Layout, ro.Panes
+		o.Caps = imageCaps
+		o.Clipboard, o.Copy = nil, env.copy
+		o.Settings = settings
+		o.ClickPlay = env.getenv("OSMO_CLICK_PLAY") == "1"
+		if back != nil {
+			o.Session = &back.session
+		}
+		if !keepsPlace {
+			o.Save, o.Marks, o.SaveMarks = nil, state.Marks{}, nil
+		} else {
+			if p, err := filepath.Abs(path); err == nil {
+				o.Path = p
+			}
+			o.Globals = env.store.Globals
+			o.SetGlobal = func(r rune, pos int) error { return env.store.SetGlobal(r, path, pos) }
+			o.OpenDoc = func(p string, pos int) (tea.Cmd, error) {
+				// Checked before the reader quits, so a document that is gone
+				// leaves the session where it is.
+				if _, err := doc.Load(p); err != nil {
+					return nil, err
+				}
+				end.switchTo = &state.Global{Path: p, Pos: pos}
+				return tea.Quit, nil
+			}
+			o.Explore = func(r tui.Return) (tea.Cmd, error) {
+				end.explore = &r
+				return tea.Quit, nil
+			}
+		}
+		if following != nil {
+			o.Conversation, o.Feed = conversation, following
+			o.SpeakerLabel = cfg.FollowSpeaker == "label"
+			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
+			o.Edit = env.edit
+			if o.Edit == nil {
+				o.Edit = func(req edit.Request) tea.Cmd {
+					req.Getenv = env.getenv
+					return edittea.Cmd(req)
+				}
+			}
+		}
 	}
-	err = env.start(m, input)
+	r, err := reader.New(d, opts)
+	if err != nil {
+		return readEnd{}, fmt.Errorf("start reader: %w", err)
+	}
+	err = env.start(newProgram(r, altScreen), input)
 	return end, err
 }
 

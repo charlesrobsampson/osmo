@@ -1,0 +1,365 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                      Blocks
+                                        |
+
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 0% · 0:07 + 2 blocks left
+
+-- 1
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       one
+                                        |
+
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 5% · 0:06 + 2 blocks left
+
+-- 2
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+
+                                  [table 3x3]
+
+                            space or enter opens it
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 45% · 0:04 + 2 blocks left
+
+-- 3
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Code
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 75% · 0:02 + 1 block left
+
+-- 4
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+
+                                [code go 1 line]
+
+                            space or enter opens it
+
+
+
+
+
+
+
+
+Code
+300 wpm · 80% · 0:02 + 1 block left
+
+-- 5
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                      eighteen.
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 95% · 0:01 left
+
+-- 6
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                      eighteen.
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 95% · 0:01 left
+
+-- 7
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                      eighteen.
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 95% · 0:01 left
+
+-- 8
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                      eighteen.
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 95% · 0:01 left
+
+-- back 1
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+
+                                [code go 1 line]
+
+                            space or enter opens it
+
+
+
+
+
+
+
+
+Code
+300 wpm · 80% · 0:02 + 1 block left
+
+-- back 2
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Code
+                                        |
+
+
+
+
+
+
+
+
+
+Code
+300 wpm · 75% · 0:02 + 1 block left
+
+-- back 3
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+
+                                  [table 3x3]
+
+                            space or enter opens it
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 45% · 0:04 + 2 blocks left
+
+-- back 4
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       one
+                                        |
+
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 5% · 0:06 + 2 blocks left
+
+-- open table
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       one
+                                        |
+
+
+
+
+
+
+
+
+
+Blocks
+300 wpm · 5% · 0:06 + 2 blocks left
+

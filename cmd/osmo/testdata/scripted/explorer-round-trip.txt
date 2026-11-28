@@ -1,0 +1,343 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- words on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Beta
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 36% · 0:05 left
+
+-- leave for the explorer
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Beta
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 36% · 0:05 left
+
+== screen 1
+-- start
+alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
+osmo  show: text  DIR
+  ../
+> a.md                                                             25 words  36%
+  b.md                                                                   4 words
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
+-- explorer down
+alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
+osmo  show: text  DIR
+  ../
+  a.md                                                             25 words  36%
+> b.md                                                                   4 words
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
+-- explorer back
+alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
+osmo  show: text  DIR
+  ../
+  a.md                                                             25 words  36%
+> b.md                                                                   4 words
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
+== screen 2
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Beta
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 36% · 0:05 left
+
+-- words on again
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       uno
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 40% · 0:05 left
+
+-- explorer again
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       uno
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 40% · 0:05 left
+
+== screen 3
+-- start
+alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
+osmo  show: text  DIR
+  ../
+> a.md                                                             25 words  40%
+  b.md                                                                   4 words
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
+-- pick the other
+alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
+osmo  show: text  DIR
+  ../
+  a.md                                                             25 words  40%
+> b.md                                                                   4 words
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
+== screen 4
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Other
+                                        |
+
+
+
+
+
+
+
+
+
+Other
+300 wpm · 0% · 0:02 left
+
+-- read the other
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+b.md
+
+
+
+
+
+
+
+
+                                        |
+                                       uno
+                                        |
+
+
+
+
+
+
+
+
+
+Other
+300 wpm · 25% · 0:01 left
+

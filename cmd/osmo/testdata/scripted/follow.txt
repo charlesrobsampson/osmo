@@ -1,0 +1,105 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:06 left
+
+-- on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       Can
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 11% · 0:05 left
+
+-- next turn
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+agent
+300 wpm · 41% · 0:04 left
+
+-- tree
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+  [Tree]  Reader          #
+  - user                  |
+>*- ! agent               |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |                          |
+                          |                         from:
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+agent
+300 wpm · 41% · 0:04 left
+

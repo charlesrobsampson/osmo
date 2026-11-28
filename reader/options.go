@@ -3,6 +3,9 @@ package reader
 import (
 	"os/exec"
 	"time"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
+	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 // Options sets up one reader. The zero value is a plain reader that keeps
@@ -62,6 +65,12 @@ type Options struct {
 	// Markdown reads FromString text as Markdown (headings, blocks) rather
 	// than plain text.
 	Markdown bool
+
+	// OsmoProgramTune is for the osmo program, not for hosts: it is not stable
+	// and has no compatibility promise. It is given the reader's internal
+	// options and timing settings to change before the reader is built, which
+	// no code outside this module can do.
+	OsmoProgramTune func(*tui.Options, *timing.Config)
 }
 
 // Theme is every color the reader draws, as 256-color numbers; Word may be -1

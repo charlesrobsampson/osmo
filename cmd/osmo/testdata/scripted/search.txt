@@ -1,0 +1,105 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- search typed
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+>*Alpha first second thir…#
+  second third fourth fif…|
+  eighth. Beta uno dos tr…|
+  Beta uno dos tres cuatr…|
+  dos tres cuatro cinco s…|
+  tres cuatro cinco seis …|
+  seis siete ocho. Gamma …|
+  green blue yellow orang…|
+  blue yellow orange purp…|                          |
+                          |                        second
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+/o 1/9
+300 wpm · 8% · 0:07 left
+
+-- next match
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+  Alpha first second thir…#
+>*second third fourth fif…|
+  eighth. Beta uno dos tr…|
+  Beta uno dos tres cuatr…|
+  dos tres cuatro cinco s…|
+  tres cuatro cinco seis …|
+  seis siete ocho. Gamma …|
+  green blue yellow orang…|
+  blue yellow orange purp…|                          |
+                          |                        fourth
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+/o 2/9
+300 wpm · 16% · 0:07 left
+
+-- previous match
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+>*Alpha first second thir…#
+  second third fourth fif…|
+  eighth. Beta uno dos tr…|
+  Beta uno dos tres cuatr…|
+  dos tres cuatro cinco s…|
+  tres cuatro cinco seis …|
+  seis siete ocho. Gamma …|
+  green blue yellow orang…|
+  blue yellow orange purp…|                          |
+                          |                        second
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+/o 1/9
+300 wpm · 8% · 0:07 left
+

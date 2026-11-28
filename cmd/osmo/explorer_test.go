@@ -129,7 +129,7 @@ func TestExplorerPicksAFileThenComesBack(t *testing.T) {
 	if len(seen) != 3 {
 		t.Fatalf("started %d times, want explorer, reader, explorer", len(seen))
 	}
-	if _, ok := seen[1].(tui.Model); !ok {
+	if _, ok := seen[1].(program); !ok {
 		t.Fatalf("second screen is %T, want the reader", seen[1])
 	}
 	if _, v := screen(t, seen[1]); !strings.Contains(v, "Alpha") {
@@ -173,7 +173,7 @@ func TestPipedTextBeatsTheExplorer(t *testing.T) {
 	if code := runWith(nil, &out, &errb, f.env); code != 0 {
 		t.Fatalf("code %d, stderr %q", code, errb.String())
 	}
-	if _, ok := f.started.(tui.Model); !ok {
+	if _, ok := f.started.(program); !ok {
 		t.Errorf("started %T, want the reader on the piped text", f.started)
 	}
 }

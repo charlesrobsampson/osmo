@@ -1,0 +1,53 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+[38;5;244ma.md[m
+
+
+
+
+
+
+
+
+                                        [38;5;244m|[0m
+                                       A[1;31ml[0mpha
+                                        [38;5;244m|[0m
+
+
+
+
+
+
+
+
+
+[38;5;244mAlpha[m
+[38;5;244m300 wpm · 0% · 0:08 left[m
+
+-- two words on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+[38;5;244ma.md[m
+
+
+
+
+
+
+
+
+                                        [38;5;244m|[0m
+                                       B[1;31me[0mta
+                                        [38;5;244m|[0m
+
+
+
+
+
+
+
+
+
+[38;5;244mBeta[m
+[38;5;244m300 wpm · 36% · 0:05 left[m
+

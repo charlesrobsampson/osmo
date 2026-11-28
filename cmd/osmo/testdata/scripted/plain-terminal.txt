@@ -1,0 +1,53 @@
+== screen 0
+-- start
+alt=false mouse=0 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- two words on
+alt=false mouse=0 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Beta
+                                        |
+
+
+
+
+
+
+
+
+
+Beta
+300 wpm · 36% · 0:05 left
+

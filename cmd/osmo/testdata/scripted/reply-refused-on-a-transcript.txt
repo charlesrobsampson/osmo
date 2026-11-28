@@ -1,0 +1,53 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:02 left
+
+-- reply key
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:02 left
+cannot reply here: it is a coding agent's own session file, which only that tool writes
