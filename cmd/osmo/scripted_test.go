@@ -43,6 +43,10 @@ type scripted struct {
 	reply   string // text the fake editor writes
 }
 
+// explorerRoot is the folder the explorer's title shows, cut to fit the width,
+// so how much of it shows depends on where the system keeps temporary files.
+var explorerRoot = regexp.MustCompile(`(show: text {2}).*`)
+
 var tempPath = regexp.MustCompile(`/[^ \n]*TestScripted[^ \n]*`)
 
 const (
@@ -129,7 +133,7 @@ func runScripted(t *testing.T, s scripted) string {
 		t.Fatalf("code %d, stderr %q", code, errb.String())
 	}
 	text := strings.NewReplacer(dir, "DIR", cfgDir, "CFG").Replace(log.String())
-	lines := strings.Split(tempPath.ReplaceAllString(text, "TMP"), "\n")
+	lines := strings.Split(tempPath.ReplaceAllString(explorerRoot.ReplaceAllString(text, "${1}DIR"), "TMP"), "\n")
 	for i, l := range lines {
 		// A path's length changes the padding after it.
 		lines[i] = strings.TrimRight(l, " ")

@@ -54,7 +54,7 @@ Alpha
 == screen 1
 -- start
 alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
-osmo  show: text  TMP
+osmo  show: text  DIR
   ../
 > a.md                                                                  25 words
 
@@ -80,7 +80,7 @@ osmo  show: text  TMP
 j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
 -- back
 alt=true mouse=0 keyboard={ReportEventTypes:false ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:false ReportAssociatedText:false}
-osmo  show: text  TMP
+osmo  show: text  DIR
   ../
 > a.md                                                                  25 words
 
