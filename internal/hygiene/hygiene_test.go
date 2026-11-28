@@ -22,6 +22,7 @@ var shapes = []struct {
 	{"Windows home path", regexp.MustCompile(`([A-Za-z]:\\Us` + `ers\\)`)},
 	{"email address", regexp.MustCompile(`([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})`)},
 	{"token", regexp.MustCompile(`(sk-an` + `t-|ghp` + `_|AK` + `IA[0-9A-Z]{8})`)},
+	{"old example name", regexp.MustCompile(`(?i)(ch` + `arley)`)},
 	{"plan folder", regexp.MustCompile(`(-pl` + `an/)`)},
 }
 
@@ -98,7 +99,7 @@ func TestViolations(t *testing.T) {
 		{"noreply email", "a.md", "noreply" + "@example.org", nil, 0},
 		{"token", "a.txt", "key sk-an" + "t-abc", nil, 1},
 		{"aws key", "a.txt", "AK" + "IAABCDEFGH", nil, 1},
-		{"plan folder", "a.md", "see osmo-pl" + "an/x", nil, 1},
+	{"plan folder", "a.md", "see osmo-pl" + "an/x", nil, 1},
 		{"listed term, any case", "a.md", "The Acme Portal", []string{"acme portal"}, 1},
 		{"no list, no term", "a.md", "The Acme Portal", nil, 0},
 		{"binary skipped", "a.png", "\x00" + home + "sam/", nil, 0},
