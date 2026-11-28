@@ -118,6 +118,32 @@ r.Focus()
   capital marks across documents, `:set` and saving layouts (the command line answers that
   they are not available here).
 
+## What `cmd/osmo` uses
+
+The `osmo` program is the first host of the component, so there is one code path for
+reading. It reads documents with `doc` (and `doc/convo` for a followed conversation), runs
+the reader as a `reader.Model` inside a small program model, and opens the editor for a
+reply with `edit` and `edit/tea`. The program model forwards every message, gives the
+component its size from `tea.WindowSizeMsg`, turns `reader.DoneMsg` into quitting, and
+builds its `tea.View` from the component's, adding the alternate screen. It owns what the
+component leaves to its host: the terminal, the state directory (through `reader.DirStore`),
+the config file and the `:set` and `:w` behind it, the last and recent documents, and the
+trips to the explorer and to another document.
+
+It does not use the component for the file explorer, which is a separate screen built from
+`internal/` packages, nor for the config commands (`osmo init`, `osmo config`, `osmo keys`,
+`osmo colors`).
+
+### `Options.OsmoProgramTune`: for the osmo program, not stable, no compatibility promise
+
+One field of `reader.Options` exists for the program and not for hosts. It is given the
+reader's internal options and timing settings before the reader is built, to set what the
+component does not offer: settings, following and replying, capital marks, the explorer and
+document switches, the title, long-token and block modes, and the session kept across a
+trip to the explorer. Its parameters are types in `internal/`, so no code outside this
+module can use it. It is not part of the embedding contract above, it may change or go in
+any release, and a host should leave it nil.
+
 ## What is not public
 
 Everything else: every package under `internal/` (reader, explorer, config, state,
