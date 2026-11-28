@@ -134,7 +134,7 @@ func wrap(s string, w int) []string {
 
 // Lines draws the table in the window: the header and its rule stay on top
 // while the rows below scroll a line at a time, and Col is the first column
-// shown. A cell wider than its column wraps, so the row takes more lines. The
+// shown. A cell wider than its column wraps, so the row takes more lines, unless NoWrap cuts it. The
 // widest columns narrow until the table fits the width, and it scrolls
 // sideways only when the columns do not fit even at minColumn.
 func (t Table) Lines(v View) ([]Line, Max) {
@@ -190,7 +190,10 @@ func (t Table) Lines(v View) ([]Line, Max) {
 		wrapped := make([][]string, len(cells))
 		height := 1
 		for i, c := range cells {
-			wrapped[i] = wrap(c, widths[i])
+			wrapped[i] = []string{c}
+			if !v.NoWrap {
+				wrapped[i] = wrap(c, widths[i])
+			}
 			height = max(height, len(wrapped[i]))
 		}
 		out := make([]Line, height)

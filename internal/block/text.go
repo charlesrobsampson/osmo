@@ -42,6 +42,7 @@ type View struct {
 	Width, Height int
 	Row, Col      int
 	Unicode       bool // box-drawing borders and an ellipsis; off, ASCII only
+	NoWrap        bool // a table cell too wide for its column is cut, never wrapped
 }
 
 // Max is the last Row and Col that still fill the window.

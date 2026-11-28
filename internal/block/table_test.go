@@ -185,3 +185,15 @@ func TestTableScrollsOnlyBelowMinimumColumns(t *testing.T) {
 		}
 	}
 }
+
+func TestTableNoWrapCutsCells(t *testing.T) {
+	raw := "| name | note |\n|---|---|\n| a | " + strings.Repeat("word ", 12) + "|\n| b | short |"
+	wrapped, _ := ParseTable(raw).Lines(View{Width: 40, Height: 20})
+	cut, limit := ParseTable(raw).Lines(View{Width: 40, Height: 20, NoWrap: true})
+	if len(cut) != 4 || len(wrapped) <= len(cut) {
+		t.Fatalf("NoWrap gave %d lines and wrapping %d, want 4 and more:\n%s", len(cut), len(wrapped), render(cut))
+	}
+	if limit.Row != 0 || !strings.Contains(render(cut), "~") {
+		t.Errorf("limit %+v, want no rows to scroll and a cut cell ending in ~:\n%s", limit, render(cut))
+	}
+}
