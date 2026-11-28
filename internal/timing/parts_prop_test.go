@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/internal/cells"
 	"pgregory.net/rapid"
 )
 
@@ -20,13 +20,13 @@ func TestPropTokenTimeIsBounded(t *testing.T) {
 		base := float64(time.Minute) / float64(cfg.WPM)
 		pause := math.Max(cfg.CommaMult, math.Max(cfg.SentenceMult, cfg.ParagraphMult))
 		for pos, w := range d.Words {
-			parts := doc.Parts(w.Text, cfg.PartLen)
+			parts := cells.Parts(w.Text, cfg.PartLen)
 			if len(parts) == 1 {
 				continue
 			}
 			cells := 0
 			for _, p := range parts {
-				cells += doc.Width(p.Text)
+				cells += cells.Width(p.Text)
 			}
 			slack := float64(len(parts)) // a nanosecond of rounding per part
 			hi := base*pause*(float64(cells)/partRefCells+0.5*float64(len(parts))) + slack

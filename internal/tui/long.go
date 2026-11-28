@@ -5,12 +5,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/internal/cells"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/render"
 )
 
-// Long is how the pivot reader shows a long token (see doc.Parts).
+// Long is how the pivot reader shows a long token (see cells.Parts).
 type Long int
 
 const (
@@ -127,7 +127,7 @@ func init() {
 			if s.mode == LongWhole {
 				return aroundWord(rows, width, render.Window(word, s.shift, width, m.style()), m.style()), true
 			}
-			parts := doc.Parts(word, m.longLen())
+			parts := cells.Parts(word, m.longLen())
 			if len(parts) < 2 {
 				return nil, false
 			}

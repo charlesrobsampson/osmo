@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/internal/cells"
 )
 
 // Limits on the speed. Anything outside is clamped, never rejected.
@@ -29,7 +30,7 @@ const (
 // LongWordMult. Multipliers below 1 count as 1. LongWordLen 0 turns the long
 // word delay off.
 //
-// PartLen is the width in cells that splits a long token (see doc.Parts) into parts
+// PartLen is the width in cells that splits a long token (see cells.Parts) into parts
 // that are shown one after the other, each for a word's time scaled by its width
 // over partRefCells and never under half a word. The pause of the token falls on
 // its last part, and LongWordMult is not applied on top. 0 shows every token whole.
@@ -123,13 +124,13 @@ func (c Config) partDelays(d *doc.Document, pos int) []time.Duration {
 	if c.PartLen <= 0 || pos < 0 || pos >= len(d.Words) {
 		return nil
 	}
-	parts := doc.Parts(d.Words[pos].Text, c.PartLen)
+	parts := cells.Parts(d.Words[pos].Text, c.PartLen)
 	if len(parts) < 2 {
 		return nil
 	}
 	delays := make([]time.Duration, len(parts))
 	for i, p := range parts {
-		mult := math.Max(minPartMult, float64(doc.Width(p.Text))/partRefCells)
+		mult := math.Max(minPartMult, float64(cells.Width(p.Text))/partRefCells)
 		if i == len(parts)-1 {
 			mult *= c.pause(d, pos)
 		}
