@@ -155,3 +155,20 @@ func TestSameMarkdownConversationInBothForms(t *testing.T) {
 		t.Errorf("results differ:\n%+v\n%+v", a, b)
 	}
 }
+
+func TestFollowerReadsMarkdownLikeParse(t *testing.T) {
+	in := "=== user ===\nHi.\n=== agent ===\n" + richTurn + "\n# Last\n\n```\nunclosed\n=== user ===\nThanks.\n\n```\nopen\n```\n"
+	f := convo.NewFollower(convo.Text, nil)
+	if err := f.Write([]byte(in)); err != nil {
+		t.Fatal(err)
+	}
+	want := parse(t, in, convo.Text)
+	if len(want.Doc.Blocks) != 5 || len(want.Doc.Headings) != 5 {
+		t.Fatalf("sample has %d blocks and %d headings, want 5 and 5", len(want.Doc.Blocks), len(want.Doc.Headings))
+	}
+	sameResult(t, f.Result(), want)
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	sameResult(t, f.Result(), want)
+}
