@@ -279,7 +279,11 @@ func TestReplyNoteShowsNextToTheFollowNotes(t *testing.T) {
 
 func TestReplyIgnoresAnEditorItDidNotOpen(t *testing.T) {
 	r := newReply(t, followStart, "user")
-	r.m, _ = send(t, r.m, edittea.DoneMsg{Result: edit.Result{Text: "someone else's text"}})
+	var cmd tea.Cmd
+	r.m, cmd = send(t, r.m, edittea.DoneMsg{Result: edit.Result{Text: "someone else's text"}})
+	if cmd != nil {
+		cmd() // the write is in the command, so run it before looking at the file
+	}
 	if r.rep.calls != 0 || r.disk() != followStart {
 		t.Errorf("a foreign editor result became a reply: %q", r.disk())
 	}
