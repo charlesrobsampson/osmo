@@ -39,14 +39,19 @@ type claudeItem struct {
 // injects into user messages, side-chain (sub-agent) records and lines of other
 // kinds are not read; the latter are counted as skipped.
 func ClaudeCode() Adapter {
-	injected := regexp.MustCompile(`(?s)<(` + strings.Join(claudeInjectedTags, "|") + `)>.*?</(?:` + strings.Join(claudeInjectedTags, "|") + `)>`)
+	injected := regexp.MustCompile(`(?s)<(?:` + strings.Join(claudeInjectedTags, "|") + `)(?:\s[^>]*)?>.*?</(?:` + strings.Join(claudeInjectedTags, "|") + `)>`)
 	return Adapter{
 		Name: "claude-code",
 		Detect: func(first string) bool {
 			var head struct {
-				Type string `json:"type"`
+				Type      string `json:"type"`
+				SessionID string `json:"sessionId"`
+				UUID      string `json:"uuid"`
+				LeafUUID  string `json:"leafUuid"`  // a summary line
+				MessageID string `json:"messageId"` // a file history snapshot
 			}
-			return json.Unmarshal([]byte(first), &head) == nil && claudeRecordTypes[head.Type]
+			return json.Unmarshal([]byte(first), &head) == nil && claudeRecordTypes[head.Type] &&
+				head.SessionID+head.UUID+head.LeafUUID+head.MessageID != ""
 		},
 		Record: func(line []byte) (Record, error) {
 			var r struct {

@@ -169,3 +169,34 @@ func TestFollowFolderThatIsNotThere(t *testing.T) {
 		t.Errorf("error %v", err)
 	}
 }
+
+func TestFollowFolderLeavesAFileThatIsStillBeingWritten(t *testing.T) {
+	dir := t.TempDir()
+	old := filepath.Join(dir, "old.jsonl")
+	appendTo(t, old, ccAsk)
+	clk := timing.NewFakeClock()
+	env := environment{getenv: func(string) string { return "" }, clock: clk}
+	_, f, err := openFollow(source{kind: followFolder, path: dir}, config.Default(), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(f.Close)
+
+	appendTo(t, filepath.Join(dir, "empty.jsonl"), "")
+	msg := next(t, f, clk, 1, func() { appendTo(t, old, ccAnswer) })
+	if msg.Switched != "" {
+		t.Fatalf("switched to %q, a file with nothing in it is not a session yet", msg.Switched)
+	}
+
+	appendTo(t, filepath.Join(dir, "new.jsonl"), `{"type":"user","uuid":"n1","message":{"content":"new session"}}`+"\n")
+	appendTo(t, old, ccAsk) // the old session is still going
+	msg = next(t, f, clk, 2, nil)
+	if msg.Switched != "" || len(msg.Result.Turns()) != 3 {
+		t.Fatalf("the old file's last bytes come first: switched %q, %d turns", msg.Switched, len(msg.Result.Turns()))
+	}
+	appendTo(t, old, ccAnswer) // and it keeps going, which must not hold the switch back
+	msg = next(t, f, clk, 3, nil)
+	if msg.Switched != "new.jsonl" || wordsOf(msg) != "new session" {
+		t.Fatalf("switched %q, words %q; want the new session", msg.Switched, wordsOf(msg))
+	}
+}

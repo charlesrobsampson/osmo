@@ -144,3 +144,31 @@ func TestClaudeCodeToolInputIsAOneLineSummary(t *testing.T) {
 		t.Errorf("outline = %q, want a section for a call whose input has nothing to show", got)
 	}
 }
+
+func TestClaudeCodeIsNotClaimedWithoutItsIdentifiers(t *testing.T) {
+	tests := []struct {
+		name, first string
+		want        bool
+	}{
+		{"user line with a uuid", `{"type":"user","uuid":"u"}`, true},
+		{"line with a session id", `{"type":"queue-operation","sessionId":"s"}`, true},
+		{"summary line", `{"type":"summary","leafUuid":"l"}`, true},
+		{"snapshot line", `{"type":"file-history-snapshot","messageId":"m"}`, true},
+		{"another tool with the same type word", `{"type":"user","text":"x"}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := convo.ClaudeCode().Detect(tt.first); got != tt.want {
+				t.Errorf("Detect = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestClaudeCodeDropsInjectedTagsWithAttributes(t *testing.T) {
+	in := `{"type":"user","uuid":"u","message":{"content":"<system-reminder source=\"hook\">hidden</system-reminder>Shown"}}` + "\n"
+	res, _ := convo.ParseWith(strings.NewReader(in), convo.Options{Adapters: []convo.Adapter{convo.ClaudeCode()}})
+	if got := turnText(res, 0); got != "Shown" {
+		t.Errorf("turn = %q, want only the person's text", got)
+	}
+}

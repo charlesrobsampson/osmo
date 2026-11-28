@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strconv"
@@ -54,7 +55,9 @@ type followState struct {
 	ended bool
 	err   error
 
-	file string // the file followed in a folder, once it has switched
+	file     string // the file followed in a folder, once it has switched
+	skipped  int    // records of kinds the adapter does not read
+	problems []convo.Problem
 }
 
 func (m Model) waitFeed() tea.Cmd {
@@ -83,6 +86,7 @@ func (m Model) following(res *convo.Result, base int) Model {
 	m.tree = m.tree.SetItems(items).MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
 	st := ext[followState](m, followExt)
 	st.turns, st.base = res.Turns(), min(base, res.TurnCount())
+	st.skipped, st.problems = res.Skipped(), res.Problems()
 	setExt(&m, followExt, st)
 	return m
 }
@@ -171,6 +175,12 @@ func followNote(m Model) string {
 		notes = append(notes, "1 new turn")
 	default:
 		notes = append(notes, strconv.Itoa(n)+" new turns")
+	}
+	if n := len(st.problems); n > 0 {
+		notes = append(notes, fmt.Sprintf("%d unreadable %s, the first is line %d", n, map[bool]string{true: "line", false: "lines"}[n == 1], st.problems[0].Line))
+	}
+	if st.skipped > 0 {
+		notes = append(notes, fmt.Sprintf("%d skipped", st.skipped))
 	}
 	if st.err != nil {
 		notes = append(notes, "follow stopped: "+st.err.Error())

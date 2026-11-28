@@ -388,3 +388,14 @@ func TestSwitchedFileIsSaidAndReadFromItsStart(t *testing.T) {
 		t.Errorf("last row %q does not say which file is followed", lastRow(s.m))
 	}
 }
+
+func TestUnreadableLinesAndSkippedRecordsAreOnTheStatusRow(t *testing.T) {
+	src, _ := convo.NewFollowerWith(convo.Options{Adapters: []convo.Adapter{convo.ClaudeCode()}})
+	_ = src.Write([]byte("{\"type\":\"user\",\"uuid\":\"u\",\"message\":{\"content\":\"hi\"}}\nnot json\n{\"type\":\"weird\"}\n"))
+	res := src.Result()
+	s := newFollow(t, followStart, Options{})
+	s.m, _ = send(t, s.m, FollowMsg{Result: res, Reset: true})
+	if row := lastRow(s.m); !strings.Contains(row, "1 unreadable line, the first is line 2") || !strings.Contains(row, "1 skipped") {
+		t.Errorf("last row %q lacks the problem and the skipped count", row)
+	}
+}

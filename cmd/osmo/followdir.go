@@ -19,6 +19,7 @@ type dirSource struct {
 	tail     *tail
 	seen     map[string]bool
 	next     string // a newer file to move to when the one followed has nothing more
+	drained  bool   // the old file was read once since next was found
 	switched string
 }
 
@@ -48,11 +49,11 @@ func (d *dirSource) scan() (string, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), transcriptExt) || d.seen[e.Name()] {
 			continue
 		}
-		d.seen[e.Name()] = true
 		info, err := e.Info()
-		if err != nil {
-			continue // removed since it was listed
+		if err != nil || info.Size() == 0 {
+			continue // removed since it was listed, or not started: looked at again next time
 		}
+		d.seen[e.Name()] = true
 		if t := info.ModTime().UnixNano(); newest == "" || t > newestTime {
 			newest, newestTime = filepath.Join(d.dir, e.Name()), t
 		}
@@ -70,13 +71,18 @@ func (d *dirSource) Read() ([]byte, bool, bool, error) {
 	if newest != "" {
 		d.next = newest
 	}
-	if chunk, reset, _, err := d.tail.Read(); err != nil || len(chunk) > 0 || reset {
-		return chunk, reset, false, err
+	// A file still being written is read once more and then left, so a new
+	// session is not kept waiting for the old one to go quiet.
+	if !d.drained {
+		if chunk, reset, _, err := d.tail.Read(); err != nil || len(chunk) > 0 || reset {
+			d.drained = d.next != ""
+			return chunk, reset, false, err
+		}
 	}
 	if d.next != "" {
 		if next, err := openTail(d.next); err == nil {
 			d.tail.Close()
-			d.tail, d.switched, d.next = next, filepath.Base(d.next), ""
+			d.tail, d.switched, d.next, d.drained = next, filepath.Base(d.next), "", false
 			chunk, _, _, err := d.tail.Read()
 			return chunk, true, false, err
 		}
