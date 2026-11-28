@@ -21,7 +21,13 @@ func privateTmux(t *testing.T) (tmuxEnv string, tmux func(args ...string) string
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux is not installed")
 	}
-	t.Setenv("TMUX_TMPDIR", t.TempDir())
+	// Unix socket paths are limited to about 104 bytes and t.TempDir is long on macOS.
+	socketDir, err := os.MkdirTemp("/tmp", "osmo-tmux-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(socketDir) })
+	t.Setenv("TMUX_TMPDIR", socketDir)
 	name := fmt.Sprintf("osmo-edit-test-%d", os.Getpid())
 	tmux = func(args ...string) string {
 		t.Helper()

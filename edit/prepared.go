@@ -165,6 +165,7 @@ func (p *Prepared) read() (Result, error) {
 // watch calls OnSave when the file changes, until done is closed.
 func (p *Prepared) watch(done <-chan struct{}) {
 	last, _ := os.Stat(p.path) // nil while an in-place file does not exist yet
+	var reported *string
 	tick := time.NewTicker(p.req.poll())
 	defer tick.Stop()
 	for {
@@ -178,7 +179,10 @@ func (p *Prepared) watch(done <-chan struct{}) {
 			continue
 		}
 		last = fi
-		if res, err := p.read(); err == nil {
+		// A save that truncates and then writes changes the mtime twice, so
+		// ticks can see one save as two.
+		if res, err := p.read(); err == nil && (reported == nil || *reported != res.Text) {
+			reported = &res.Text
 			p.req.OnSave(res)
 		}
 	}

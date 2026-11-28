@@ -95,7 +95,13 @@ func TestCmdSavesInTmux(t *testing.T) {
 	if _, err := exec.LookPath("tmux"); err != nil {
 		t.Skip("tmux is not installed")
 	}
-	t.Setenv("TMUX_TMPDIR", t.TempDir())
+	// Unix socket paths are limited to about 104 bytes and t.TempDir is long on macOS.
+	socketDir, err := os.MkdirTemp("/tmp", "osmo-tmux-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(socketDir) })
+	t.Setenv("TMUX_TMPDIR", socketDir)
 	name := "osmo-edit-tea-test"
 	run := func(args ...string) string {
 		out, err := exec.Command("tmux", append([]string{"-L", name, "-f", "/dev/null"}, args...)...).CombinedOutput()
