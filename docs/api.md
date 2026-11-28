@@ -4,7 +4,7 @@ osmo's document model is a Go package other programs can import:
 
 | Import path | What it is |
 |---|---|
-| `github.com/charlesrobsampson/osmo/doc` | Documents from plain text and Markdown: words, sentences, paragraphs, headings with levels and parents, and table, code, image and diagram blocks. Reading from bytes, a reader or a file, and telling what a file is. |
+| `github.com/charlesrobsampson/osmo/doc` | Documents from plain text, Markdown, JSON and EPUB books: words, sentences, paragraphs, headings with levels and parents, and table, code, image and diagram blocks. Reading from bytes, a reader or a file, and telling what a file is. |
 | `github.com/charlesrobsampson/osmo/edit` | Hand a draft to the person's own editor and get the text back (see `edit` below). `edit/tea` is the Bubble Tea v2 wrapper. |
 | `github.com/charlesrobsampson/osmo/reader` | The reader as a Bubble Tea v2 component for a host's pane (see the embedding contract below). The list of its exported names is `reader/testdata/api.golden`. |
 | `github.com/charlesrobsampson/osmo/doc/convo` | Agent conversations (text with turn markers, or JSON lines) as a document whose turns are level-1 sections; `Follower` for a conversation still being written. The format is in [conversation-format.md](conversation-format.md). |
@@ -41,9 +41,25 @@ to the surface is always a reviewed change to that file.
   can show once; it is empty otherwise). `FormatAuto` is JSON when the input starts
   with `{` or `[` and parses, else text; `Load` uses it for a file with no extension that is at most `SniffBytes`, the same
   limit `Detect` has; `Read` itself has no such limit.
+- `doc.ParseEPUB(r, size, limits)` reads an EPUB book from an `io.ReaderAt` as a
+  section tree with the standard library alone (`archive/zip`, `encoding/xml`):
+  chapters in spine order, titled and nested by the table of contents, a
+  chapter's own headings below its entry, tables, code and pictures as blocks.
+  `Document.Title` and `Author` hold the metadata (empty for other formats).
+  `EPUBLimits` caps what the archive may unpack to and how many files it holds
+  (zero fields mean 256 MiB and 20,000). A book over a limit matches `ErrTooLarge`,
+  one with an entry name that would leave its folder or that is not a zip matches
+  `ErrUnsupported`, and one with encrypted content (not just obfuscated fonts)
+  matches `ErrProtected`. Parts that cannot be read are skipped and counted in
+  `Note`. Nothing is written to disk. A picture block's source is
+  `doc.EPUBImageSource` and the path in the book; `ExtractEPUBImage` copies one
+  such picture to a writer you give, over a size cap, so the host decides where it
+  goes (a name in the book is never a file name). `FormatEPUB`, `Read` and `Load`
+  read books, `Load` also for a file that starts like one, and `Detect` says `Book`.
+  A host shows pictures of a book by setting `reader.Options.ImageResolver`.
 - `doc.Read`, `Load`, `Open`, `ParseText`, `ParseMarkdown`, `FormatOf`, `Detect`,
   `UnsupportedKind`, `LooksLikeText` and the limits `MaxSize` and `SniffBytes`.
-  Errors match `ErrUnsupported`, `ErrTooLarge` and `ErrNoInput` with `errors.Is`;
+  Errors match `ErrUnsupported`, `ErrTooLarge`, `ErrNoInput` and `ErrProtected` with `errors.Is`;
   their wording is for people and is not part of the contract.
 - `doc.Builder` joins documents section by section (`Section`, `Clone`, `Build`).
   It is the only mutable public type and is surface to keep stable: `convo` uses it,
