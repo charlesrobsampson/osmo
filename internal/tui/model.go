@@ -18,15 +18,16 @@ import (
 )
 
 // saveTickMsg is the save timer firing.
-type saveTickMsg struct{}
+type saveTickMsg struct{ owner *timing.Engine }
 
 // advanceMsg is the result of one wait for the next word. gen says which play
 // it belongs to, so the answer to a play that was paused or replaced is ignored.
 type advanceMsg struct {
-	gen  int
-	pos  int
-	done bool
-	err  error
+	owner *timing.Engine // the model that asked: a host hands every message to every model
+	gen   int
+	pos   int
+	done  bool
+	err   error
 }
 
 // Model is the reader screen. The reading position lives in the timing engine
@@ -133,7 +134,8 @@ func (m Model) saveTick() tea.Cmd {
 	if every <= 0 {
 		every = DefaultSaveEvery
 	}
-	return tea.Tick(every, func(time.Time) tea.Msg { return saveTickMsg{} })
+	owner := m.engine
+	return tea.Tick(every, func(time.Time) tea.Msg { return saveTickMsg{owner} })
 }
 
 // save hands the position and speed to Options.Save when they changed since
@@ -171,6 +173,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if owner, stamped := ownerOf(msg); stamped && owner != nil && owner != m.engine {
+		return m, nil
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -246,7 +251,7 @@ func (m *Model) wait() tea.Cmd {
 	gen, e := m.gen, m.engine
 	return func() tea.Msg {
 		pos, done, err := e.Next(ctx)
-		return advanceMsg{gen: gen, pos: pos, done: done, err: err}
+		return advanceMsg{owner: e, gen: gen, pos: pos, done: done, err: err}
 	}
 }
 
@@ -269,4 +274,23 @@ func (m Model) heading(i int) doc.Heading {
 // before it is the heading at or before pos.
 func (m Model) headingAfter(pos int) int {
 	return sort.Search(m.doc.HeadingCount(), func(i int) bool { return m.heading(i).Pos > pos })
+}
+
+// ownerOf is the model a message of this package's own commands was made for.
+func ownerOf(msg tea.Msg) (*timing.Engine, bool) {
+	switch msg := msg.(type) {
+	case advanceMsg:
+		return msg.owner, true
+	case holdTickMsg:
+		return msg.owner, true
+	case saveTickMsg:
+		return msg.owner, true
+	case copiedMsg:
+		return msg.owner, true
+	case imageLoadedMsg:
+		return msg.owner, true
+	case imageViewedMsg:
+		return msg.owner, true
+	}
+	return nil, false
 }

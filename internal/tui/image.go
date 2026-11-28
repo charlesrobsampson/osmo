@@ -10,6 +10,7 @@ import (
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/layout"
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 type imageStage int
@@ -38,6 +39,7 @@ type imageState struct {
 
 // imageLoadedMsg is the answer to loadImage.
 type imageLoadedMsg struct {
+	owner  *timing.Engine
 	at     int
 	mode   block.Mode
 	img    block.Loaded
@@ -48,20 +50,21 @@ type imageLoadedMsg struct {
 
 // imageViewedMsg says the viewer has exited.
 type imageViewedMsg struct {
-	at  int
-	err error
+	owner *timing.Engine
+	at    int
+	err   error
 }
 
 // loadImage finds and reads the image off the update loop, and for the viewer
 // makes the command to run.
 func (m Model) loadImage(b doc.Block, at int) tea.Cmd {
-	c, opener, dir := m.opts.Caps, m.opts.ImageOpener, m.opts.ImageDir
+	c, opener, dir, owner := m.opts.Caps, m.opts.ImageOpener, m.opts.ImageDir, m.engine
 	return func() tea.Msg {
 		img, err := block.ParseImage(b.Raw)
 		if err != nil {
-			return imageLoadedMsg{at: at, err: err}
+			return imageLoadedMsg{owner: owner, at: at, err: err}
 		}
-		msg := imageLoadedMsg{at: at, mode: block.Choose(c, img.Src, opener != nil)}
+		msg := imageLoadedMsg{owner: owner, at: at, mode: block.Choose(c, img.Src, opener != nil)}
 		if msg.mode == block.Text {
 			msg.text = strings.TrimSpace(img.Alt + "  " + img.Src)
 			return msg
@@ -98,7 +101,7 @@ func (m Model) imageLoaded(msg imageLoadedMsg) (Model, tea.Cmd) {
 		im.stage, im.text = imageText, msg.text
 	case msg.mode == block.Viewer:
 		im.stage, im.text = imageViewed, msg.text
-		cmd = tea.ExecProcess(msg.viewer, func(err error) tea.Msg { return imageViewedMsg{msg.at, err} })
+		cmd = tea.ExecProcess(msg.viewer, func(err error) tea.Msg { return imageViewedMsg{msg.owner, msg.at, err} })
 	default:
 		im.stage, im.w, im.h = imageShown, msg.img.W, msg.img.H
 		im.id = msg.at%block.MaxImageID + 1

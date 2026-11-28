@@ -7,6 +7,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/keys/hold"
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 // pollEvery bounds how long a hold tick sleeps when the terminal reports no
@@ -14,7 +15,10 @@ import (
 const pollEvery = 20 * time.Millisecond
 
 // holdTickMsg wakes the hold loop. gen says which hold it belongs to.
-type holdTickMsg struct{ gen int }
+type holdTickMsg struct {
+	owner *timing.Engine
+	gen   int
+}
 
 // newHold makes the hold detector for the keymap's hold keys and the current
 // mode (native key release, or only key presses).
@@ -125,11 +129,11 @@ func (m *Model) holdSchedule(fresh bool) tea.Cmd {
 	}
 	wait = max(wait, 0)
 	m.holdGen++
-	gen, clock := m.holdGen, m.clock
+	gen, clock, owner := m.holdGen, m.clock, m.engine
 	return func() tea.Msg {
 		t := clock.NewTimer(wait)
 		<-t.C()
-		return holdTickMsg{gen: gen}
+		return holdTickMsg{owner: owner, gen: gen}
 	}
 }
 
