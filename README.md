@@ -379,14 +379,24 @@ draws plain text without color unless color is on, so it works in Termux.
 |---|---|
 | j, k, down, up | move the cursor |
 | g, G | first row, last row |
-| l, right | open the directory |
-| h, left | close the directory, or go up to the one holding this row |
-| enter | open or close a directory; read a text file; open any other file in the system viewer |
+| l, right | open the directory; on an open one, move to its first row |
+| h, left | close the directory; on a row inside one, go to the directory holding it; on a top-level row, go up to the parent folder |
+| enter | open or close a directory; on `..`, go up; read a text file; open any other file in the system viewer |
 | a | cycle what is listed: text, all, supported |
 | / | filter the listed rows by name (see below) |
 | f | find a file or folder anywhere under the root by fuzzy name |
 | r | show the documents opened last, and back |
 | q, ctrl+c | quit |
+
+**Going up.** The title row ends with the folder being listed. `h` (or `left`)
+on a top-level row that cannot be folded lists the folder above instead, with
+the folder you were in open and under the cursor, so `l` goes back into it. A
+`..` row at the top of the list does the same on Enter; it is not there at the
+filesystem root. The show state, the filter and the folders you had open are
+kept, and a parent that cannot be read gives a message and leaves the list as
+it was. In an explorer opened from the reader, going up works the same and Esc
+still goes back to the document. A folder that is a dot folder or reached
+through a symlink is not listed in its parent, so the cursor cannot land on it.
 
 **Filter.** `/` asks for text and cuts the listed rows to the names that hold
 it, in any case, keeping the folders above a match. It looks only at the rows
