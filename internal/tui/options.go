@@ -75,8 +75,13 @@ type Options struct {
 	// as a message. nil means the host has no explorer.
 	Explore func(Return) (tea.Cmd, error)
 
-	// Copy puts text on the clipboard. nil turns copying off.
+	// Copy puts text on the clipboard. nil turns copying off, unless Clipboard
+	// is set.
 	Copy func(text string) error
+
+	// Clipboard is Copy for a host that lets the program do the writing: it
+	// returns the command that puts text on the clipboard. It wins over Copy.
+	Clipboard func(text string) tea.Cmd
 
 	// Long is how a long token is shown (ticker by default), and LongLen the
 	// width in cells over which a token is long; zero is DefaultLongLen.

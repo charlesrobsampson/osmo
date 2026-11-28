@@ -1,0 +1,138 @@
+package github.com/charlesrobsampson/osmo/reader
+
+type Clock interface {
+	Now() time.Time
+	NewTimer(d time.Duration) Timer
+}
+
+type DoneMsg struct {
+	ID	string
+	Reason	Reason
+	Pos	int
+}
+
+type Heading struct {
+	Index	int
+	Level	int
+	Title	string
+	Parent	int
+}
+
+type HeadingMsg struct {
+	ID	string
+	Heading	Heading
+}
+
+type Model struct {
+	// contains filtered or unexported fields
+}
+
+func FromPath(path string, o Options) (Model, error)
+
+func FromString(text string, o Options) (Model, error)
+
+func New(d *doc.Document, o Options) (Model, error)
+
+func (m *Model) Blur() tea.Cmd
+
+func (m *Model) Focus()
+
+func (m Model) Focused() bool
+
+func (m Model) Heading() (Heading, bool)
+
+func (m Model) Init() tea.Cmd
+
+func (m Model) Needs() Needs
+
+func (m Model) Pos() int
+
+func (m Model) Render() string
+
+func (m *Model) Seek(pos int) tea.Cmd
+
+func (m *Model) SetSize(w, h int)
+
+func (m Model) Update(msg tea.Msg) (Model, tea.Cmd)
+
+func (m Model) View() tea.View
+
+type Needs struct {
+	Mouse		bool
+	KeyRelease	bool
+}
+
+type Options struct {
+	ID	string
+
+	Key	string
+	Store	Store
+
+	Clock	Clock
+
+	Clipboard	func(text string) error
+
+	Viewer	func(path string) *exec.Cmd
+
+	ImageDir	string
+
+	Color	bool
+	Theme	*Theme
+
+	Keys		map[string][]string
+	KeyPreset	string
+
+	Mouse		bool
+	KeyRelease	bool
+
+	StartPos	*int
+	StartTitle	string
+	StartHeading	*int
+
+	WPM	int
+
+	Mode	string
+	Preset	string
+
+	SaveEvery	time.Duration
+
+	Markdown	bool
+}
+
+type Position struct {
+	Pos	int
+	WPM	int
+}
+
+type PositionMsg struct {
+	ID	string
+	Pos	int
+	WPM	int
+}
+
+type Reason int
+
+const (
+	Quit	Reason	= iota
+
+	QuitWithoutSaving
+)
+
+type Store interface {
+	Load(key string, words int) (Position, bool)
+	Save(key string, p Position) error
+}
+
+func DirStore(dir string) Store
+
+type Theme struct {
+	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame	int
+	TreeNumbers, TreeNumberCurrent								int
+	Decision, Guess										int
+}
+
+type Timer interface {
+	C() <-chan time.Time
+	Stop() bool
+}
+
