@@ -1,0 +1,11 @@
+func Cmd(req edit.Request) tea.Cmd
+
+type DoneMsg struct {
+	Result edit.Result
+	Err    error
+}
+
+type SavedMsg struct {
+	Result edit.Result
+}
+
