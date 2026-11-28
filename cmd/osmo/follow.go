@@ -219,7 +219,14 @@ func (t *tail) Read() ([]byte, bool, bool, error) {
 }
 
 func (t *tail) readMore() ([]byte, error) {
-	buf := make([]byte, followChunk)
+	info, err := t.file.Stat()
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", t.path, err)
+	}
+	if info.Size() <= t.off {
+		return nil, nil
+	}
+	buf := make([]byte, min(info.Size()-t.off, followChunk))
 	n, err := t.file.ReadAt(buf, t.off)
 	t.off += int64(n)
 	if err != nil && !errors.Is(err, io.EOF) {
