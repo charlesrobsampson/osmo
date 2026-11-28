@@ -83,10 +83,17 @@ func (m Model) blockRowsAt(pos, rows, width int) []string {
 
 // rowBelowBlocks is the row the current word goes on: the reader's row, or lower
 // when the blocks before it, and gap blank rows, do not fit above it, so the block
-// the reader stopped at is whole. The rows left are shared between the text
+// the reader stopped at is whole; at the end of the text, higher when blocks come after the last word. The rows left are shared between the text
 // before the block and what follows the word.
 func (m Model) rowBelowBlocks(pos, rows, width, gap int) int {
 	row := wordRow(rows)
+	if end := m.doc.WordCount(); m.engine.Pos() >= end {
+		// blocks after the last word are below it: leave them room
+		if below := len(m.blockRowsAt(end, rows, width)); below > 0 {
+			row = min(row, max(rows-1-below-gap, 0))
+		}
+		return row
+	}
 	if above := len(m.blockRowsAt(pos, rows, width)); above > 0 && above+gap > row {
 		row = min(above+gap+max(rows-above-gap-1, 0)/2, rows-1)
 	}

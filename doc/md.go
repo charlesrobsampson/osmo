@@ -22,7 +22,9 @@ var mdParser = goldmark.New(goldmark.WithExtensions(extension.Table)).Parser()
 //
 // Paragraphs, list items and headings give words (a heading's title is part of the
 // word stream and is its own paragraph and sentence). Inline markup gives its text
-// only: a link gives its label, a code span its text, a known inline HTML tag (<br>, <kbd>) nothing but a space for <br>, and any other tag (<request>) its own text. Tables,
+// only: a link gives its label and a code span its text. Raw inline HTML that
+// Markdown allows (<br>, <kbd>) gives no text of its own, a space for <br>; any
+// other tag (<request>) is the writer's own text, brackets included. Tables,
 // fenced and indented code, fenced diagrams and images are Blocks with no words.
 // An image inside a paragraph ends that paragraph, so a block is never inside a run
 // of words. A YAML front matter block at the very start is dropped. Input is cleaned

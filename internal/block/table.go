@@ -134,9 +134,10 @@ func wrap(s string, w int) []string {
 
 // Lines draws the table in the window: the header and its rule stay on top
 // while the rows below scroll a line at a time, and Col is the first column
-// shown. A cell wider than its column wraps, so the row takes more lines, unless NoWrap cuts it. The
-// widest columns narrow until the table fits the width, and it scrolls
-// sideways only when the columns do not fit even at minColumn.
+// shown. A cell wider than its column wraps, so the row takes more lines,
+// unless NoWrap cuts it. The widest columns narrow until the table fits the
+// width, and it scrolls sideways only when the columns do not fit even at
+// minColumn.
 func (t Table) Lines(v View) ([]Line, Max) {
 	widths := make([]int, len(t.Header))
 	for i := range widths {
@@ -186,11 +187,15 @@ func (t Table) Lines(v View) ([]Line, Max) {
 	}
 	col := min(max(v.Col, 0), maxCol)
 
+	cut := false
 	draw := func(cells []string, class Class) []Line {
 		wrapped := make([][]string, len(cells))
 		height := 1
 		for i, c := range cells {
 			wrapped[i] = []string{c}
+			if v.NoWrap && cond.StringWidth(c) > widths[i] {
+				cut = true
+			}
 			if !v.NoWrap {
 				wrapped[i] = wrap(c, widths[i])
 			}
@@ -231,7 +236,7 @@ func (t Table) Lines(v View) ([]Line, Max) {
 	if len(head) >= v.Height {
 		pinned, rows = nil, append(head, rows...)
 	}
-	limit := Max{Row: max(len(rows)-max(v.Height-len(pinned), 1), 0), Col: maxCol}
+	limit := Max{Row: max(len(rows)-max(v.Height-len(pinned), 1), 0), Col: maxCol, Cut: cut}
 	out := append(pinned, rows[min(max(v.Row, 0), limit.Row):]...)
 	return out[:min(len(out), max(v.Height, 0))], limit
 }

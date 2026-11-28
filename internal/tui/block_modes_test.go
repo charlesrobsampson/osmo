@@ -271,3 +271,81 @@ func TestPageModeDoesNotReadPastABlockWhileItsCommandsRun(t *testing.T) {
 		})
 	}
 }
+
+func TestBlockAfterTheLastWordIsStoppedAtAndOpens(t *testing.T) {
+	tall := "one two.\n\n```\n" + strings.Repeat("a line of code\n", 30) + "```\n"
+	wide := "one two.\n\n| " + strings.Repeat("column | ", 12) + "z |\n|" + strings.Repeat("---|", 13) + "\n| " + strings.Repeat("v | ", 12) + "end |\n"
+	for name, src := range map[string]string{"tall code": tall, "wide table": wide} {
+		for _, mode := range []string{"page", "scroll"} {
+			t.Run(name+" "+mode, func(t *testing.T) {
+				m := resize(t, newBlockTest(t, src, Options{Mode: mode}), 60, 12)
+				m = key(t, m, space)
+				if _, ok := m.blockStop(); !ok || m.Playing() {
+					t.Fatalf("the reader stops at the block after the last word:\n%s", m.Render())
+				}
+				if got := m.Render(); !strings.Contains(got, "... b to view") {
+					t.Errorf("the cut block says b opens it:\n%s", got)
+				}
+				m = key(t, m, bKey)
+				if got := m.Render(); !strings.Contains(got, "space resumes") {
+					t.Errorf("b opens it:\n%s", got)
+				}
+			})
+		}
+	}
+}
+
+func TestBOpensTheBlockJustReadPast(t *testing.T) {
+	for _, mode := range []string{"pivot", "ticker", "page", "scroll"} {
+		t.Run(mode, func(t *testing.T) {
+			m := resize(t, newBlockTest(t, "one two.\n\n| a |\n|---|\n| 1 |\n\nthree four five.\n", Options{Mode: mode}), 60, 12)
+			m = atBlock(t, m, 0)
+			m = key(t, m, space) // past the block, then on to the end or the next stop
+			m.engine.Seek(3)
+			m, _ = send(t, m, tea.WindowSizeMsg{Width: 60, Height: 12})
+			if got := m.Render(); strings.Contains(got, "b to view") {
+				t.Fatalf("the placeholder has gone by:\n%s", got)
+			}
+			m = key(t, m, bKey)
+			if got := m.Render(); !strings.Contains(got, "space resumes") || !strings.Contains(got, "a") {
+				t.Fatalf("b opens the block behind the reader:\n%s", got)
+			}
+			m = key(t, m, escape)
+			if m.engine.Pos() != 3 || strings.Contains(m.Render(), "space resumes") {
+				t.Errorf("esc goes back to the same word, pos %d:\n%s", m.engine.Pos(), m.Render())
+			}
+		})
+	}
+}
+
+func TestWideTableInPageSaysBOpensTheWhole(t *testing.T) {
+	src := "| name | note |\n|---|---|\n| alpha | " + strings.Repeat("word ", 30) + "|\n\nafter.\n"
+	m := resize(t, newBlockTest(t, src, Options{Mode: "page"}), 60, 12)
+	m = atBlock(t, m, 0)
+	if got := m.Render(); !strings.Contains(got, "... b to view") {
+		t.Errorf("a cut cell says b opens it:\n%s", got)
+	}
+}
+
+func TestOpenTableLabelCountsDataRows(t *testing.T) {
+	m := resize(t, newBlockTest(t, "| a | b |\n|---|---|\n"+strings.Repeat("| x | y |\n", 9)), 60, 12)
+	if got := key(t, m, bKey).Render(); !strings.Contains(got, "[table 2x9]") {
+		t.Errorf("label counts the 9 rows, not the header:\n%s", got)
+	}
+}
+
+func BenchmarkRenderBesideALargeCodeBlock(b *testing.B) {
+	src := "one two.\n\n```go\n" + strings.Repeat("func f() { return 1 } // a comment\n", 2000) + "```\n\nthree four.\n"
+	for _, mode := range []string{"page", "scroll"} {
+		b.Run(mode, func(b *testing.B) {
+			m := newBlockTest(b, src, Options{Mode: mode, Color: true})
+			m.engine.Seek(2)
+			next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+			m = next.(Model)
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				_ = m.Render()
+			}
+		})
+	}
+}

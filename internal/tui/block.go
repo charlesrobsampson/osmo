@@ -60,7 +60,8 @@ const blockExt = "block"
 // not have been resumed past yet.
 type blockState struct {
 	passed int
-	open   bool // the block's source is showing
+	open   bool // a block's source is showing
+	openAt int  // the index of that block; the one behind the reader when b reopened it
 	scroll int  // first source line shown
 	col    int  // first column (table) or cell (code) shown
 	at     int  // the position last synced to, to tell a move back
@@ -80,6 +81,18 @@ func (m Model) blockStop() (doc.Block, bool) {
 		return b, true
 	}
 	return doc.Block{}, false
+}
+
+// lastPassed is the index of the nearest block behind the reader that is drawn
+// or shown, so b can open it after the placeholder has gone by.
+func (m Model) lastPassed() (int, bool) {
+	st := ext[blockState](m, blockExt)
+	for i := st.passed - 1; i >= 0; i-- {
+		if b, _ := m.doc.Block(i); st.modes[b.Kind] != BlockSkip {
+			return i, true
+		}
+	}
+	return 0, false
 }
 
 // otherViewOpen says another feature has the keyboard or the reader's area. A
@@ -107,7 +120,7 @@ func (m Model) syncBlocks() Model {
 		st.passed++
 	}
 	stopped := st.passed < blocks.BlockCount() && at(st.passed).Pos == pos
-	if !stopped {
+	if st.open && st.openAt == st.passed && !stopped {
 		st.open = false
 	}
 	if stopped && m.playing && m.inlineBlocks() {
@@ -152,7 +165,7 @@ func (m Model) blockLabel(b doc.Block) string {
 	case doc.BlockTable:
 		header := strings.Trim(strings.TrimSpace(lines[0]), "|")
 		cols := strings.Count(header, "|") - strings.Count(header, `\|`) + 1
-		parts = append(parts, fmt.Sprintf("%d%s%d", cols, times, max(len(lines)-1, 1)))
+		parts = append(parts, fmt.Sprintf("%d%s%d", cols, times, max(len(lines)-2, 0)))
 	case doc.BlockCode:
 		if b.Lang != "" {
 			parts = append(parts, b.Lang)
@@ -275,7 +288,7 @@ func (m Model) inlineBlock(b doc.Block, rows, width int) []string {
 		return []string{label + strings.Repeat(" ", width-cellWidth(label))}
 	}
 	out, limit := m.blockDraw(b, block.View{Width: width, Height: rows, Unicode: m.opts.Color, NoWrap: true}, true)
-	if limit.Row > 0 || limit.Col > 0 {
+	if limit.Row > 0 || limit.Col > 0 || limit.Cut {
 		more := "… b to view"
 		if !m.opts.Color {
 			more = "... b to view"
@@ -349,16 +362,25 @@ func (m Model) readerSize() (rows, width int) {
 // take space for play, so it is read here first. In the streaming modes space
 // is left to the keymap: it plays on, past the placeholder.
 func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
-	b, ok := m.blockStop()
+	st := ext[blockState](m, blockExt)
+	name := keyName(msg)
+	act := m.keymap[name]
+	view := act == keys.BlockView
+	b, atStop := m.blockStop()
+	idx, ok := st.passed, atStop
+	switch {
+	case st.open:
+		b, ok = m.doc.Block(st.openAt)
+		idx = st.openAt
+	case !atStop && view:
+		idx, ok = m.lastPassed()
+		b, _ = m.doc.Block(idx)
+	}
 	if !ok || m.otherViewOpen() {
 		return m, nil, false
 	}
-	st := ext[blockState](m, blockExt)
-	name := keyName(msg)
 	treeKeys := m.treeShown()
 	play, step := name == "space", name == "enter" && !treeKeys
-	act := m.keymap[name]
-	view := act == keys.BlockView
 	// A table moves a column at a time so none is left half hidden at the edge.
 	sideways, colStep := b.Kind == doc.BlockTable || b.Kind == doc.BlockCode, 8
 	if b.Kind == doc.BlockTable {
@@ -366,15 +388,15 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	}
 	switch {
 	case !st.open && (view || step && !m.inlineBlocks()):
-		st.open, st.scroll, st.col = true, 0, 0
+		st.open, st.openAt, st.scroll, st.col = true, idx, 0, 0
 		m.treeFocus = false
 		m.stop()
 		if b.Kind == doc.BlockImage {
-			st.image = imageState{stage: imageLoading, at: st.passed}
+			st.image = imageState{stage: imageLoading, at: idx}
 			setExt(&m, blockExt, st)
-			return m, m.loadImage(b, st.passed), true
+			return m, m.loadImage(b, idx), true
 		}
-	case !st.open && m.inlineBlocks() && (play || step):
+	case !st.open && atStop && m.inlineBlocks() && (play || step):
 		st.passed++
 		setExt(&m, blockExt, st)
 		m.endHold()
@@ -385,7 +407,9 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		return next, cmd, true
 	case st.open && (play || step):
 		st.open = false
-		st.passed++
+		if idx == st.passed {
+			st.passed++
+		}
 		setExt(&m, blockExt, st)
 		m.endHold()
 		if step {
@@ -422,8 +446,12 @@ func init() {
 		key:     func(m Model, msg tea.KeyPressMsg) (Model, tea.Cmd, bool) { return m.blockKey(msg) },
 		modal:   func(m Model) bool { return ext[blockState](m, blockExt).open },
 		body: func(m Model, rows, width int) ([]string, bool) {
+			st := ext[blockState](m, blockExt)
 			b, ok := m.blockStop()
-			if !ok || m.otherViewOpen() || !ext[blockState](m, blockExt).open && m.inlineBlocks() {
+			if st.open {
+				b, ok = m.doc.Block(st.openAt)
+			}
+			if !ok || m.otherViewOpen() || !st.open && m.inlineBlocks() {
 				return nil, false
 			}
 			return m.blockRows(b, rows, width), true

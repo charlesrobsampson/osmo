@@ -46,7 +46,13 @@ type View struct {
 }
 
 // Max is the last Row and Col that still fill the window.
-type Max struct{ Row, Col int }
+//
+// Cut says text is hidden that scrolling cannot bring in: a table cell cut
+// to its column because the view says not to wrap.
+type Max struct {
+	Row, Col int
+	Cut      bool
+}
 
 func (v View) marker() string {
 	if v.Unicode {
