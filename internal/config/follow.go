@@ -3,8 +3,10 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // followGroup is the key of the object that holds the follow mode settings.
@@ -14,6 +16,7 @@ const followGroup = "follow"
 // itself as one that probably needs a decision.
 type Follow struct {
 	Patterns []string
+	Names    map[string]string
 }
 
 // defaultFollowPatterns are Go regular expressions, matched against the whole
@@ -36,11 +39,55 @@ func (c Config) FollowPatterns() []string {
 	return slices.Clone(c.Follow.Patterns)
 }
 
+// FollowNames is the display name of each role, as follow.names gives them, or none.
+func (c Config) FollowNames() map[string]string {
+	if c.Follow == nil {
+		return map[string]string{}
+	}
+	return maps.Clone(c.Follow.Names)
+}
+
+func readNames(dec *json.Decoder, text []byte, line int) (map[string]string, error) {
+	const key = followGroup + ".names"
+	if open, err := dec.Token(); err != nil {
+		return nil, syntaxError(text, err, key)
+	} else if open != json.Delim('{') {
+		return nil, &Error{Line: line, Key: key, Msg: "want an object from role to display name"}
+	}
+	names := map[string]string{}
+	for dec.More() {
+		role, line, err := readName(dec, text, key)
+		if err != nil {
+			return nil, err
+		}
+		roleKey := key + "." + role
+		var name string
+		if err := dec.Decode(&name); err != nil {
+			return nil, &Error{Line: line, Key: roleKey, Msg: "want text, the name to show for this role"}
+		}
+		switch _, again := names[role]; {
+		case strings.TrimSpace(role) == "":
+			return nil, &Error{Line: line, Key: key, Msg: "a role is not empty"}
+		case again:
+			return nil, &Error{Line: line, Key: roleKey, Msg: "key given twice"}
+		case strings.TrimSpace(name) == "":
+			return nil, &Error{Line: line, Key: roleKey, Msg: "a name must not be empty"}
+		case strings.ContainsAny(name, "\r\n"):
+			return nil, &Error{Line: line, Key: roleKey, Msg: "a name is one line"}
+		}
+		names[role] = name
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, syntaxError(text, err, key)
+	}
+	return names, nil
+}
+
 func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 	if open, err := dec.Token(); err != nil {
 		return syntaxError(text, err, followGroup)
 	} else if open != json.Delim('{') {
-		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns and show"}
+		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns, names, show and speaker"}
 	}
 	section := Follow{}
 	seen := map[string]bool{}
@@ -56,7 +103,15 @@ func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 		seen[name] = true
 		var raw json.RawMessage
 		switch name {
-		case "show":
+		case "names":
+			names, err := readNames(dec, text, line)
+			if err != nil {
+				return err
+			}
+			section.Names = names
+			cfg.Follow = &section
+			continue
+		case "show", "speaker":
 			if err := dec.Decode(&raw); err != nil {
 				return syntaxError(text, err, key)
 			}
