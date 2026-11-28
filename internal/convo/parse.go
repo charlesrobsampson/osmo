@@ -32,6 +32,8 @@ type Turn struct {
 	Role          string
 	ID            string
 	NeedsDecision bool
+	Declined      bool // the producer said needs_decision is false, so no heuristic may say otherwise
+	Guess         bool // a follow pattern matched; never set with NeedsDecision or Declined
 	Heading       int
 	Words         doc.Span
 }
@@ -54,7 +56,10 @@ type Result struct {
 type rawTurn struct {
 	role, id      string
 	needsDecision bool
+	declined      bool
+	guess         bool
 	text          string
+	line          int // index of the marker line, or of the first line for text before any marker
 }
 
 // Parse reads r to the end. A malformed line is reported in Result.Problems and
@@ -98,28 +103,37 @@ func Parse(r io.Reader, f Format) (*Result, error) {
 
 	res := &Result{Doc: &doc.Document{}, Problems: problems}
 	for _, t := range turns {
-		d, err := doc.ParseText(strings.NewReader(t.text))
-		if err != nil {
-			return nil, fmt.Errorf("parse turn %d: %w", len(res.Turns)+1, err)
+		if err := res.addTurn(t); err != nil {
+			return nil, err
 		}
-		words, sentences, paragraphs := len(res.Doc.Words), len(res.Doc.Sentences), len(res.Doc.Paragraphs)
-		for _, w := range d.Words {
-			w.Sentence += sentences
-			w.Paragraph += paragraphs
-			res.Doc.Words = append(res.Doc.Words, w)
-		}
-		for _, sp := range d.Sentences {
-			res.Doc.Sentences = append(res.Doc.Sentences, doc.Span{Start: sp.Start + words, End: sp.End + words})
-		}
-		for _, sp := range d.Paragraphs {
-			res.Doc.Paragraphs = append(res.Doc.Paragraphs, doc.Span{Start: sp.Start + words, End: sp.End + words})
-		}
-		res.Turns = append(res.Turns, Turn{
-			Role: t.role, ID: t.id, NeedsDecision: t.needsDecision,
-			Heading: len(res.Doc.Headings),
-			Words:   doc.Span{Start: words, End: len(res.Doc.Words)},
-		})
-		res.Doc.Headings = append(res.Doc.Headings, doc.Heading{Level: 1, Title: t.role, Pos: words, Parent: -1})
 	}
 	return res, nil
+}
+
+// addTurn parses one turn's text and appends it as the next section. It is the
+// one place a turn becomes words and a heading, shared by Parse and Follower.
+func (r *Result) addTurn(t rawTurn) error {
+	d, err := doc.ParseText(strings.NewReader(t.text))
+	if err != nil {
+		return fmt.Errorf("parse turn %d: %w", len(r.Turns)+1, err)
+	}
+	words, sentences, paragraphs := len(r.Doc.Words), len(r.Doc.Sentences), len(r.Doc.Paragraphs)
+	for _, w := range d.Words {
+		w.Sentence += sentences
+		w.Paragraph += paragraphs
+		r.Doc.Words = append(r.Doc.Words, w)
+	}
+	for _, sp := range d.Sentences {
+		r.Doc.Sentences = append(r.Doc.Sentences, doc.Span{Start: sp.Start + words, End: sp.End + words})
+	}
+	for _, sp := range d.Paragraphs {
+		r.Doc.Paragraphs = append(r.Doc.Paragraphs, doc.Span{Start: sp.Start + words, End: sp.End + words})
+	}
+	r.Turns = append(r.Turns, Turn{
+		Role: t.role, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
+		Heading: len(r.Doc.Headings),
+		Words:   doc.Span{Start: words, End: len(r.Doc.Words)},
+	})
+	r.Doc.Headings = append(r.Doc.Headings, doc.Heading{Level: 1, Title: t.role, Pos: words, Parent: -1})
+	return nil
 }

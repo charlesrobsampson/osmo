@@ -7,6 +7,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
+	"github.com/charlesrobsampson/osmo/internal/convo"
 	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -90,6 +91,12 @@ type Options struct {
 	// neither, an image shows as its alt text and path.
 	Caps        caps.Caps
 	ImageOpener block.Opener
+
+	// Conversation is the conversation being followed, which is Doc's source,
+	// and Feed brings its changes. Conversation nil turns follow mode off. A nil
+	// Feed follows nothing more: the turns are marked and can be jumped to.
+	Conversation *convo.Result
+	Feed         Feed
 
 	// Mouse asks the terminal to report clicks and the wheel. A terminal that
 	// reports them selects text with Shift held.

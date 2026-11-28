@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/convo"
 	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
@@ -202,12 +203,21 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	var d *doc.Document
 	var err error
 	path := src.path
-	if src.kind == fromStdin {
+	var conversation *convo.Result
+	var following *feed
+	switch {
+	case src.kind == followFile || src.kind == followStdin:
+		conversation, following, err = openFollow(src, cfg, env)
+		if following != nil {
+			defer following.Close()
+			d = conversation.Doc
+		}
+	case src.kind == fromStdin:
 		if env.stdin == nil {
 			return readEnd{}, errors.New("no standard input")
 		}
 		d, err = parseInput(env.stdin, stdinName, false)
-	} else {
+	default:
 		d, err = loadDocument(path)
 	}
 	if err != nil {
@@ -282,6 +292,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	// with an image asks.
 	if env.caps != nil && slices.ContainsFunc(d.Blocks, func(b doc.Block) bool { return b.Kind == doc.BlockImage }) {
 		topts.Caps = env.caps()
+	}
+	if following != nil {
+		topts.Conversation, topts.Feed = conversation, following
 	}
 	topts.ImageOpener = env.opener
 	topts.Color, topts.AltScreen, topts.Save, topts.Copy = color, altScreen, save, env.copy

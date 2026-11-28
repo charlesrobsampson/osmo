@@ -14,6 +14,7 @@ import (
 type Theme struct {
 	Word, Pivot, Guide, Context, Status, Title, Keyword, String, Number, Comment, Frame int
 	TreeNumbers, TreeNumberCurrent                                                      int
+	Decision, Guess                                                                     int // turns that need a decision, said or guessed
 }
 
 // DefaultTheme is the theme of Options that leave Theme out.
@@ -23,6 +24,7 @@ func DefaultTheme() Theme {
 		Guide: 244, Context: 244, Status: 244, Title: 244, Comment: 244, Frame: 244,
 		Keyword: 5, String: 2, Number: 6,
 		TreeNumbers: 244, TreeNumberCurrent: 1,
+		Decision: 3, Guess: 6,
 	}
 }
 
