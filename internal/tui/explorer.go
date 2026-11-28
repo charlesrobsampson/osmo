@@ -41,13 +41,14 @@ type Explorer struct {
 	width    int
 	height   int
 
-	mode    explorerMode
-	input   string             // the filter or the query being typed
-	query   int                // which find the answer is for: an older answer is dropped
-	stop    context.CancelFunc // ends the find running for query; nil when none
-	matches []explorer.Match   // what find found
-	recents []string
-	pick    int // the cursor in the matches or the recents
+	mode      explorerMode
+	input     string             // the filter or the query being typed
+	query     int                // which find the answer is for: an older answer is dropped
+	stop      context.CancelFunc // ends the find running for query; nil when none
+	matches   []explorer.Match   // what find found
+	truncated bool               // find had more matches than it lists
+	recents   []string
+	pick      int // the cursor in the matches or the recents
 }
 
 type explorerMode int
@@ -98,7 +99,7 @@ func (e Explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		e.progress[msg.path] = msg
 	case explorerFoundMsg:
 		if msg.query == e.query {
-			e.matches, e.pick = msg.Matches, 0
+			e.matches, e.pick, e.truncated = msg.Matches, 0, msg.Truncated
 		}
 	case explorerViewedMsg:
 		if msg.err != nil {
@@ -224,7 +225,7 @@ func (e Explorer) retext() (Explorer, tea.Cmd) {
 		return e, nil
 	}
 	e = e.supersede()
-	e.matches, e.pick = nil, 0
+	e.matches, e.pick, e.truncated = nil, 0, false
 	if e.input == "" {
 		return e, nil
 	}
@@ -392,6 +393,9 @@ func (e Explorer) footer() string {
 	case filtering:
 		return "type to filter  enter keep  esc clear"
 	case finding:
+		if e.truncated {
+			return fmt.Sprintf("only the best %d are listed: type more to narrow  esc back", explorer.MaxFindResults)
+		}
 		return "type to find  up/down choose  enter open  esc back"
 	case recent:
 		return "j/k move  enter open  r back  q quit"

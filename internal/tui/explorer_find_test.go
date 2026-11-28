@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"fmt"
+	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -262,4 +264,18 @@ func TestExplorerFindStopsWhenTheQueryChanges(t *testing.T) {
 		t.Errorf("the search for the old query went on: %#v", found)
 	}
 	_ = m
+}
+
+func TestExplorerFindSaysWhenItListsOnlyTheBest(t *testing.T) {
+	files := map[string]string{}
+	for i := range explorer.MaxFindResults + 5 {
+		files[fmt.Sprintf("a%03d.md", i)] = "words"
+	}
+	_, e := newExplorerRig(t, files)
+	if e = e.keys(t, "f", "a"); !has(e, "only the best 200") {
+		t.Errorf("no hint that the list is cut:\n%s", e.screen())
+	}
+	if e = e.keys(t, "0", "0", "1"); has(e, "only the best") {
+		t.Errorf("the hint stayed for a short list:\n%s", e.screen())
+	}
 }
