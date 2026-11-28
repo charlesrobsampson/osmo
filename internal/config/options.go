@@ -9,14 +9,16 @@ import (
 // names so the package stays below the reader; the program turns them into the
 // reader's own types.
 type Config struct {
-	WPM           int
-	CommaMult     float64
-	SentenceMult  float64
-	ParagraphMult float64
-	LongWordLen   int
-	LongWordMult  float64
-	PartLen       int
-	BlockSeconds  float64
+	WPM               int
+	CommaMult         float64
+	ClauseMult        float64
+	SentenceMult      float64
+	ParagraphMult     float64
+	LongWordLen       int
+	LongWordMult      float64
+	PartLen           int
+	BlockSeconds      float64
+	LongSentenceWords int
 
 	Long        string
 	LongLen     int
@@ -67,30 +69,32 @@ type Config struct {
 // Default is the config of a user with no file.
 func Default() Config {
 	return Config{
-		WPM:           300,
-		CommaMult:     1.5,
-		SentenceMult:  2,
-		ParagraphMult: 3,
-		LongWordLen:   9,
-		LongWordMult:  1.3,
-		PartLen:       0,
-		BlockSeconds:  10,
-		Long:          "ticker",
-		LongLen:       14,
-		Mode:          "pivot",
-		Preset:        "quiet",
-		Title:         "name",
-		TreeNumbers:   "off",
-		Color:         "auto",
-		AltScreen:     "auto",
-		SaveSeconds:   30,
-		FollowShow:    "text",
-		FollowSpeaker: "words",
-		BlockTable:    "pause",
-		BlockCode:     "pause",
-		BlockImage:    "pause",
-		BlockDiagram:  "pause",
-		Colors:        defaultColors(),
+		WPM:               300,
+		CommaMult:         1.5,
+		ClauseMult:        1.75,
+		SentenceMult:      2,
+		ParagraphMult:     3,
+		LongWordLen:       9,
+		LongWordMult:      1.3,
+		PartLen:           0,
+		BlockSeconds:      10,
+		LongSentenceWords: 40,
+		Long:              "ticker",
+		LongLen:           14,
+		Mode:              "pivot",
+		Preset:            "quiet",
+		Title:             "name",
+		TreeNumbers:       "off",
+		Color:             "auto",
+		AltScreen:         "auto",
+		SaveSeconds:       30,
+		FollowShow:        "text",
+		FollowSpeaker:     "words",
+		BlockTable:        "pause",
+		BlockCode:         "pause",
+		BlockImage:        "pause",
+		BlockDiagram:      "pause",
+		Colors:            defaultColors(),
 	}
 }
 
@@ -120,8 +124,12 @@ var options = slices.Concat(fileOptions, colorOptions)
 var fileOptions = []option{
 	{"wpm", "Words per minute to start at. A saved speed for a document wins.",
 		func(c *Config) any { return &c.WPM }, 1, 2000, nil},
-	{"comma_mult", "How many times longer a word is shown after a comma, semicolon, colon or dash. 1 means no pause.",
+	{"comma_mult", "How many times longer a word is shown after a comma, semicolon, colon or dash. 1 means no pause. See clause_mult for the clause pause.",
 		func(c *Config) any { return &c.CommaMult }, 1, 100, nil},
+	{"clause_mult", "The same for a word ending in a semicolon or colon, and for a lone \u00b7. Never less than the comma pause. 1 means no extra pause, and no pause inside long sentences.",
+		func(c *Config) any { return &c.ClauseMult }, 1, 100, nil},
+	{"long_sentence_words", "Words from which a sentence counts as long and gets a small pause after every 25 words that have no pause. 0 turns it off.",
+		func(c *Config) any { return &c.LongSentenceWords }, 0, noMax, nil},
 	{"sentence_mult", "The same for the last word of a sentence.",
 		func(c *Config) any { return &c.SentenceMult }, 1, 100, nil},
 	{"paragraph_mult", "The same for the last word of a paragraph.",

@@ -71,9 +71,10 @@ func (e *Engine) build() {
 	e.delays = make([]time.Duration, n)
 	e.cum = make([]time.Duration, n+1)
 	e.parts = map[int][]time.Duration{}
+	pauses := e.cfg.pauses(e.doc)
 	for i := 0; i < n; i++ {
-		e.delays[i] = e.cfg.delay(e.doc, i)
-		if parts := e.cfg.partDelays(e.doc, i); parts != nil {
+		e.delays[i] = e.cfg.delay(e.doc, i, pauses[i])
+		if parts := e.cfg.partDelays(e.doc, i, pauses[i]); parts != nil {
 			e.parts[i] = parts
 			e.delays[i] = 0
 			for _, p := range parts {

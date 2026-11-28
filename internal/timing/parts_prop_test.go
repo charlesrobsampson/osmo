@@ -72,8 +72,9 @@ func TestPropWholeTimingIgnoresParts(t *testing.T) {
 		cfg := genConfig().Draw(t, "cfg")
 		cfg.PartLen = 0
 		e := New(d, cfg, NewAutoClock())
+		pauses := e.Config().pauses(d)
 		for pos := range d.Words() {
-			if got := e.Delay(pos); got != e.Config().delay(d, pos) {
+			if got := e.Delay(pos); got != e.Config().delay(d, pos, pauses[pos]) {
 				t.Fatalf("Delay(%d) = %v with parts off", pos, got)
 			}
 		}

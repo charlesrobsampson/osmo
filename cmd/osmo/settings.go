@@ -15,14 +15,16 @@ func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Se
 
 func timingConfig(c config.Config) timing.Config {
 	return timing.Config{
-		WPM:           c.WPM,
-		CommaMult:     c.CommaMult,
-		SentenceMult:  c.SentenceMult,
-		ParagraphMult: c.ParagraphMult,
-		LongWordLen:   c.LongWordLen,
-		LongWordMult:  c.LongWordMult,
-		PartLen:       c.PartLen,
-		BlockEstimate: seconds(c.BlockSeconds),
+		WPM:               c.WPM,
+		CommaMult:         c.CommaMult,
+		ClauseMult:        c.ClauseMult,
+		SentenceMult:      c.SentenceMult,
+		ParagraphMult:     c.ParagraphMult,
+		LongWordLen:       c.LongWordLen,
+		LongWordMult:      c.LongWordMult,
+		PartLen:           c.PartLen,
+		BlockEstimate:     seconds(c.BlockSeconds),
+		LongSentenceWords: c.LongSentenceWords,
 	}
 }
 

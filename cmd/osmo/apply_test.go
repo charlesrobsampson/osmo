@@ -77,6 +77,21 @@ func timeLeft(t *testing.T, view string) time.Duration {
 	return min + sec
 }
 
+const clauseText = "alpha; beta: gamma · delta epsilon zeta eta theta\n"
+
+func TestFileClauseTimingChangesTheTimeLeft(t *testing.T) {
+	left := func(cfg string) time.Duration {
+		return timeLeft(t, runConfigured(t, cfg, nil, write(t, "a.md", clauseText)).view(t))
+	}
+	base := left(`{"wpm": 60}`)
+	if got := left(`{"wpm": 60, "clause_mult": 1}`); got >= base {
+		t.Errorf("clause_mult 1 left %v, default %v; want less", got, base)
+	}
+	if got := left(`{"wpm": 60, "clause_mult": 4}`); got <= base {
+		t.Errorf("clause_mult 4 left %v, default %v; want more", got, base)
+	}
+}
+
 const timedText = "one, two, three. Four five, extraordinary six.\n\nseven eight\n\nnine\n"
 
 func TestFileTimingChangesTheTimeLeft(t *testing.T) {
