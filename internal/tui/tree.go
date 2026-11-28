@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/layout"
 )
@@ -30,23 +30,23 @@ const (
 // when there are none the first words of each paragraph. Value is the position
 // of the first word of the section.
 func treeItems(d *doc.Document) []listItem {
-	if len(d.Headings) > 0 {
-		items := make([]listItem, len(d.Headings))
-		for i, h := range d.Headings {
-			items[i] = listItem{Text: h.Title, Level: h.Level, Value: h.Pos}
+	if d.HeadingCount() > 0 {
+		items := make([]listItem, 0, d.HeadingCount())
+		for _, h := range d.Headings() {
+			items = append(items, listItem{Text: h.Title, Level: h.Level, Value: h.Pos})
 		}
 		return items
 	}
 	var items []listItem
-	for _, p := range d.Paragraphs {
-		if p.End <= p.Start || p.Start >= len(d.Words) {
+	for _, p := range d.Paragraphs() {
+		if p.End <= p.Start || p.Start >= d.WordCount() {
 			continue
 		}
-		end := min(p.End, len(d.Words))
+		end := min(p.End, d.WordCount())
 		n := min(end-p.Start, fallbackWords)
 		words := make([]string, n)
 		for i := range words {
-			words[i] = d.Words[p.Start+i].Text
+			words[i] = d.WordText(p.Start + i)
 		}
 		text := strings.Join(words, " ")
 		if end-p.Start > fallbackWords {

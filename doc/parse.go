@@ -49,18 +49,18 @@ func (d *Document) addParagraph(text string) {
 	if len(texts) == 0 {
 		return
 	}
-	para := len(d.Paragraphs)
-	start := len(d.Words)
+	para := len(d.paragraphs)
+	start := len(d.words)
 	sentStart := start
 	for i, t := range texts {
-		d.Words = append(d.Words, Word{Text: t, Sentence: len(d.Sentences), Paragraph: para})
+		d.words = append(d.words, Word{Text: t, Sentence: len(d.sentences), Paragraph: para})
 		last := i == len(texts)-1
 		if last || (endsSentence(t) && !startsLower(texts[i+1])) {
-			d.Sentences = append(d.Sentences, Span{sentStart, len(d.Words)})
-			sentStart = len(d.Words)
+			d.sentences = append(d.sentences, Span{sentStart, len(d.words)})
+			sentStart = len(d.words)
 		}
 	}
-	d.Paragraphs = append(d.Paragraphs, Span{start, len(d.Words)})
+	d.paragraphs = append(d.paragraphs, Span{start, len(d.words)})
 }
 
 // splitDashes cuts a token after each run of em-dashes that has text on both sides.

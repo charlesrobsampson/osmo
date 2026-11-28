@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -40,14 +39,13 @@ func (m Model) statsFacts() statsFacts {
 		},
 		readDone: pos, readTotal: n,
 	}
-	h := m.doc.Headings
-	at := sort.Search(len(h), func(i int) bool { return h[i].Pos > pos })
+	at := m.headingAfter(pos)
 	if at == 0 {
 		return f
 	}
-	start, end := h[at-1].Pos, n
-	if at < len(h) {
-		end = h[at].Pos
+	start, end, parts := m.heading(at-1).Pos, n, m.doc.HeadingCount()
+	if at < parts {
+		end = m.heading(at).Pos
 	}
 	afterSection := m.left(end)
 	inSection := func(from int) timing.Left {
@@ -57,8 +55,8 @@ func (m Model) statsFacts() statsFacts {
 		return l
 	}
 	f.section = []statFact{
-		{fmt.Sprintf("part  %d / %d", at, len(h)), fmt.Sprintf("part  %d / %d", len(h), len(h))},
-		{h[at-1].Title, h[at-1].Title},
+		{fmt.Sprintf("part  %d / %d", at, parts), fmt.Sprintf("part  %d / %d", parts, parts)},
+		{m.heading(at - 1).Title, m.heading(at - 1).Title},
 		{fmt.Sprintf("words %d / %d", min(pos+1, end)-start, end-start), fmt.Sprintf("words %d / %d", end-start, end-start)},
 		{"time  " + m.formatTimeLeft(inSection(pos)), "time  " + m.formatTimeLeft(inSection(start))},
 	}

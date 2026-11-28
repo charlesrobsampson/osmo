@@ -261,8 +261,8 @@ func TestCopyNestsSpansProperty(t *testing.T) {
 			return cb.got[0]
 		}
 		word, sentence, paragraph := copyAt("yw"), copyAt("yy"), copyAt("yp")
-		if word != m.doc.Words[pos].Text {
-			t.Fatalf("word %q, want %q", word, m.doc.Words[pos].Text)
+		if word != m.doc.WordText(pos) {
+			t.Fatalf("word %q, want %q", word, m.doc.WordText(pos))
 		}
 		if !strings.Contains(sentence, word) || !strings.Contains(paragraph, sentence) {
 			t.Fatalf("not nested: word %q, sentence %q, paragraph %q", word, sentence, paragraph)

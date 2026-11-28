@@ -30,7 +30,7 @@ var (
 // seek moves the reader to the first occurrence of word.
 func seek(t *testing.T, m Model, word string) Model {
 	t.Helper()
-	for i, w := range m.doc.Words {
+	for i, w := range m.doc.Words() {
 		if w.Text == word {
 			m.engine.Seek(i)
 			m, _ = send(t, m, tea.WindowSizeMsg{Width: m.width, Height: m.height})

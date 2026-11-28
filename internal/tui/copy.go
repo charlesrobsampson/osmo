@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
@@ -46,10 +46,13 @@ func (m Model) spanText(span doc.Span, blocks bool) string {
 			para = nil
 		}
 	}
-	next := 0 // index into doc.Blocks
+	next := 0 // index of the next block
 	emitBlocks := func(pos int) {
-		for ; next < len(m.doc.Blocks) && m.doc.Blocks[next].Pos <= pos; next++ {
-			b := m.doc.Blocks[next]
+		for ; next < m.doc.BlockCount(); next++ {
+			b, _ := m.doc.Block(next)
+			if b.Pos > pos {
+				break
+			}
 			if !blocks || b.Pos < span.Start || (b.Pos == span.Start && span.Start > 0) {
 				continue
 			}
@@ -63,10 +66,11 @@ func (m Model) spanText(span doc.Span, blocks bool) string {
 	}
 	for i := span.Start; i < span.End; i++ {
 		emitBlocks(i)
-		if i > span.Start && m.doc.Words[i].Paragraph != m.doc.Words[i-1].Paragraph {
+		w, _ := m.doc.Word(i)
+		if prev, _ := m.doc.Word(i - 1); i > span.Start && w.Paragraph != prev.Paragraph {
 			endPara()
 		}
-		para = append(para, m.doc.Words[i].Text)
+		para = append(para, w.Text)
 	}
 	emitBlocks(span.End)
 	endPara()
@@ -130,7 +134,7 @@ func init() {
 				return m.copySpan(span, false)
 			},
 			keys.CopySection: func(m *Model) tea.Cmd {
-				if len(m.doc.Headings) == 0 {
+				if m.doc.HeadingCount() == 0 {
 					setExt(m, copyExt, "no sections")
 					return nil
 				}

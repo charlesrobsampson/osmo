@@ -12,9 +12,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/config"
-	"github.com/charlesrobsampson/osmo/internal/convo"
-	"github.com/charlesrobsampson/osmo/internal/doc"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -210,15 +210,15 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		conversation, following, err = openFollow(src, cfg, env)
 		if following != nil {
 			defer following.Close()
-			d = conversation.Doc
+			d = conversation.Doc()
 		}
 	case src.kind == fromStdin:
 		if env.stdin == nil {
 			return readEnd{}, errors.New("no standard input")
 		}
-		d, err = parseInput(env.stdin, stdinName, false)
+		d, err = doc.Read(env.stdin, "standard input", doc.FormatText)
 	default:
-		d, err = loadDocument(path)
+		d, err = doc.Load(path)
 	}
 	if err != nil {
 		return readEnd{}, err
@@ -265,7 +265,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		topts.OpenDoc = func(p string, pos int) (tea.Cmd, error) {
 			// Checked before the reader quits, so a document that is gone
 			// leaves the session where it is.
-			if _, err := loadDocument(p); err != nil {
+			if _, err := doc.Load(p); err != nil {
 				return nil, err
 			}
 			end.switchTo = &state.Global{Path: p, Pos: pos}
@@ -290,8 +290,13 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	color, altScreen := screenCaps(cfg, env.getenv)
 	// Asking the terminal what it draws costs a moment, so only a document
 	// with an image asks.
-	if env.caps != nil && slices.ContainsFunc(d.Blocks, func(b doc.Block) bool { return b.Kind == doc.BlockImage }) {
-		topts.Caps = env.caps()
+	if env.caps != nil {
+		for _, b := range d.Blocks() {
+			if b.Kind == doc.BlockImage {
+				topts.Caps = env.caps()
+				break
+			}
+		}
 	}
 	if following != nil {
 		topts.Conversation, topts.Feed = conversation, following

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 // feed writes in in chunks of size bytes (all at once when size is 0), then closes.
@@ -35,9 +35,9 @@ func sameResult(t interface {
 	Fatalf(string, ...any)
 }, got, want *convo.Result) {
 	t.Helper()
-	if !reflect.DeepEqual(got.Doc, want.Doc) || !reflect.DeepEqual(got.Turns, want.Turns) || !reflect.DeepEqual(got.Problems, want.Problems) {
+	if !reflect.DeepEqual(got.Doc(), want.Doc()) || !reflect.DeepEqual(got.Turns(), want.Turns()) || !reflect.DeepEqual(got.Problems(), want.Problems()) {
 		t.Fatalf("follower and Parse differ:\n got %+v %+v %+v\nwant %+v %+v %+v",
-			got.Doc, got.Turns, got.Problems, want.Doc, want.Turns, want.Problems)
+			got.Doc(), got.Turns(), got.Problems(), want.Doc(), want.Turns(), want.Problems())
 	}
 }
 
@@ -86,8 +86,8 @@ func TestFollowerShowsOnlyCompleteLines(t *testing.T) {
 			}
 			res := f.Result()
 			got := ""
-			if len(res.Turns) > 0 {
-				got = words(res, len(res.Turns)-1)
+			if len(res.Turns()) > 0 {
+				got = words(res, len(res.Turns())-1)
 			}
 			if got != tt.want {
 				t.Fatalf("words %q, want %q", got, tt.want)
@@ -114,16 +114,16 @@ func TestFollowerKeepsEarlierPositions(t *testing.T) {
 		}
 		res := f.Result()
 		if prev != nil {
-			for i, w := range prev.Doc.Words {
-				if res.Doc.Words[i].Text != w.Text {
-					t.Fatalf("word %d changed from %q to %q", i, w.Text, res.Doc.Words[i].Text)
+			for i, w := range prev.Doc().Words() {
+				if res.Doc().WordText(i) != w.Text {
+					t.Fatalf("word %d changed from %q to %q", i, w.Text, res.Doc().WordText(i))
 				}
 			}
 		}
 		prev = res
 	}
-	if len(prev.Turns) != 3 {
-		t.Fatalf("turns %d, want 3", len(prev.Turns))
+	if len(prev.Turns()) != 3 {
+		t.Fatalf("turns %d, want 3", len(prev.Turns()))
 	}
 }
 
@@ -131,10 +131,10 @@ func TestFollowerSnapshotsDoNotChange(t *testing.T) {
 	f := convo.NewFollower(convo.Auto, nil)
 	_ = f.Write([]byte("=== a ===\none two\n"))
 	old := f.Result()
-	n := old.Doc.WordCount()
+	n := old.Doc().WordCount()
 	_ = f.Write([]byte("three four\n=== b ===\nfive\n"))
-	if old.Doc.WordCount() != n || len(old.Turns) != 1 {
-		t.Fatalf("an earlier Result changed: %d words, %d turns", old.Doc.WordCount(), len(old.Turns))
+	if old.Doc().WordCount() != n || len(old.Turns()) != 1 {
+		t.Fatalf("an earlier Result changed: %d words, %d turns", old.Doc().WordCount(), len(old.Turns()))
 	}
 }
 
@@ -144,8 +144,8 @@ func TestFollowerReset(t *testing.T) {
 	f.Reset()
 	feed(t, f, "{\"role\":\"b\",\"text\":\"new text\"}\n", 0)
 	res := f.Result()
-	if len(res.Turns) != 1 || res.Turns[0].Role != "b" || words(res, 0) != "new text" {
-		t.Fatalf("after Reset: %+v", res.Turns)
+	if len(res.Turns()) != 1 || res.Turns()[0].Role != "b" || words(res, 0) != "new text" {
+		t.Fatalf("after Reset: %+v", res.Turns())
 	}
 }
 
@@ -171,7 +171,7 @@ func TestFollowerGuess(t *testing.T) {
 			f := convo.NewFollower(convo.Auto, patterns)
 			feed(t, f, tt.in, 4)
 			res := f.Result()
-			for i, turn := range res.Turns {
+			for i, turn := range res.Turns() {
 				if turn.Guess != tt.want[i] || turn.NeedsDecision != tt.dec[i] {
 					t.Fatalf("turn %d: guess %v decision %v, want %v %v", i, turn.Guess, turn.NeedsDecision, tt.want[i], tt.dec[i])
 				}

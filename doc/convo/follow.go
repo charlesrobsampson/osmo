@@ -6,8 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"github.com/charlesrobsampson/osmo/internal/doc"
 )
 
 var errClosed = errors.New("follow conversation: stream already closed")
@@ -36,7 +34,7 @@ type Follower struct {
 	tail      []string
 	base      int // lines before tail[0]
 
-	done         *Result
+	done         *assembly
 	open         []rawTurn
 	openProblems []Problem
 	snap         *Result
@@ -53,7 +51,7 @@ func NewFollower(f Format, patterns []*regexp.Regexp) *Follower {
 
 // Reset forgets everything written, for a file that was cut short or replaced.
 func (f *Follower) Reset() {
-	*f = Follower{format: f.format, patterns: f.patterns, done: &Result{Doc: &doc.Document{}}}
+	*f = Follower{format: f.format, patterns: f.patterns, done: newAssembly()}
 }
 
 // Write adds bytes to the stream. It returns ErrTooLarge once more than
@@ -102,21 +100,13 @@ func (f *Follower) Result() *Result {
 	if f.snap != nil {
 		return f.snap
 	}
-	res := &Result{
-		Doc: &doc.Document{
-			Words:      slices.Clone(f.done.Doc.Words),
-			Sentences:  slices.Clone(f.done.Doc.Sentences),
-			Paragraphs: slices.Clone(f.done.Doc.Paragraphs),
-			Headings:   slices.Clone(f.done.Doc.Headings),
-			Blocks:     slices.Clone(f.done.Doc.Blocks),
-		},
-		Turns:    slices.Clone(f.done.Turns),
-		Problems: slices.Concat(f.done.Problems, f.openProblems),
-	}
+	snap := &assembly{b: f.done.b.Clone(), turns: slices.Clone(f.done.turns)}
 	for _, t := range f.open {
 		// ParseMarkdown reads a string and cannot fail.
-		_ = f.add(res, t)
+		_ = f.add(snap, t)
 	}
+	snap.problems = slices.Concat(f.done.problems, f.openProblems)
+	res := snap.result()
 	f.snap = res
 	return res
 }
@@ -125,10 +115,10 @@ func normalizeNewlines(s string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
 }
 
-func (f *Follower) add(res *Result, t rawTurn) error {
+func (f *Follower) add(a *assembly, t rawTurn) error {
 	t.guess = !t.needsDecision && !t.declined && t.role != "user" &&
 		slices.ContainsFunc(f.patterns, func(p *regexp.Regexp) bool { return p.MatchString(t.text) })
-	return res.addTurn(t)
+	return a.addTurn(t)
 }
 
 // push takes complete lines, finishes the turns that can no longer change and
@@ -167,7 +157,7 @@ func (f *Follower) push(lines []string) error {
 				return err
 			}
 		}
-		f.done.Problems = append(f.done.Problems, at(problems)...)
+		f.done.problems = append(f.done.problems, at(problems)...)
 		f.base += len(f.tail)
 		f.tail, f.open, f.openProblems = nil, nil, nil
 		return nil
@@ -188,7 +178,7 @@ func (f *Follower) push(lines []string) error {
 	f.openProblems = nil
 	for _, p := range problems {
 		if p.Line <= closedUpTo {
-			f.done.Problems = append(f.done.Problems, p)
+			f.done.problems = append(f.done.problems, p)
 		} else {
 			f.openProblems = append(f.openProblems, p)
 		}
