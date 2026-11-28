@@ -3,7 +3,7 @@ package tui
 import (
 	"fmt"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/render"
 

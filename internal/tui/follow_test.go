@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 

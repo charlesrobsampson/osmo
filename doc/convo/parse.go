@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 // MaxInput is the most bytes Parse reads, the same limit as the file reader.

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/config"
-	"github.com/charlesrobsampson/osmo/internal/convo"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )

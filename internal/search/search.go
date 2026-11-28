@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 // Match is a hit: Words words starting at word Pos.

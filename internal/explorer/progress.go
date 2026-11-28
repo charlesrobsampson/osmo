@@ -7,7 +7,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 

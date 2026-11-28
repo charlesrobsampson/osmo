@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 // feed writes in in chunks of size bytes (all at once when size is 0), then closes.

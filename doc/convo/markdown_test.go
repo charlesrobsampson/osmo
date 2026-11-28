@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 const richTurn = "Intro **bold** text.\n\n## Part one\n\n- first item\n- second item\n\n```go\nx := 1\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n![pic](p.png)\n\nClosing words.\n"

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 // Left is what remains of a text from some position.

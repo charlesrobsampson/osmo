@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 // BenchmarkFollowerAppendTurn is the cost of one more turn on a long conversation:

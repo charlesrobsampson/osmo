@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 func mustParse(t testing.TB, s string) *doc.Document {

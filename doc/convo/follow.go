@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
 )
 
 var errClosed = errors.New("follow conversation: stream already closed")

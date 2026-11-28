@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charlesrobsampson/osmo/internal/convo"
-	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/doc"
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 func parse(t *testing.T, in string, f convo.Format) *convo.Result {
