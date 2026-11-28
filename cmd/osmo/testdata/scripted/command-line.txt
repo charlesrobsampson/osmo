@@ -1,0 +1,183 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- set wpm
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+450 wpm · 0% · 0:05 left
+wpm=450
+-- ask wpm
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+450 wpm · 0% · 0:05 left
+wpm=450
+-- set mode
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+450 wpm · 0% · 0:05 left
+mode: "line" is not one of pivot, ticker, scroll, page
+-- unknown command
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+450 wpm · 0% · 0:05 left
+unknown command "nonsense"; try set, map, move, resize, w, e!, q, q!, wq, x, qa…
+-- move tree
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+450 wpm · 0% · 0:05 left
+moved tree right
+-- help
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+osmo keys
+
+copy
+  y p copy paragraph
+  y s copy section
+  y w copy word
+  y y copy sentence
+
+core
+  f faster
+  h sentence prev
+  l sentence next
+  q or ctrl+c quit
+  s slower
+  space play pause
+
+explore
+  E explore
+
+follow
+Alpha
+450 wpm · 0% · 0:05 left
+? or esc closes · 0%

@@ -1,0 +1,79 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:06 left
+
+-- reply key
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       from:
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:06 left
+replied as u1
+-- on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+
+                                        |
+                                       Can
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 11% · 0:05 left
+

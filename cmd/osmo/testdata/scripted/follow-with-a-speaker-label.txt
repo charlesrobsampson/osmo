@@ -1,0 +1,53 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+                                   from: user
+                                        |
+                                       Can
+                                        |
+
+
+
+
+
+
+
+
+
+user
+300 wpm · 0% · 0:04 left
+
+-- on
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+talk
+
+
+
+
+
+
+
+                                  from: agent
+                                        |
+                                       Shall
+                                        |
+
+
+
+
+
+
+
+
+
+agent
+300 wpm · 69% · 0:02 left
+

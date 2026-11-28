@@ -1,0 +1,105 @@
+== screen 0
+-- start
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+
+
+
+
+
+
+
+
+                                        |
+                                       Alpha
+                                        |
+
+
+
+
+
+
+
+
+
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- tree open
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+  [Tree]  Reader          #
+>*- Alpha                 |
+  -- Beta                 |
+  -- Gamma                |
+                          |
+                          |
+                          |
+                          |
+                          |                          |
+                          |                         Alpha
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- tree down
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+  [Tree]  Reader          #
+ *- Alpha                 |
+> -- Beta                 |
+  -- Gamma                |
+                          |
+                          |
+                          |
+                          |
+                          |                          |
+                          |                         Alpha
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+Alpha
+300 wpm · 0% · 0:08 left
+
+-- tree enter
+alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
+a.md
+  [Tree]  Reader          #
+  - Alpha                 |
+>*-- Beta                 |
+  -- Gamma                |
+                          |
+                          |
+                          |
+                          |
+                          |                          |
+                          |                         Beta
+                          |                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          |
+                          #
+Beta
+300 wpm · 36% · 0:05 left
+
