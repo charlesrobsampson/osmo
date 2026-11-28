@@ -101,6 +101,13 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return 1
 	}
 	if src.kind == fromNone {
+		if env.getwd == nil || !env.isTerminal() {
+			return 0
+		}
+		if err := openExplorer(cfg, env); err != nil {
+			fmt.Fprintf(stderr, "osmo: %v\n", err)
+			return 1
+		}
 		return 0
 	}
 	if src.kind == fromLast {
@@ -202,15 +209,11 @@ func readOnce(src source, at int, cfg config.Config, env environment) (*state.Gl
 			return tea.Quit, nil
 		}
 	}
-	var input io.Reader
-	if env.keyboard != nil {
-		if input, err = env.keyboard(); err != nil {
-			return nil, err
-		}
-		if c, ok := input.(io.Closer); ok {
-			defer c.Close()
-		}
+	input, closeInput, err := env.keys()
+	if err != nil {
+		return nil, err
 	}
+	defer closeInput()
 	if src.kind == fromFile && env.store != nil && env.store.Dir != "" {
 		// Only a document that is about to be shown becomes the last one.
 		// Best effort: not knowing it costs only -c.
@@ -286,6 +289,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 
 func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: osmo [flags] [path]
+       osmo                 list the files under this directory and pick one
        osmo init            write the config file with every setting at its default
        osmo config check    check the config file
        osmo keys            list the keys in use and any clash
@@ -301,4 +305,20 @@ flags:
   --version    print the version and exit
   --help       show this help
 `)
+}
+
+// keys is where the keyboard comes from (nil means standard input) and how to
+// let it go.
+func (env environment) keys() (io.Reader, func(), error) {
+	if env.keyboard == nil {
+		return nil, func() {}, nil
+	}
+	input, err := env.keyboard()
+	if err != nil {
+		return nil, nil, err
+	}
+	if c, ok := input.(io.Closer); ok {
+		return input, func() { c.Close() }, nil
+	}
+	return input, func() {}, nil
 }

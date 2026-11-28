@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/charlesrobsampson/osmo/internal/doc"
+	"github.com/charlesrobsampson/osmo/internal/explorer"
 )
 
 // sourceKind says where the document comes from.
@@ -53,29 +54,14 @@ func selectInput(opts options, stdinData bool) (source, error) {
 	return source{}, nil
 }
 
-// unsupportedExt lists file types that are refused by name, with what to call
-// them in the message. It is the only such list: a later card that adds a
-// reader for a type removes its line here.
-var unsupportedExt = map[string]string{
-	".pdf":  "PDF",
-	".epub": "EPUB",
-	".docx": "Word",
-	".png":  "image",
-	".jpg":  "image",
-	".jpeg": "image",
-	".gif":  "image",
-	".zip":  "archive",
-	".gz":   "archive",
-}
-
 const (
-	sniffBytes = 8 << 10  // how much of the start is checked for text
-	maxInput   = 64 << 20 // a larger input is refused
+	sniffBytes = explorer.SniffBytes
+	maxInput   = explorer.MaxSize
 )
 
-// checkExt refuses a path whose extension is in unsupportedExt.
+// checkExt refuses a path whose extension explorer.UnsupportedKind names.
 func checkExt(path string) error {
-	if kind, ok := unsupportedExt[strings.ToLower(filepath.Ext(path))]; ok {
+	if kind, ok := explorer.UnsupportedKind(path); ok {
 		return unsupported(path, kind)
 	}
 	return nil
@@ -86,18 +72,6 @@ func unsupported(name, kind string) error {
 		kind = " (" + kind + ")"
 	}
 	return fmt.Errorf("%s: unsupported file type%s: osmo reads text and Markdown", name, kind)
-}
-
-// looksLikeText reports whether b, the start of an input, can be text: no NUL
-// byte and valid UTF-8, allowing a character cut off at the end of the sample.
-func looksLikeText(b []byte) bool {
-	if bytes.IndexByte(b, 0) >= 0 {
-		return false
-	}
-	for i := 0; i < 3 && i < len(b) && !utf8.Valid(b); i++ {
-		b = b[:len(b)-1]
-	}
-	return utf8.Valid(b)
 }
 
 // parseInput reads r, named name in messages, as Markdown or plain text. It
@@ -113,7 +87,7 @@ func parseInput(r io.Reader, name string, markdown bool) (*doc.Document, error) 
 	}
 	if len(head) == sniffBytes {
 		// A full sample may end inside a character; a short one is the whole input.
-		if !looksLikeText(head) {
+		if !explorer.LooksLikeText(head) {
 			return nil, unsupported(name, "")
 		}
 	} else if !utf8.Valid(head) || bytes.IndexByte(head, 0) >= 0 {

@@ -72,7 +72,6 @@ func TestRun(t *testing.T) {
 		{name: "path and -c", args: []string{"-c", "file.txt"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
 		{name: "path then -c", args: []string{"file.txt", "-c"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
 		{name: "two paths", args: []string{"a", "b"}, wantCode: 2, wantErr: "usage: osmo", wantNoOut: true},
-		{name: "no args does nothing", args: nil, wantCode: 0, wantNoOut: true, wantNoErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

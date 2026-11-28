@@ -21,6 +21,7 @@ import (
 type environment struct {
 	getenv     func(string) string
 	home       func() (string, error)                   // the home directory; nil means there is none
+	getwd      func() (string, error)                   // the directory bare osmo lists; nil means none, and bare osmo does nothing
 	isTerminal func() bool                              // standard output is a terminal
 	stdin      io.Reader                                // where piped text comes from
 	stdinData  func() bool                              // stdin is a pipe or file, not a terminal; nil means no
@@ -38,6 +39,7 @@ func systemEnv() environment {
 		store:      state.DefaultStore(),
 		getenv:     os.Getenv,
 		home:       os.UserHomeDir,
+		getwd:      os.Getwd,
 		isTerminal: func() bool { return tty.IsTerminal(os.Stdout) },
 		stdin:      os.Stdin,
 		stdinData:  stdinHasData,
