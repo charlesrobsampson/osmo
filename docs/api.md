@@ -166,7 +166,8 @@ r, err := reader.FromPath("plan.md", opts)
 - What is taken from the file: `wpm`, `mode`, `preset` (the layout preset), `save_seconds`,
   the colours (as `Theme`), the key preset and the person's key overrides (`KeyPreset`,
   `Keys`), the pauses (`Pacing`: the comma, clause, sentence and paragraph multiples, long
-  words, long sentences, parts and the block time) and what to do at each block (`Blocks`).
+  words, long sentences, parts and the block time) and what to do at each block (`Blocks`: `pause` or `skip`; page and scroll draw and stop at a
+block, pivot and ticker show a placeholder for a beat and carry on, and `b` opens it).
   `color` is `always` on, `never` off, and `auto` on when `TERM` is set and not `dumb` and
   `NO_COLOR` is empty (`OptionsFromConfig` has no environment, so there `auto` is off and the
   host decides).

@@ -66,6 +66,12 @@ takes the place of the progress row. It starts paused. Files ending in `.md` or 
 `.json` and `.jsonc` as JSON (below), `.epub` as an EPUB book (below), any other file as plain text. The reader needs
 a terminal.
 
+Markdown's inline HTML keeps its usual handling (`<br>` is a space, `<kbd>`
+and the other tags Markdown allows give their text, comments give nothing). A
+tag CommonMark reads as raw HTML but that is not one of those, such as
+`<request>` or `<id>`, is the writer's own text and is read as it is, angle
+brackets included.
+
 ### EPUB books
 
 `osmo book.epub` reads an EPUB book as a tree of chapters. The chapters come in
@@ -222,6 +228,8 @@ Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
 - **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode. The guide mark pivot draws above the word stays above it (given three rows or more).
 - **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The current word is flanked by em dashes (`— word —`), in color and in plain text, and the others are not marked. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
 - **page** is the text wrapped into lines: the current paragraph's neighbourhood with the current line on the word row and the current word marked. The text moves up a line at a time as you read.
+
+Tables, code and diagrams are drawn whole in page and scroll, between the text where they are, and the reader pauses when it reaches one; pivot and ticker show a placeholder instead (see Tables and code).
 
 Both keys say the new mode on the message row until the next key. Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
 
@@ -438,8 +446,9 @@ used. The pivot letter is then marked only by the guide marks above and below it
 
 ## Images and diagrams
 
-An image in Markdown is a block: the reader stops before it, and space or enter
-opens it. What happens then depends on the terminal:
+An image in Markdown is a block, shown as the others are (see Tables and code):
+a placeholder in pivot and ticker, a line in the text in page and scroll. `b`
+opens it, and what happens then depends on the terminal:
 
 - Where the terminal draws images (kitty, ghostty, WezTerm; detected from the
   environment, and asked of the terminal when it can be), a PNG, JPEG or GIF is

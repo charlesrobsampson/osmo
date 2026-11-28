@@ -179,7 +179,7 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.FollowSpeaker }, 0, 0, []string{"words", "label", "off"}},
 	{"reply.role", "The role of a reply written with the reply key in a followed conversation file, for a file whose person is not user. osmo --role beats it.",
 		func(c *Config) any { return &c.ReplyRole }, 0, 0, nil},
-	{"blocks.table", "What the reader does at a table: pause (stop before it) or skip (pass it).",
+	{"blocks.table", "What the reader does at a table: pause (a placeholder in pivot and ticker; drawn in the text, and stopped at, in page and scroll) or skip (pass it, showing nothing).",
 		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
 	{"blocks.code", "The same for a code block.",
 		func(c *Config) any { return &c.BlockCode }, 0, 0, blockValues},

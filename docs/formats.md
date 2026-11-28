@@ -15,6 +15,14 @@ of that as it has.
 | Remarks (`Note`) | no | no | when it is not valid JSON | when parts of the book were skipped | no |
 | Limits | 64 MiB | 64 MiB | 64 MiB | 64 MiB file; 256 MiB unpacked and 20,000 files, settable by a host | 64 MiB |
 
+## Markdown inline HTML
+
+Inline HTML that Markdown allows (`<br>`, `<kbd>`, `<b>`, `<sub>` and the like,
+and comments) is read as before: `<br>` is a space, the others give their text.
+Any other inline tag, such as `<request>` or `</id>`, is text and its angle
+brackets are kept as a word's own characters. HTML blocks (a `<div>` on its own
+lines) are still left out.
+
 ## EPUB
 
 - **Reads with** `archive/zip` and `encoding/xml` only. Chapter markup is read as
