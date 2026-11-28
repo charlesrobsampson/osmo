@@ -1,0 +1,122 @@
+package tui
+
+import (
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/edit"
+	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/keys"
+)
+
+const (
+	replyExt = "reply"
+
+	// replyQuoteLines is the most lines of the turn shown above the draft.
+	replyQuoteLines = 30
+)
+
+// Replier adds a turn to the conversation being followed and says its id. The host
+// builds it over the file, so the model never opens a file itself.
+type Replier interface {
+	Append(text string) (id string, err error)
+}
+
+// replyState is what the reply feature keeps between messages.
+type replyState struct {
+	editing bool
+	note    string // the status row's message, until the next key
+}
+
+// repliedMsg is the answer of the command that wrote a reply.
+type repliedMsg struct {
+	id  string
+	err error
+}
+
+func (m *Model) startReply() tea.Cmd {
+	st := ext[replyState](*m, replyExt)
+	switch {
+	case st.editing:
+		st.note = "a reply is already open"
+	case m.opts.Conversation == nil:
+		st.note = "reply needs a followed conversation: osmo --follow file"
+	case m.opts.Reply == nil:
+		st.note = "cannot reply here: " + m.opts.ReplyWhy
+	default:
+		fol := ext[followState](*m, followExt)
+		pos := m.engine.Pos()
+		if it, ok := m.tree.Selected(); ok && m.treeOpen && m.treeFocus {
+			pos = it.Value
+		}
+		quote := ""
+		if i := turnAt(fol.turns, pos); i >= 0 || len(fol.turns) > 0 {
+			t := fol.turns[max(i, 0)]
+			quote = "Replying to " + t.Speaker
+			if t.ID != "" {
+				quote += " (" + t.ID + ")"
+			}
+			quote += "\n\n" + m.spanText(t.Words, true)
+			if lines := strings.Split(quote, "\n"); len(lines) > replyQuoteLines {
+				quote = strings.Join(lines[:replyQuoteLines], "\n") + "\n…"
+			}
+		}
+		m.stop()
+		m.endHold()
+		st.editing = true
+		setExt(m, replyExt, st)
+		open := m.opts.Edit
+		if open == nil {
+			open = edittea.Cmd
+		}
+		return open(edit.Request{Context: quote, Comment: "# ", Title: "osmo reply"})
+	}
+	setExt(m, replyExt, st)
+	return nil
+}
+
+func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
+	st := ext[replyState](m, replyExt)
+	st.editing = false
+	switch {
+	case msg.Err != nil:
+		st.note = "reply: " + msg.Err.Error()
+	case msg.Result.Cancelled || strings.TrimSpace(msg.Result.Text) == "":
+		st.note = "reply cancelled"
+	default:
+		setExt(&m, replyExt, st)
+		reply, text := m.opts.Reply, msg.Result.Text
+		return m, func() tea.Msg {
+			id, err := reply.Append(text)
+			return repliedMsg{id: id, err: err}
+		}
+	}
+	setExt(&m, replyExt, st)
+	return m, nil
+}
+
+func (m Model) replied(msg repliedMsg) Model {
+	st := ext[replyState](m, replyExt)
+	st.note = "replied as " + msg.id
+	if msg.err != nil {
+		st.note = "reply not saved: " + msg.err.Error()
+	}
+	setExt(&m, replyExt, st)
+	return m
+}
+
+func init() {
+	register(feature{name: "reply",
+		key: func(m Model, _ tea.KeyPressMsg) (Model, tea.Cmd, bool) {
+			if st := ext[replyState](m, replyExt); st.note != "" {
+				st.note = ""
+				setExt(&m, replyExt, st)
+			}
+			return m, nil, false
+		},
+		status: func(m Model) (string, string) { return "", ext[replyState](m, replyExt).note },
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.Reply: func(m *Model) tea.Cmd { return m.startReply() },
+		}})
+}
