@@ -39,6 +39,27 @@ type Explorer struct {
 	top      int
 	width    int
 	height   int
+
+	mode    explorerMode
+	input   string           // the filter or the query being typed
+	query   int              // which find the answer is for: an older answer is dropped
+	matches []explorer.Match // what find found
+	recents []string
+	pick    int // the cursor in the matches or the recents
+}
+
+type explorerMode int
+
+const (
+	browsing explorerMode = iota
+	filtering
+	finding
+	recent
+)
+
+type explorerFoundMsg struct {
+	query int
+	explorer.Result
 }
 
 type explorerProgressMsg struct {
@@ -73,12 +94,20 @@ func (e Explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		e.width, e.height = msg.Width, msg.Height
 	case explorerProgressMsg:
 		e.progress[msg.path] = msg
+	case explorerFoundMsg:
+		if msg.query == e.query {
+			e.matches, e.pick = msg.Matches, 0
+		}
 	case explorerViewedMsg:
 		if msg.err != nil {
 			e.message = "the viewer failed: " + msg.err.Error()
 		}
 	case tea.KeyPressMsg:
-		e, cmd = e.press(msg.String())
+		if e.mode == filtering || e.mode == finding {
+			e, cmd = e.typing(msg)
+		} else {
+			e, cmd = e.press(msg.String())
+		}
 	}
 	e = e.reveal()
 	return e, tea.Batch(cmd, e.measureVisible())
@@ -86,6 +115,9 @@ func (e Explorer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 	e.message = ""
+	if e.mode == recent {
+		return e.pressRecent(name)
+	}
 	switch name {
 	case "j", "down":
 		e.tree.Move(1)
@@ -101,12 +133,117 @@ func (e Explorer) press(name string) (Explorer, tea.Cmd) {
 		e.tree.Collapse()
 	case "a":
 		e.tree.CycleShow()
+	case "/":
+		e.mode, e.input = filtering, ""
+		e.tree.SetFilter("")
+	case "f":
+		e.mode, e.input, e.matches, e.pick = finding, "", nil, 0
+	case "r":
+		e.mode, e.recents, e.pick = recent, e.opts.Store.Recents(), 0
+	case "esc":
+		e.tree.SetFilter("")
 	case "enter":
 		return e.open()
 	case "q", "ctrl+c":
 		return e, e.done("")
 	}
 	return e, nil
+}
+
+func (e Explorer) pressRecent(name string) (Explorer, tea.Cmd) {
+	switch name {
+	case "j", "down":
+		e.pick = min(e.pick+1, len(e.recents)-1)
+	case "k", "up":
+		e.pick = max(e.pick-1, 0)
+	case "r", "esc":
+		e.mode, e.top = browsing, 0
+	case "enter":
+		if e.pick < len(e.recents) {
+			return e, e.done(e.recents[e.pick])
+		}
+	case "q", "ctrl+c":
+		return e, e.done("")
+	}
+	return e, nil
+}
+
+// typing is a key while the filter or the find is asking for text. Letters are
+// text, so only the arrows move the cursor.
+func (e Explorer) typing(msg tea.KeyPressMsg) (Explorer, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c":
+		return e, e.done("")
+	case "esc":
+		if e.mode == filtering {
+			e.tree.SetFilter("")
+		}
+		e.mode, e.matches, e.top = browsing, nil, 0
+		e.query++
+	case "enter":
+		if e.mode == filtering {
+			e.mode = browsing
+			return e, nil
+		}
+		return e.openMatch()
+	case "up", "ctrl+p":
+		return e.move(-1), nil
+	case "down", "ctrl+n":
+		return e.move(1), nil
+	case "backspace":
+		if r := []rune(e.input); len(r) > 0 {
+			e.input = string(r[:len(r)-1])
+		}
+		return e.retext()
+	default:
+		if msg.Text == "" {
+			return e, nil
+		}
+		e.input += msg.Text
+		return e.retext()
+	}
+	return e, nil
+}
+
+func (e Explorer) move(d int) Explorer {
+	if e.mode == filtering {
+		e.tree.Move(d)
+	} else {
+		e.pick = max(0, min(e.pick+d, len(e.matches)-1))
+	}
+	return e
+}
+
+// retext applies the text just typed: the filter at once, the find in the
+// background so typing never waits on a big tree.
+func (e Explorer) retext() (Explorer, tea.Cmd) {
+	if e.mode == filtering {
+		e.tree.SetFilter(e.input)
+		return e, nil
+	}
+	e.query++
+	e.matches, e.pick = nil, 0
+	if e.input == "" {
+		return e, nil
+	}
+	query, text, fsys, show := e.query, e.input, e.tree.FS(), e.tree.Show()
+	return e, func() tea.Msg { return explorerFoundMsg{query, explorer.Find(fsys, text, show)} }
+}
+
+// openMatch acts on the match under the cursor: a folder is shown in the tree
+// and a file is opened as it would be there.
+func (e Explorer) openMatch() (Explorer, tea.Cmd) {
+	if e.pick >= len(e.matches) {
+		return e, nil
+	}
+	m := e.matches[e.pick].Entry
+	e.mode, e.matches, e.top = browsing, nil, 0
+	e.query++
+	if m.Dir {
+		e.tree.Reveal(m.Path, true)
+		return e, nil
+	}
+	return e.openFile(m)
 }
 
 func (e Explorer) onDisk(rel string) string {
@@ -120,25 +257,32 @@ func (e Explorer) done(path string) tea.Cmd {
 	return e.opts.Done(path)
 }
 
-// open acts on the row under the cursor: a directory opens or closes, text
-// goes to the reader, and anything else to the system viewer.
+// open acts on the row under the cursor: a directory opens or closes, and a
+// file is opened.
 func (e Explorer) open() (Explorer, tea.Cmd) {
 	row, ok := e.tree.Selected()
 	switch {
 	case !ok:
-		return e, nil
 	case row.Dir && row.Expanded:
 		e.tree.Collapse()
 	case row.Dir:
 		e.tree.Expand()
-	case row.Kind.Readable():
-		return e, e.done(e.onDisk(row.Path))
-	case e.opts.Opener == nil:
-		e.message = "no system viewer found to open " + row.Name
 	default:
-		return e, tea.ExecProcess(e.opts.Opener(e.onDisk(row.Path)), func(err error) tea.Msg { return explorerViewedMsg{err} })
+		return e.openFile(row.Entry)
 	}
 	return e, nil
+}
+
+// openFile sends text to the reader, and anything else to the system viewer.
+func (e Explorer) openFile(f explorer.Entry) (Explorer, tea.Cmd) {
+	switch {
+	case f.Kind.Readable():
+		return e, e.done(e.onDisk(f.Path))
+	case e.opts.Opener == nil:
+		e.message = "no system viewer found to open " + f.Name
+		return e, nil
+	}
+	return e, tea.ExecProcess(e.opts.Opener(e.onDisk(f.Path)), func(err error) tea.Msg { return explorerViewedMsg{err} })
 }
 
 // listRows is how many rows the list gets: the screen less the title and the
@@ -159,8 +303,8 @@ func (e Explorer) reveal() Explorer {
 	if rows == 0 {
 		return e
 	}
-	c := e.tree.Cursor()
-	e.top = max(0, min(e.top, c, len(e.tree.Rows())-rows))
+	c := e.cursor()
+	e.top = max(0, min(e.top, c, e.count()-rows))
 	if c >= e.top+rows {
 		e.top = c - rows + 1
 	}
@@ -171,7 +315,7 @@ func (e Explorer) reveal() Explorer {
 // window that have none yet.
 func (e Explorer) measureVisible() tea.Cmd {
 	var cmds []tea.Cmd
-	rows := e.tree.Rows()
+	rows := e.listed()
 	for i := e.top; i < min(e.top+e.listRows(), len(rows)); i++ {
 		r := rows[i]
 		if _, asked := e.progress[r.Path]; asked || r.Dir || !r.Kind.Readable() || r.Size == 0 {
@@ -186,21 +330,89 @@ func (e Explorer) measureVisible() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// listed is the rows of files and folders the screen lists, which the recents
+// are not: they come from anywhere, so the tree knows nothing about them.
+func (e Explorer) listed() []explorer.Row {
+	if e.mode != finding {
+		return e.tree.Rows()
+	}
+	rows := make([]explorer.Row, len(e.matches))
+	for i, m := range e.matches {
+		rows[i] = explorer.Row{Entry: m.Entry}
+	}
+	return rows
+}
+
+func (e Explorer) count() int {
+	if e.mode == recent {
+		return len(e.recents)
+	}
+	return len(e.listed())
+}
+
+func (e Explorer) cursor() int {
+	if e.mode == browsing || e.mode == filtering {
+		return e.tree.Cursor()
+	}
+	return e.pick
+}
+
+func (e Explorer) header() string {
+	switch e.mode {
+	case filtering:
+		return "osmo  filter: " + e.input + "_"
+	case finding:
+		return "osmo  find: " + e.input + "_"
+	case recent:
+		return "osmo  recent documents"
+	}
+	if f := e.tree.Filter(); f != "" {
+		return "osmo  show: " + e.tree.Show().String() + "  filter: " + f
+	}
+	return "osmo  show: " + e.tree.Show().String()
+}
+
+func (e Explorer) footer() string {
+	switch e.mode {
+	case filtering:
+		return "type to filter  enter keep  esc clear"
+	case finding:
+		return "type to find  up/down choose  enter open  esc back"
+	case recent:
+		return "j/k move  enter open  r back  q quit"
+	}
+	return "j/k move  enter open  h/l fold  a show  / filter  f find  r recent  q quit"
+}
+
+func (e Explorer) nothingListed() string {
+	switch {
+	case e.mode == recent:
+		return "no recent documents"
+	case e.mode == finding && e.input == "":
+		return "type to find a file or folder"
+	case e.mode == finding:
+		return "no match"
+	case e.tree.Filter() != "":
+		return "nothing matches the filter"
+	}
+	return "nothing to show: press a to show more kinds of file"
+}
+
 func (e Explorer) Render() string {
 	if e.width <= 0 || e.height <= 0 {
 		return ""
 	}
 	lines := make([]string, 0, e.height)
 	if e.height >= 3 {
-		lines = append(lines, padCells("osmo  show: "+e.tree.Show().String(), e.width))
+		lines = append(lines, padCells(e.header(), e.width))
 	}
-	rows := e.tree.Rows()
+	count := e.count()
 	for i := e.top; i < e.top+e.listRows(); i++ {
 		switch {
-		case i < len(rows):
-			lines = append(lines, e.row(i, rows[i]))
+		case i < count:
+			lines = append(lines, e.item(i))
 		case i == 0:
-			lines = append(lines, padCells("  nothing to show: press a to show more kinds of file", e.width))
+			lines = append(lines, padCells("  "+e.nothingListed(), e.width))
 		default:
 			lines = append(lines, padCells("", e.width))
 		}
@@ -208,35 +420,50 @@ func (e Explorer) Render() string {
 	if e.height >= 2 {
 		footer := e.message
 		if footer == "" {
-			footer = "j/k move  enter open  h/l fold  a show  q quit"
+			footer = e.footer()
 		}
 		lines = append(lines, padCells(footer, e.width))
 	}
 	return strings.Join(lines, "\n")
 }
 
+func (e Explorer) item(i int) string {
+	selected := i == e.cursor()
+	if e.mode == recent {
+		label := e.recents[i]
+		if rel, err := filepath.Rel(e.opts.Root, label); err == nil && !strings.HasPrefix(rel, "..") {
+			label = filepath.ToSlash(rel)
+		}
+		return e.row(selected, label, "", true)
+	}
+	r := e.listed()[i]
+	label := strings.Repeat("  ", r.Depth) + r.Name
+	if e.mode == finding {
+		label = r.Path
+	}
+	if r.Dir {
+		label += "/"
+	}
+	return e.row(selected, label, e.info(r), r.Dir || r.Kind.Readable())
+}
+
 // row is exactly the width of the screen. Styling comes after the padding: the
 // cell counting would take the escape codes for text.
-func (e Explorer) row(i int, r explorer.Row) string {
-	name := strings.Repeat("  ", r.Depth) + r.Name
-	if r.Dir {
-		name += "/"
-	}
+func (e Explorer) row(selected bool, label, info string, bright bool) string {
 	mark := "  "
-	if i == e.tree.Cursor() {
+	if selected {
 		mark = "> "
 	}
-	info := e.info(r)
-	left := padCells(mark+name, max(e.width-cellWidth(info)-1, 0))
+	left := padCells(mark+label, max(e.width-cellWidth(info)-1, 0))
 	line := left + " " + info
 	if !e.opts.Color {
 		return padCells(line, e.width)
 	}
 	style := fg(244)
 	switch {
-	case i == e.tree.Cursor():
+	case selected:
 		style = style.Reverse(true)
-	case r.Dir || r.Kind.Readable():
+	case bright:
 		style = style.UnsetForeground()
 	}
 	return style.Render(padCells(line, e.width))
