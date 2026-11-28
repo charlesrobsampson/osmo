@@ -30,6 +30,7 @@ type options struct {
 	resume   bool     // -c: continue the last document
 	follow   bool     // --follow: keep reading as the input grows
 	format   string   // --format: auto, text, jsonl or the name of an adapter
+	role     string   // --role: the role of a reply, beating reply.role in the config
 	version  bool     // --version: print the version and exit
 	long     tui.Long // --long: how a long token is shown
 	longSet  bool     // --long was given, so it beats the config file
@@ -78,7 +79,7 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return 0
 	}
 	env.noConfig = opts.noConfig
-	env.format = opts.format
+	env.format, env.role = opts.format, opts.role
 	cfg := config.Default()
 	if !opts.noConfig {
 		if cfg, err = loadConfig(env); err != nil {
@@ -342,6 +343,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&opts.resume, "c", false, "")
 	fs.BoolVar(&opts.follow, "follow", false, "")
 	fs.StringVar(&opts.format, "format", "", "")
+	fs.StringVar(&opts.role, "role", "", "")
 	fs.BoolVar(&opts.library, "library", false, "")
 	fs.BoolVar(&opts.library, "L", false, "")
 	fs.BoolVar(&opts.version, "version", false, "")
@@ -380,6 +382,9 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	if opts.format != "" && !opts.follow {
 		return opts, errors.New("--format says how to read a conversation and goes with --follow")
 	}
+	if opts.role != "" && !opts.follow {
+		return opts, errors.New("--role is the role of a reply to a conversation and goes with --follow")
+	}
 	return opts, nil
 }
 
@@ -398,6 +403,7 @@ flags:
   -c           continue: resume the last document
   --follow     keep reading as the input grows; a folder follows its newest .jsonl file
   --format name  how --follow reads: auto (default), text, jsonl, claude-code or a tool from the config
+  --role name  the role of a reply made with the reply key in a followed file (default: reply.role in the config, else user)
   -L, --library  list the library folder from the config file instead of this directory
   --layout name  start in a preset or a layout saved with :w -l -n name
   --theme name   start with colors saved with :w -c -n name

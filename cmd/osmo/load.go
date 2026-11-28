@@ -35,6 +35,7 @@ type environment struct {
 	clock      timing.Clock                             // times the polling of a followed file; nil is the real clock
 	noConfig   bool                                     // --no-config: this run does not own the config file
 	format     string                                   // --format: how a followed conversation is read; empty is auto
+	role       string                                   // --role: the role of a reply; empty is reply.role from the config
 }
 
 func systemEnv() environment {
