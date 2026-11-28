@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,6 +20,12 @@ func main() {
 }
 
 func run(args []string) error {
+	flags := flag.NewFlagSet("host", flag.ContinueOnError)
+	ownStore := flags.Bool("own-store", false, "keep positions in the example's own folder instead of sharing osmo's")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	args = flags.Args()
 	if len(args) == 0 {
 		args = []string{"."}
 	}
@@ -39,10 +46,24 @@ func run(args []string) error {
 		files = append(files, found...)
 	}
 	slices.Sort(files)
-	cache, err := os.UserCacheDir()
+
+	// A config that cannot be read is reported and the defaults are used, so
+	// the reader still opens.
+	user, err := reader.UserOptions()
 	if err != nil {
-		return fmt.Errorf("cache directory: %w", err)
+		fmt.Fprintln(os.Stderr, "host: using osmo's defaults:", err)
+		user = reader.Options{}
 	}
-	_, err = tea.NewProgram(newHost(files, reader.DirStore(filepath.Join(cache, "osmo-example-host")))).Run()
+	store := reader.UserStore()
+	if *ownStore || store == nil {
+		cache, err := os.UserCacheDir()
+		if err != nil {
+			return fmt.Errorf("cache directory: %w", err)
+		}
+		store = reader.DirStore(filepath.Join(cache, "osmo-example-host"))
+	}
+	h := newHost(files, store)
+	h.user = user
+	_, err = tea.NewProgram(h).Run()
 	return err
 }
