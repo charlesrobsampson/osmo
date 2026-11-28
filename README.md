@@ -239,6 +239,8 @@ started.
 | G | in follow mode, jump to the first word of the latest turn |
 | ], [ | next, previous turn that needs a decision, wrapping round |
 
+Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: charley`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "charley", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
+
 A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
 
 ### Agent transcripts

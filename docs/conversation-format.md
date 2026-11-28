@@ -13,11 +13,12 @@ A marker is a line that is exactly
 optionally with attributes between the role and the closing `===`:
 
 ```
-=== agent id=t12 decision ===
+=== agent id=t12 name=claude decision ===
 ```
 
 - `role` is one word, free text (`user`, `agent`, `tool`, ...). It is kept as written. A marker with two words before the attributes (`=== my agent ===`) is reported as a problem and read as text; roles with spaces are possible only in JSON lines.
 - `id=value` sets the turn's id. The value has no spaces and is not empty.
+- `name=value` sets the speaker's display name (see Who spoke). The value has no spaces and is not empty. It is plain text, never Markdown.
 - `decision` sets `needs_decision`.
 - Everything up to the next marker is the turn's text. Trailing spaces on a marker line are ignored; leading spaces make it ordinary text.
 - A line that opens with `=== ` and closes with ` ===` but has anything else after the role is reported as a problem and read as text.
@@ -42,6 +43,7 @@ One JSON object per line:
 | `text` | string | required, may be empty |
 | `needs_decision` | bool | optional, default false |
 | `id` | string | optional |
+| `name` | string | optional, the speaker's display name; plain text |
 
 Unknown fields are ignored, so producers can add their own. Blank lines are skipped.
 
@@ -54,13 +56,25 @@ Unknown fields are ignored, so producers can add their own. Blank lines are skip
 
 `convo.Auto` tries JSON lines when the first non-blank line starts with `{`, and reads plain text otherwise. If it tried JSON lines and no line is a turn, it reads the input as plain text instead, so a pasted log or code that happens to start with `{` is not lost. A caller can force `convo.Text` or `convo.JSONL`. Forced as plain text, a JSON line is just text.
 
+## Who spoke
+
+Each turn has a speaker, `Turn.Speaker`: the name the turn gives (`name=` in a marker, `name` in a JSON line, or the name an adapter finds, which for Claude Code is `claude` for the agent when the model id starts with `claude-`), else `Options.Names[role]` (`follow.names` in the config), else the role as written. An adapter's name is a default: the names in `Options.Names` win over it, and a name written in the conversation wins over both. Blank names are ignored and whitespace in a name is collapsed to single spaces. A role that is not `user` or `agent` (`commodore`) is its own name. osmo never invents a name for the person: transcripts do not carry it, so it comes from the file or the config. The heading of the turn stays the role.
+
+`Options.Speaker` says how the speaker reaches the reader:
+
+- `SpeakerWords` (`follow.speaker = "words"`, the config default): the turn opens with the words `from: <name>`, a paragraph of its own, so there is a short pause before the speech. They are words like any other: counted in the stats, timed, found by search, and part of `Turn.Words`; the turn's heading is at `from:`, and a turn with no text of its own is just those words. The name is not read as Markdown (`*a*` stays `*a*`).
+- `SpeakerLabel`: the words are the turn's own. The reader shows `from: <name>` as a line above the word, not as a word.
+- `SpeakerOff` (the zero value, so a program that does not ask gets the words it always got): nothing is added. `Turn.Speaker` is set in every mode.
+
+The two forms give equal documents for the same conversation.
+
 ## Text, words and sections
 
 - The text of a turn is read as Markdown by the same parser as a `.md` file, so a turn looks like it does in the chat: headings, lists, code blocks, tables, emphasis, links and images behave as in a Markdown document, and tables, code and images are blocks with no words that pause as elsewhere. A turn always ends its last sentence and paragraph, and each turn is read on its own: an unclosed code fence, table or quote ends with its turn and never reaches the next one. A YAML front matter block at the very start of a turn is dropped, as in a `.md` file.
 - Turn markers are found before Markdown is read, so a marker line inside a code fence still starts a new turn and ends the fence.
-- Each turn becomes one heading of level 1 with the role as its title. The role is not a word to read; the heading's position is the turn's first word (the next turn's, for an empty turn).
+- Each turn becomes one heading of level 1 with the role as its title. The role is not a word to read; the heading's position is the turn's first word (the next turn's, for an empty turn, unless the speaker is said in words: then it is `from:`).
 - A heading inside a turn becomes a section nested under that turn. Its level shifts down by one so it sits below the turn (`#` is level 2, `##` level 3), capped at level 6: `#####` and `######` in a turn are both level 6 and are siblings. Headings never nest across turns. A turn that is only a heading has the turn's heading and its own at the same position.
-- `Result.Turns` gives, per turn, the role, id, `needs_decision`, the heading index and the span of words. The document itself carries no id or flag.
+- `Result.Turns` gives, per turn, the role, the speaker, id, `needs_decision`, the heading index and the span of words. The document itself carries no id or flag.
 - Invalid UTF-8 becomes U+FFFD. CRLF and CR count as newlines.
 
 ## Bad input
@@ -93,6 +107,6 @@ Tools that write their own transcript lines are read through an adapter, a value
 
 ## Compatibility
 
-New optional JSON fields and new attributes will not break existing readers of this version for JSON lines (unknown fields are ignored). A marker attribute a reader does not know is a problem in this version, so the plain text form gains attributes only with a new version of this document.
+New optional JSON fields and new attributes will not break existing readers of this version for JSON lines (unknown fields are ignored). A marker attribute a reader does not know is a problem in this version, so the plain text form gains attributes only with a new version of this document: `name=` is the one added by this version, and a reader that predates it reads a marker with `name=` as text and reports it.
 
 Text that earlier versions read literally is read as Markdown from this version: `#`, `*`, `_`, backticks, `|` and similar characters in a turn change the words and can become headings or blocks. The turn markers, JSON fields, turn ids and the turn and word spans in `Result.Turns` are unchanged.
