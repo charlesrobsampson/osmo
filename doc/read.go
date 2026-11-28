@@ -19,14 +19,18 @@ type Format int
 const (
 	FormatText Format = iota
 	FormatMarkdown
+	FormatJSON // JSON and JSONC; input that is not JSON reads as text, with a Note
+	FormatAuto // text, or JSON when the input starts with { or [ and is JSON
 )
 
-// FormatOf is FormatMarkdown for a name ending in .md or .markdown, and FormatText
-// for any other.
+// FormatOf is FormatMarkdown for a name ending in .md or .markdown, FormatJSON for
+// .json or .jsonc, and FormatText for any other.
 func FormatOf(name string) Format {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".md", ".markdown":
 		return FormatMarkdown
+	case ".json", ".jsonc":
+		return FormatJSON
 	}
 	return FormatText
 }
@@ -85,8 +89,23 @@ func Read(r io.Reader, name string, f Format) (*Document, error) {
 	if len(data) > MaxSize {
 		return nil, &refusal{fmt.Sprintf("%s is larger than %d MiB", name, MaxSize>>20), ErrTooLarge}
 	}
-	if f == FormatMarkdown {
+	switch f {
+	case FormatMarkdown:
 		return ParseMarkdown(bytes.NewReader(data))
+	case FormatJSON, FormatAuto:
+		if f == FormatAuto && !startsLikeJSON(data) {
+			break
+		}
+		d, err := ParseJSON(bytes.NewReader(data))
+		var invalid *JSONError
+		if !errors.As(err, &invalid) {
+			return d, err
+		}
+		d, err = ParseText(bytes.NewReader(data))
+		if f == FormatJSON && d != nil {
+			d.note = fmt.Sprintf("not valid JSON, reading as text (line %d)", invalid.Line)
+		}
+		return d, err
 	}
 	return ParseText(bytes.NewReader(data))
 }
@@ -128,17 +147,29 @@ func openError(path string, err error) error {
 	return fmt.Errorf("cannot read %s: %w", path, err)
 }
 
-// Load reads the file at path, as Markdown for .md and .markdown and as plain text
-// otherwise. An empty file is an empty document.
+// Load reads the file at path, as Markdown for .md and .markdown, as JSON for .json
+// and .jsonc, and as plain text otherwise; a name with no extension is JSON when
+// its text starts with { or [ and is JSON. An empty file is an empty document.
 func Load(path string) (*Document, error) {
 	f, err := Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	d, err := Read(f, path, FormatOf(path))
+	format := FormatOf(path)
+	if format == FormatText && filepath.Ext(path) == "" {
+		format = FormatAuto
+	}
+	d, err := Read(f, path, format)
 	if errors.Is(err, ErrNoInput) {
 		return &Document{}, nil
 	}
 	return d, err
+}
+
+// startsLikeJSON says the first byte of data after a byte order mark and blanks is
+// { or [.
+func startsLikeJSON(data []byte) bool {
+	data = bytes.TrimLeft(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), " \t\r\n")
+	return len(data) > 0 && (data[0] == '{' || data[0] == '[')
 }

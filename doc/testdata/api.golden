@@ -53,6 +53,8 @@ type Document struct {
 
 func Load(path string) (*Document, error)
 
+func ParseJSON(r io.Reader) (*Document, error)
+
 func ParseMarkdown(r io.Reader) (*Document, error)
 
 func ParseText(r io.Reader) (*Document, error)
@@ -70,6 +72,8 @@ func (d *Document) Heading(i int) (Heading, bool)
 func (d *Document) HeadingCount() int
 
 func (d *Document) Headings() iter.Seq2[int, Heading]
+
+func (d *Document) Note() string
 
 func (d *Document) Paragraph(i int) (Span, bool)
 
@@ -100,6 +104,8 @@ type Format int
 const (
 	FormatText	Format	= iota
 	FormatMarkdown
+	FormatJSON
+	FormatAuto
 )
 
 func FormatOf(name string) Format
@@ -110,6 +116,15 @@ type Heading struct {
 	Pos	int
 	Parent	int
 }
+
+type JSONError struct {
+	Line	int
+	Err	error
+}
+
+func (e *JSONError) Error() string
+
+func (e *JSONError) Unwrap() error
 
 type Kind int
 
