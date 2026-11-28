@@ -41,6 +41,10 @@ type Config struct {
 	// default then.
 	Keys *Keys
 
+	// Follow is nil when the file has no follow section; FollowPatterns gives
+	// the default then.
+	Follow *Follow
+
 	Colors Colors
 
 	// Arrange is how the reader moved panes away from the preset. nil is the
