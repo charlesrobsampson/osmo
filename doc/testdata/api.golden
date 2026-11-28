@@ -45,6 +45,8 @@ func (b *Builder) Clone() *Builder
 
 func (b *Builder) Section(title string, body *Document) (heading int, words Span)
 
+func (b *Builder) Subsection(title string, body *Document) (heading int, words Span)
+
 type Document struct {
 	// contains filtered or unexported fields
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -282,5 +283,43 @@ func TestBuilderTakesANilBody(t *testing.T) {
 				t.Errorf("span %+v, %d words, want %d", span, d.WordCount(), tt.words)
 			}
 		})
+	}
+}
+
+func TestBuilderNestsASubsectionUnderTheLatestSection(t *testing.T) {
+	read := func(s string) *doc.Document {
+		d, err := doc.ParseMarkdown(strings.NewReader(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	var b doc.Builder
+	b.Section("agent", read("said this"))
+	b.Subsection("tool: Bash", read("# inner\n\nran"))
+	b.Subsection("result", read("ok"))
+	b.Section("user", read("next"))
+	b.Subsection("orphan child", read("x"))
+	d := b.Build()
+
+	type h struct {
+		title         string
+		level, parent int
+	}
+	var got []h
+	for _, x := range d.Headings() {
+		got = append(got, h{x.Title, x.Level, x.Parent})
+	}
+	want := []h{{"agent", 1, -1}, {"tool: Bash", 2, 0}, {"inner", 3, 1}, {"result", 2, 0}, {"user", 1, -1}, {"orphan child", 2, 4}}
+	if !slices.Equal(got, want) {
+		t.Errorf("headings = %v, want %v", got, want)
+	}
+}
+
+func TestBuilderSubsectionWithoutASectionIsASection(t *testing.T) {
+	var b doc.Builder
+	i, _ := b.Subsection("alone", nil)
+	if h, _ := b.Build().Heading(i); h.Level != 1 || h.Parent != -1 {
+		t.Errorf("heading = %+v, want level 1 and no parent", h)
 	}
 }

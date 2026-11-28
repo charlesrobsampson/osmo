@@ -17,10 +17,34 @@ type Builder struct {
 // only the heading is added. It returns the new heading's index
 // and the span of body's words in the result.
 func (b *Builder) Section(title string, body *Document) (heading int, words Span) {
+	return b.add(1, title, body)
+}
+
+// Subsection appends body as a level-2 section titled title, nested under the
+// latest level-1 section; headings of body go two levels deeper than they were (at
+// most MaxHeadingLevel). Its words come after everything already added. Without a
+// level-1 section yet it is added as one. Results are as for Section.
+func (b *Builder) Subsection(title string, body *Document) (heading int, words Span) {
+	return b.add(2, title, body)
+}
+
+func (b *Builder) add(level int, title string, body *Document) (heading int, words Span) {
 	if body == nil {
 		body = &Document{}
 	}
 	d := &b.d
+	parent := -1
+	if level == 2 {
+		for i := len(d.headings) - 1; i >= 0; i-- {
+			if d.headings[i].Level == 1 {
+				parent = i
+				break
+			}
+		}
+		if parent < 0 {
+			level = 1
+		}
+	}
 	w, s, p := len(d.words), len(d.sentences), len(d.paragraphs)
 	for _, word := range body.words {
 		word.Sentence += s
@@ -39,11 +63,14 @@ func (b *Builder) Section(title string, body *Document) (heading int, words Span
 	}
 
 	heading = len(d.headings)
-	d.headings = append(d.headings, Heading{Level: 1, Title: title, Pos: w, Parent: -1})
+	d.headings = append(d.headings, Heading{Level: level, Title: title, Pos: w, Parent: parent})
 	// The cap can make two levels equal, so parents are found again here instead of copied.
 	open := []int{heading}
+	if parent >= 0 {
+		open = []int{parent, heading}
+	}
 	for _, h := range body.headings {
-		h.Level = min(h.Level+1, MaxHeadingLevel)
+		h.Level = min(h.Level+level, MaxHeadingLevel)
 		h.Pos += w
 		for d.headings[open[len(open)-1]].Level >= h.Level {
 			open = open[:len(open)-1]
