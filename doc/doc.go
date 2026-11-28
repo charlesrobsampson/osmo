@@ -93,11 +93,20 @@ type Document struct {
 	headings   []Heading
 	blocks     []Block
 	note       string
+	title      string
+	author     string
 }
 
 // Note is a remark about how the input was read that a reader should show once,
 // such as a fallback to plain text. It is empty when there is nothing to say.
 func (d *Document) Note() string { return d.note }
+
+// Title is the title in the metadata of a book, or "" for any other input.
+func (d *Document) Title() string { return d.title }
+
+// Author is the creators in the metadata of a book, joined with ", ", or "" for
+// any other input.
+func (d *Document) Author() string { return d.author }
 
 func (d *Document) WordCount() int      { return len(d.words) }
 func (d *Document) SentenceCount() int  { return len(d.sentences) }
