@@ -45,14 +45,23 @@ type Store struct {
 
 // DefaultStore keeps state under $XDG_STATE_HOME/osmo, or ~/.local/state/osmo.
 func DefaultStore() *Store {
-	return &Store{Dir: stateDir(os.Getenv, os.UserHomeDir)}
+	return DefaultStoreFrom(os.Getenv, os.UserHomeDir)
+}
+
+// DefaultStoreFrom is DefaultStore with the environment and home given. Its
+// Dir is empty when no home can be found.
+func DefaultStoreFrom(getenv func(string) string, home func() (string, error)) *Store {
+	return &Store{Dir: stateDir(getenv, home)}
 }
 
 // stateDir picks the state directory; empty when no home can be found. A
-// relative XDG_STATE_HOME is ignored, as the XDG rules say.
+// relative XDG_STATE_HOME is ignored, as the XDG rules say. A nil home finds none.
 func stateDir(getenv func(string) string, home func() (string, error)) string {
 	if x := getenv("XDG_STATE_HOME"); filepath.IsAbs(x) {
 		return filepath.Join(x, "osmo")
+	}
+	if home == nil {
+		return ""
 	}
 	h, err := home()
 	if err != nil || h == "" {

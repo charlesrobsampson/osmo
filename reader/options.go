@@ -38,8 +38,18 @@ type Options struct {
 	ImageResolver func(src string) (path string, err error)
 
 	// Color draws with Theme (nil is the default theme). Off is plain text.
+	// Plain forces color off, over a Color the user's config or Over brought
+	// in: a bool cannot tell "off" from "not set".
 	Color bool
+	Plain bool
 	Theme *Theme
+
+	// Pacing replaces osmo's pauses whole; nil keeps them. The speed is WPM.
+	Pacing *Pacing
+
+	// Blocks is what the reader does at each kind of block: "table", "code",
+	// "image" or "diagram" to "pause" or "skip". A kind left out pauses.
+	Blocks map[string]string
 
 	// Keys replaces the keys of an action, by name, over the KeyPreset (home
 	// when empty). An empty list unbinds the action.
@@ -76,6 +86,17 @@ type Options struct {
 	// options and timing settings to change before the reader is built, which
 	// no code outside this module can do.
 	OsmoProgramTune func(*tui.Options, *timing.Config)
+}
+
+// Pacing is how long the reader lingers. Multiples below 1 count as 1, and 0
+// turns LongWordLen, PartLen and LongSentenceWords off.
+type Pacing struct {
+	CommaMult, ClauseMult, SentenceMult, ParagraphMult float64
+	LongWordLen                                        int
+	LongWordMult                                       float64
+	PartLen                                            int
+	BlockSeconds                                       float64
+	LongSentenceWords                                  int
 }
 
 // Theme is every color the reader draws, as 256-color numbers; Word may be -1
