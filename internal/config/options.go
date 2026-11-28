@@ -24,6 +24,7 @@ type Config struct {
 	Preset      string
 	Layout      string // a layout saved by name, or empty
 	Theme       string // a theme saved by name, or empty
+	Library     string // the folder osmo -L lists, or empty; ~ is the home directory
 	Title       string
 	TreeNumbers string // off or relative
 	Color       string
@@ -130,6 +131,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.Layout }, 0, 0, nil},
 	{"theme", "Colors saved with :w -c -n name to start with. Beats colors. Empty means the colors given here.",
 		func(c *Config) any { return &c.Theme }, 0, 0, nil},
+	{"library", "A folder of documents that osmo --library (or -L) lists instead of the current directory. A leading ~ is your home directory. Empty means there is none.",
+		func(c *Config) any { return &c.Library }, 0, 0, nil},
 	{"title", "What the first row shows: name (the file name) or none.",
 		func(c *Config) any { return &c.Title }, 0, 0, []string{"name", "none"}},
 	{"tree_numbers", "Numbers in the tree: off, or relative, how many entries each is from the selected one, so 7j jumps to the entry marked 7.",
