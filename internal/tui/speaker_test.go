@@ -12,7 +12,7 @@ import (
 
 func speakerModel(t *testing.T, mode convo.Speaker, label bool, color bool) (Model, *convo.Follower) {
 	t.Helper()
-	src, err := convo.NewFollowerWith(convo.Options{Speaker: mode, Names: map[string]string{"user": "charley"}})
+	src, err := convo.NewFollowerWith(convo.Options{Speaker: mode, Names: map[string]string{"user": "alex"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,8 +34,8 @@ func TestLabelShowsWhoSpokeAboveTheWord(t *testing.T) {
 		pos  int
 		want string
 	}{
-		{"first turn", turns[0].Words.Start, "from: charley"},
-		{"inside the first turn", turns[0].Words.End - 1, "from: charley"},
+		{"first turn", turns[0].Words.Start, "from: alex"},
+		{"inside the first turn", turns[0].Words.End - 1, "from: alex"},
 		{"second turn", turns[1].Words.Start, "from: claude"},
 	}
 	for _, tt := range tests {
@@ -82,7 +82,7 @@ func TestLabelIsNotAWord(t *testing.T) {
 func TestNoLabelUnlessAsked(t *testing.T) {
 	for _, mode := range []convo.Speaker{convo.SpeakerWords, convo.SpeakerOff} {
 		m, _ := speakerModel(t, mode, false, true)
-		if strings.Contains(m.Render(), "charley") {
+		if strings.Contains(m.Render(), "alex") {
 			t.Errorf("mode %v shows a label:\n%s", mode, m.Render())
 		}
 	}

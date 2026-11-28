@@ -185,7 +185,7 @@ func TestClaudeCodeAgentName(t *testing.T) {
 		want  []string
 	}{
 		{"claude model", user + line("claude-sonnet-x"), nil, []string{"user", "claude"}},
-		{"config wins over the model", user + line("claude-sonnet-x"), map[string]string{"agent": "robin", "user": "charley"}, []string{"charley", "robin"}},
+		{"config wins over the model", user + line("claude-sonnet-x"), map[string]string{"agent": "robin", "user": "alex"}, []string{"alex", "robin"}},
 		{"another model is the role", user + line("other-model"), nil, []string{"user", "agent"}},
 		{"no model is the role", user + line(""), nil, []string{"user", "agent"}},
 	}
