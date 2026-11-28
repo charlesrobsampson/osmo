@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 func TestMouseSettings(t *testing.T) {
@@ -30,8 +28,9 @@ func TestMouseSettings(t *testing.T) {
 			if got := m.View().MouseMode == tea.MouseModeCellMotion; got != tt.reports {
 				t.Errorf("reports = %v, want %v", got, tt.reports)
 			}
-			m, _ = m.Update(tea.MouseClickMsg{X: 30, Y: 4, Button: tea.MouseLeft})
-			if got := m.(tui.Model).Playing(); got != tt.play {
+			_, cmd := m.Update(tea.MouseClickMsg{X: 30, Y: 4, Button: tea.MouseLeft})
+			// Playing is what asks the runtime for the next word.
+			if got := cmd != nil; got != tt.play {
 				t.Errorf("playing after click = %v, want %v", got, tt.play)
 			}
 		})

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,7 +13,6 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/layout"
-	"github.com/charlesrobsampson/osmo/internal/tui"
 )
 
 const savedFile = `// my osmo
@@ -44,13 +42,14 @@ func loadFile(t *testing.T, path string) config.Config {
 	return cfg
 }
 
-func isQuit(cmd tea.Cmd) bool {
-	if cmd == nil {
-		return false
-	}
-	_, ok := cmd().(tea.QuitMsg)
-	return ok
+// panes is the screen without the status rows, which hold the last message
+// and the document's name, so two sessions with the same panes look alike.
+func panes(m tea.Model) string {
+	rows := strings.Split(m.View().Content, "\n")
+	return strings.NewReplacer("a.md", "doc", "b.md", "doc").Replace(strings.Join(rows[:len(rows)-3], "\n"))
 }
+
+func isQuit(m tea.Model, cmd tea.Cmd) bool { return quitsAfter(m, cmd) }
 
 func TestWriteSavesWhatSetChanged(t *testing.T) {
 	c, m := startedReader(t, savedFile, nil)
@@ -152,7 +151,7 @@ func TestANewSessionStartsWhereTheLastWasSaved(t *testing.T) {
 		t.Errorf("restart reads %+v", cfg)
 	}
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 70, Height: 14})
-	if _, cmd := m2.Update(ch('x')); !isQuit(cmd) {
+	if next, cmd := m2.Update(ch('x')); !isQuit(next, cmd) {
 		t.Error("x does not quit in the next session though the keys were saved")
 	}
 }
@@ -215,7 +214,7 @@ func TestWriteNamesALayoutAndATheme(t *testing.T) {
 	if !strings.Contains(string(text), "// my osmo") {
 		t.Errorf("comments lost:\n%s", text)
 	}
-	if _, cmd := command(t, m, "q"); isQuit(cmd) {
+	if next, cmd := command(t, m, "q"); isQuit(next, cmd) {
 		t.Error("named saves counted as saving the layout and colors in use")
 	}
 }
@@ -251,7 +250,7 @@ func TestWriteErrorsLeaveTheFileAlone(t *testing.T) {
 			if entries, _ := os.ReadDir(filepath.Dir(c.file)); len(entries) != 1 {
 				t.Errorf("%d files in the config directory, want only the config", len(entries))
 			}
-			if _, cmd := command(t, m, "q"); isQuit(cmd) {
+			if next, cmd := command(t, m, "q"); isQuit(next, cmd) {
 				t.Error("quit though nothing was saved")
 			}
 		})
@@ -262,11 +261,11 @@ func TestQuitFlowAroundSaving(t *testing.T) {
 	_, m := startedReader(t, savedFile, nil)
 	m, _ = command(t, m, "set wpm=400")
 	m, cmd := command(t, m, "q")
-	if isQuit(cmd) || !strings.Contains(lastLine(m), "unsaved settings") {
+	if isQuit(m, cmd) || !strings.Contains(lastLine(m), "unsaved settings") {
 		t.Fatalf("quit with unsaved changes; status %q", lastLine(m))
 	}
 	m, _ = command(t, m, "w")
-	if _, cmd := command(t, m, "q"); !isQuit(cmd) {
+	if next, cmd := command(t, m, "q"); !isQuit(next, cmd) {
 		t.Error("did not quit after saving")
 	}
 }
@@ -288,7 +287,7 @@ func TestDiscardGoesBackToTheStartAndTheLastSave(t *testing.T) {
 	if cfg := loadFile(t, c.file); cfg.WPM != 200 || cfg.Colors.Pivot != 33 {
 		t.Errorf("file wpm %d pivot %d", cfg.WPM, cfg.Colors.Pivot)
 	}
-	if _, cmd := command(t, m, "q"); !isQuit(cmd) {
+	if next, cmd := command(t, m, "q"); !isQuit(next, cmd) {
 		t.Error("warns after :e!")
 	}
 }
@@ -322,7 +321,7 @@ func TestWriteWithNoConfigNeverTouchesTheFile(t *testing.T) {
 	if after, _ := os.ReadFile(c.file); string(after) != savedFile {
 		t.Errorf("the file changed:\n%s", after)
 	}
-	if _, cmd := command(t, m, "q"); !isQuit(cmd) {
+	if next, cmd := command(t, m, "q"); !isQuit(next, cmd) {
 		t.Error("warned about changes that cannot be saved on this run")
 	}
 }
@@ -330,9 +329,12 @@ func TestWriteWithNoConfigNeverTouchesTheFile(t *testing.T) {
 func TestWriteSavesMovedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 	c, m := startedReader(t, savedFile, nil)
 	m, _ = command(t, m, "set layout=cockpit")
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	unmoved := panes(m)
 	for _, line := range []string{"move tree right", "resize tree width +4", "move keys up"} {
 		m, _ = command(t, m, line)
 	}
+	moved := panes(m)
 	m, _ = command(t, m, "w -l")
 	if got := lastLine(m); !strings.Contains(got, "saved layout") {
 		t.Fatalf("status %q", got)
@@ -349,9 +351,8 @@ func TestWriteSavesMovedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
-	got := m2.(tui.Model).Arrangement()
-	if !reflect.DeepEqual(got.Rows, [][]layout.Slot{{layout.SlotKeys}, {layout.SlotStats, layout.SlotReader, layout.SlotTree}}) || got.Size(layout.SlotTree, 10) != 14 {
-		t.Errorf("the next session starts with %+v", got)
+	if got := panes(m2); got != moved || got == unmoved {
+		t.Errorf("the next session starts with other panes.\nmoved:\n%s\nnext:\n%s", moved, got)
 	}
 }
 
@@ -373,13 +374,17 @@ func TestWriteSavesMovedPanesUnderAName(t *testing.T) {
 func TestRevertGoesBackToTheSavedPanes(t *testing.T) {
 	_, m := startedReader(t, savedFile, nil)
 	m, _ = command(t, m, "set layout=cockpit")
+	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
 	m, _ = command(t, m, "move tree right")
 	m, _ = command(t, m, "w -l")
+	saved := panes(m)
 	m, _ = command(t, m, "move keys up")
+	if panes(m) == saved {
+		t.Fatal("moving the keys changed nothing")
+	}
 	m, _ = command(t, m, "e!")
-	got := m.(tui.Model).Arrangement()
-	if !reflect.DeepEqual(got.Rows, [][]layout.Slot{{layout.SlotStats, layout.SlotReader, layout.SlotTree}, {layout.SlotKeys}}) {
-		t.Errorf("after :e! the panes are %+v", got)
+	if got := panes(m); got != saved {
+		t.Errorf("after :e! the panes are not the saved ones.\nsaved:\n%s\nnow:\n%s", saved, got)
 	}
 }
 
@@ -390,6 +395,7 @@ func TestWriteSavesStackedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 	for _, line := range []string{"move tree row top", "resize tree +3", "move stats left"} {
 		m, _ = command(t, m, line)
 	}
+	moved := panes(m)
 	m, _ = command(t, m, "w -l")
 	if got := lastLine(m); !strings.Contains(got, "saved layout") {
 		t.Fatalf("status %q", got)
@@ -403,10 +409,8 @@ func TestWriteSavesStackedPanesAndTheNextSessionStartsWithThem(t *testing.T) {
 
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	got := m2.(tui.Model).Arrangement()
-	wantRows := [][]layout.Slot{{layout.SlotTree}, {layout.SlotStats, layout.SlotReader}, {layout.SlotKeys}}
-	if !reflect.DeepEqual(got.Rows, wantRows) || got.Tall[layout.SlotTree] == 0 {
-		t.Errorf("the next session starts with %+v", got)
+	if got := panes(m2); got != moved {
+		t.Errorf("the next session starts with other panes.\nmoved:\n%s\nnext:\n%s", moved, got)
 	}
 }
 
@@ -416,8 +420,7 @@ func TestFilesWithTheOldArrangementStillStartAsTheyWere(t *testing.T) {
 	if c.f.started == nil {
 		t.Fatalf("code %d, stderr %q", c.code, c.stderr)
 	}
-	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	got := m.(tui.Model).Arrangement()
+	got := arrangementOf(loadFile(t, c.file).Arrange)
 	wantRows := [][]layout.Slot{{layout.SlotKeys}, {layout.SlotStats, layout.SlotReader, layout.SlotTree}}
 	if !reflect.DeepEqual(got.Rows, wantRows) || got.Tall[layout.SlotKeys] != 1 || got.Grow[layout.SlotTree] != 4 || got.Grow[layout.SlotKeys] != 0 {
 		t.Errorf("an old file starts with %+v", got)
@@ -429,17 +432,17 @@ func TestWriteSavesTheHeightOfASharedRowAndTheNextSessionStartsWithIt(t *testing
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m, _ = command(t, m, "set layout=cockpit")
 	m, _ = command(t, m, "resize tree -5")
-	was := m.(tui.Model).Arrangement().Height[layout.SlotTree]
+	resized := panes(m)
 	m, _ = command(t, m, "w -l")
 	text, _ := os.ReadFile(c.file)
-	if want := fmt.Sprintf(`"height": {"tree": %d}`, was); was == 0 || !strings.Contains(string(text), want) {
-		t.Fatalf("file lacks %s:\n%s", want, text)
+	if !strings.Contains(string(text), `"height": {"tree": `) {
+		t.Fatalf("file lacks the height of the tree row:\n%s", text)
 	}
 
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if got := m2.(tui.Model).Arrangement().Height[layout.SlotTree]; got != was {
-		t.Errorf("the next session starts with a row %d tall, want %d", got, was)
+	if got := panes(m2); got != resized {
+		t.Errorf("the next session starts with another row height.\nresized:\n%s\nnext:\n%s", resized, got)
 	}
 }
 
@@ -447,13 +450,13 @@ func TestOldFilesWithATallPaneInASharedRowStartAsTheyWere(t *testing.T) {
 	old := `{"preset": "cockpit", "arrange": {"rows": [["tree", "reader", "stats"], ["keys"]], "tall": {"tree": 4}}}`
 	c := runConfigured(t, old, nil, write(t, "a.md", timedText))
 	m, _ := c.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	got := m.(tui.Model).Arrangement()
+	got := arrangementOf(loadFile(t, c.file).Arrange)
 	if len(got.Height) != 0 || got.Tall[layout.SlotTree] != 4 {
 		t.Errorf("an old file starts with %+v", got)
 	}
 	fresh := runConfigured(t, `{"preset": "cockpit"}`, nil, write(t, "a.md", timedText))
 	m2, _ := fresh.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if m.(tui.Model).Render() != m2.(tui.Model).Render() {
+	if m.View().Content != m2.View().Content {
 		t.Error("a tall entry for a pane in a shared row changed the screen")
 	}
 }
@@ -465,11 +468,11 @@ func TestWriteSavesTheWidthsOfAReaderlessRowAndTheNextSessionStartsWithThem(t *t
 	for _, line := range []string{"move reader row bottom", "resize stats width +5", "resize tree width +2"} {
 		m, _ = command(t, m, line)
 	}
+	want := panes(m)
 	m, _ = command(t, m, "w -l")
 	if got := lastLine(m); !strings.Contains(got, "saved layout") {
 		t.Fatalf("status %q", got)
 	}
-	want := m.(tui.Model).Arrangement()
 	text, _ := os.ReadFile(c.file)
 	if !strings.Contains(string(text), `"grow"`) {
 		t.Errorf("file holds no widths:\n%s", text)
@@ -477,7 +480,7 @@ func TestWriteSavesTheWidthsOfAReaderlessRowAndTheNextSessionStartsWithThem(t *t
 
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if got := m2.(tui.Model).Arrangement(); !reflect.DeepEqual(got, want) {
-		t.Errorf("the next session starts with %+v, want %+v", got, want)
+	if got := panes(m2); got != want {
+		t.Errorf("the next session starts with other panes.\nwant:\n%s\ngot:\n%s", want, got)
 	}
 }

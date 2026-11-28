@@ -94,11 +94,8 @@ func TestCommandLineNeverWritesTheConfigFile(t *testing.T) {
 
 func TestCommandLineQuitsLikeTheKey(t *testing.T) {
 	_, m := startedReader(t, "", nil)
-	_, cmd := command(t, m, "q")
-	if cmd == nil {
-		t.Fatal(":q returned no command")
-	}
-	if _, ok := cmd().(tea.QuitMsg); !ok {
+	m, cmd := command(t, m, "q")
+	if !quitsAfter(m, cmd) {
 		t.Error(":q did not quit")
 	}
 }
