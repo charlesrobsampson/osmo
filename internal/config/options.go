@@ -9,16 +9,15 @@ import (
 // names so the package stays below the reader; the program turns them into the
 // reader's own types.
 type Config struct {
-	WPM           int
-	CommaMult     float64
-	ClauseMult    float64
-	SentenceMult  float64
-	ParagraphMult float64
-	LongWordLen   int
-	LongWordMult  float64
-	PartLen       int
-	BlockSeconds  float64
-
+	WPM               int
+	CommaMult         float64
+	ClauseMult        float64
+	SentenceMult      float64
+	ParagraphMult     float64
+	LongWordLen       int
+	LongWordMult      float64
+	PartLen           int
+	BlockSeconds      float64
 	LongSentenceWords int
 
 	Long        string
@@ -70,15 +69,15 @@ type Config struct {
 // Default is the config of a user with no file.
 func Default() Config {
 	return Config{
-		WPM:           300,
-		CommaMult:     1.5,
-		ClauseMult:    1.75,
-		SentenceMult:  2,
-		ParagraphMult: 3,
-		LongWordLen:   9,
-		LongWordMult:  1.3,
-		PartLen:       0,
-		BlockSeconds:  10,
+		WPM:               300,
+		CommaMult:         1.5,
+		ClauseMult:        1.75,
+		SentenceMult:      2,
+		ParagraphMult:     3,
+		LongWordLen:       9,
+		LongWordMult:      1.3,
+		PartLen:           0,
+		BlockSeconds:      10,
 		LongSentenceWords: 40,
 		Long:              "ticker",
 		LongLen:           14,
