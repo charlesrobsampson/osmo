@@ -327,6 +327,7 @@ started.
 | G | in follow mode, jump to the first word of the latest turn |
 | ], [ | next, previous turn that needs a decision, wrapping round |
 | a | reply to the turn the reader is in (or the tree's, while the tree has the keys), see Replying |
+| c, x | say that the `?` on the turn the reader is in (or the tree's) was right, or wrong, see Labelling guesses |
 
 (`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["x"] }`.)
 

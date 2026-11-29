@@ -18,7 +18,7 @@ func helpScreen(t *testing.T, w, h int) Model {
 }
 
 func TestHelpListsEveryBoundAction(t *testing.T) {
-	m := helpScreen(t, 100, 130)
+	m := helpScreen(t, 100, 134)
 	got := m.Render()
 	for _, want := range wantEntries(keys.Home()) {
 		if !strings.Contains(got, want) {
@@ -33,13 +33,13 @@ func TestHelpListsEveryBoundAction(t *testing.T) {
 }
 
 func TestHelpFollowsTheKeymap(t *testing.T) {
-	m := newPresetModel(t, 100, 100)
+	m := newPresetModel(t, 100, 110)
 	km := keys.Home()
 	delete(km, "d")
-	km["x"] = keys.Peek
+	km["u"] = keys.Peek
 	m, _ = send(t, m.WithKeymap(km), press('?'))
 	got := m.Render()
-	if !strings.Contains(got, "x peek") || !strings.Contains(got, "x next level") || strings.Contains(got, "d next level") {
+	if !strings.Contains(got, "u peek") || !strings.Contains(got, "u next level") || strings.Contains(got, "d next level") {
 		t.Errorf("rebinding not shown:\n%s", got)
 	}
 }
@@ -162,7 +162,7 @@ func TestKeysRowToggleIsK(t *testing.T) {
 }
 
 func TestHelpListsTheCopyKeyOfPeek(t *testing.T) {
-	m := helpScreen(t, 100, 130)
+	m := helpScreen(t, 100, 134)
 	if got := m.Render(); !strings.Contains(got, "y copy what is shown") {
 		t.Errorf("peek's y missing from the help:\n%s", got)
 	}
