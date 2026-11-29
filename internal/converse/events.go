@@ -119,7 +119,10 @@ func indent(raw json.RawMessage) string {
 
 func footer(e event) string {
 	end := e.StopReason
-	if end == "" || e.IsError {
+	switch {
+	case e.IsError:
+		end = "error"
+	case end == "":
 		end = e.Subtype
 	}
 	if end == "" {
