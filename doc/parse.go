@@ -2,6 +2,7 @@ package doc
 
 import (
 	"io"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -42,7 +43,7 @@ func ParseText(r io.Reader) (*Document, error) {
 
 // addHeading adds a heading and its title as the next paragraph. The parent is the
 // nearest earlier heading with a lower level, found by climbing the parents.
-func (d *Document) addHeading(level int, title string) {
+func (d *Document) addHeading(level int, title string, code ...Span) {
 	parent := len(d.headings) - 1
 	for parent >= 0 && d.headings[parent].Level >= level {
 		parent = d.headings[parent].Parent
@@ -50,14 +51,26 @@ func (d *Document) addHeading(level int, title string) {
 	d.headings = append(d.headings, Heading{
 		Level: level, Title: strings.Join(strings.Fields(title), " "), Pos: len(d.words), Parent: parent,
 	})
-	d.addParagraph(title)
+	d.addParagraph(title, code...)
 }
 
-// addParagraph appends one paragraph's words, then splits it into sentences.
-func (d *Document) addParagraph(text string) {
+// addParagraph appends one paragraph's words, then splits it into sentences. code
+// holds the byte ranges of text that came from inline code spans; a word that
+// overlaps one is marked Code.
+func (d *Document) addParagraph(text string, code ...Span) {
 	var texts []string
+	var isCode []bool
+	offset := 0
 	for _, tok := range strings.Fields(text) {
-		texts = append(texts, splitDashes(tok)...)
+		offset += strings.Index(text[offset:], tok)
+		start := offset
+		for _, part := range splitDashes(tok) {
+			end := start + len(part)
+			texts = append(texts, part)
+			isCode = append(isCode, slices.ContainsFunc(code, func(c Span) bool { return c.Start < end && start < c.End }))
+			start = end
+		}
+		offset += len(tok)
 	}
 	if len(texts) == 0 {
 		return
@@ -66,7 +79,7 @@ func (d *Document) addParagraph(text string) {
 	start := len(d.words)
 	sentStart := start
 	for i, t := range texts {
-		d.words = append(d.words, Word{Text: t, Sentence: len(d.sentences), Paragraph: para})
+		d.words = append(d.words, Word{Text: t, Sentence: len(d.sentences), Paragraph: para, Code: isCode[i]})
 		last := i == len(texts)-1
 		if last || (endsSentence(t) && !startsLower(texts[i+1])) {
 			d.sentences = append(d.sentences, Span{sentStart, len(d.words)})

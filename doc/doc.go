@@ -37,11 +37,13 @@ import (
 	"slices"
 )
 
-// Word is one word to show. Its position is its index in the document.
+// Word is one word to show. Its position is its index in the document. New fields
+// may be added, so build a Word with field names.
 type Word struct {
 	Text      string
-	Sentence  int // index of its sentence
-	Paragraph int // index of its paragraph
+	Sentence  int  // index of its sentence
+	Paragraph int  // index of its paragraph
+	Code      bool // some of its text came from an inline code span; fenced code is a Block
 }
 
 // Span is a run of words: positions Start up to, not including, End.
