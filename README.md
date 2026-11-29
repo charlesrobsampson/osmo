@@ -335,6 +335,20 @@ Each turn says who spoke. By default the first words of a turn are `from: claude
 
 A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
 
+#### Labelling guesses
+
+A `?` is a guess, and you can say whether it was right: `c` when the turn did need a decision, `x` when it did not. The key acts on the turn the reader is in (or the tree's, while the tree has the keys), only on a turn marked `?`; on any other turn the status row says so and nothing is written. A second label on the same turn is a new line, and the later one is the one that counts. Both keys can be rebound (`label_right`, `label_wrong`).
+
+Each label is one JSON line added to `labels.jsonl` in the state directory (`$XDG_STATE_HOME/osmo`, or `~/.local/state/osmo`), a file only you can read:
+
+```json
+{"v":1,"at":"2026-11-29T05:53:22Z","turn":1,"id":"a1","guess":"decision","label":"right","source":"manual","text":"It holds 2 GB. Shall I delete it?"}
+```
+
+`text` is the turn's own words (without the `from:` osmo adds). `labels.keep_text` (`on` by default, `off` leaves `text` out) says whether it is kept; the log never holds it. The file is created by the first label: running osmo, reading, following and quitting without giving one writes nothing. osmo never reads the file back: nothing is learned from it, the patterns and the guess do not change. A label that cannot be saved is said in the status row and never stops the reader.
+
+`labels.assume_right_after` is off (`0`, the default). Give it a number of seconds and a `?` turn the reader has stayed in for that long without a label is recorded once as `"label":"right","source":"assumed","review":true`: you saw it and did not object. The time counts only while the reader is in the turn, and coming back resumes it. A label you give by hand is always written, and the assumed line is the one to ignore. An assumed label is a hint, not a fact: every such line says `"review":true`, and no code of osmo uses them. Anyone who wants to train or tune anything from this file must have a person review the assumed lines first. Both settings are read when osmo starts.
+
 ### Agent transcripts
 
 `osmo --follow session.jsonl` reads the session files of command-line coding agents without a converter. `--format auto` (the default) asks each known tool whether the first line is its own, then tries conversation JSON lines, then plain text; `--format claude-code` (or the name of a tool from the config) forces one. Claude Code's files live under `~/.claude/projects/`.
