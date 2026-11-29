@@ -22,9 +22,10 @@ const templateHead = `// osmo configuration. This file is JSON with comments: //
 // templateKeys is shown, not active: the defaults are the home preset with no
 // changes, which is what leaving the section out means.
 const templateKeys = `
-  // Keys. preset is home, lefty, thumb or vim. bind gives an action the keys it has, in place
-  // of the preset's; an empty list unbinds it. A key that two actions share, or
-  // that starts a longer one, is refused. osmo keys shows what is in use.
+  // Keys. preset is home, lefty, thumb or vim. bind gives an action the keys
+  // it has, in place of the preset's; an empty list unbinds it. A key that two
+  // actions share, or that starts a longer one, is refused.
+  // osmo keys shows what is in use.
   // "keys": { "preset": "home", "bind": { "play_pause": ["space", "p"] } },
 `
 
