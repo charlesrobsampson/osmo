@@ -248,6 +248,9 @@ func (env environment) followLog() *slog.Logger {
 	if err := l.UnmarshalText([]byte(level)); err != nil {
 		l = slog.LevelInfo
 	}
+	if os.MkdirAll(env.store.Dir, 0o700) != nil {
+		return off
+	}
 	file, err := os.OpenFile(env.store.Dir+string(os.PathSeparator)+"osmo.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return off

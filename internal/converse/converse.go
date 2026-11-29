@@ -57,6 +57,11 @@ const (
 // turn after the reply by a role other than its own. A reply to one's own last
 // turn cannot be told from the turns that follow it and stays pending.
 type Tracker struct {
+	// Queued, when set, says how many replies the adapter holds back until the
+	// other side is free. A reply that is held is pending, and is no
+	// interruption of the one being answered.
+	Queued func() int
+
 	mu          sync.Mutex
 	sentAt      int    // turns there were when the reply went out
 	repliedTo   string // role of the last of them
@@ -70,6 +75,9 @@ type Tracker struct {
 func (t *Tracker) Sent(roles []string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.Queued != nil && t.Queued() > 0 {
+		return
+	}
 	if t.stateLocked(roles, false) != Idle {
 		// The answer is still awaited, now to both replies: it is the first turn
 		// by the other side after the first one.
@@ -87,6 +95,9 @@ func (t *Tracker) Sent(roles []string) {
 func (t *Tracker) State(roles []string, ended bool) State {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.inFlight && t.Queued != nil && t.Queued() > 0 {
+		return Pending
+	}
 	return t.stateLocked(roles, ended)
 }
 

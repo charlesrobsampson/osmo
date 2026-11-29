@@ -526,3 +526,136 @@ func TestStreamJSONTextCannotStartATurn(t *testing.T) {
 		}
 	}
 }
+
+func TestStreamJSONResultOfAnInterruptedTurnDoesNotEndTheNewOne(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	c.adapter.Send("A")
+	c.received()
+	c.emit(messageStart, delta("partial\n"))
+	c.seen.waitFor(t, "partial")
+	c.adapter.Send("!B")
+	c.received() // the interrupt
+	c.received() // B
+	c.emit(result(""))
+	c.seen.waitFor(t, "end_turn")
+	c.adapter.Send("C")
+	c.nothingSent() // B is still running, so C waits
+	c.emit(result(""))
+	if m := c.received(); userContent(m) != "C" {
+		t.Errorf("sent %v, want C once B is done", m)
+	}
+}
+
+func TestStreamJSONFailedAnswerLeavesTheRequestOpen(t *testing.T) {
+	agent := &stuckAgent{}
+	agent.out, agent.outW = io.Pipe()
+	agent.inR, agent.inW = io.Pipe()
+	clk := timing.NewFakeClock()
+	a, err := NewStreamJSON("claude", func(string) (Process, error) { return (*stuckProc)(agent), nil }, clk, StreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { a.Close() })
+	seen := collect(a.Input().Reader)
+	go io.WriteString(agent.outW, canUse("r1", "Bash", `{"command":"ls"}`)+"\n")
+	seen.waitFor(t, "Allow?")
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("y") }()
+	clk.WaitCreated(1)
+	clk.Advance(SendTimeout)
+	if err := <-sent; err == nil {
+		t.Fatal("a send to an agent that does not read succeeded")
+	}
+	if err := a.Send("what"); err == nil || !strings.Contains(err.Error(), "y or n") {
+		t.Errorf("the request is gone: a retry gave %v", err)
+	}
+	if strings.Contains(seen.now(), "=== user ===") {
+		t.Errorf("an answer that was not delivered is in the conversation:\n%s", seen.now())
+	}
+}
+
+func TestStreamJSONInterruptedPermissionIsNotShownAsDenied(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	c.emit(canUse("r1", "Bash", `{"command":"ls"}`))
+	c.seen.waitFor(t, "Allow?")
+	c.adapter.Send("!stop")
+	c.received()
+	c.received()
+	c.emit(result(`,"permission_denials":[{"tool_name":"Bash","tool_use_id":"tu_r1","tool_input":{"command":"ls"}}]`))
+	if got := c.seen.waitFor(t, "end_turn"); strings.Contains(got, "=== denied ===") {
+		t.Errorf("conversation:\n%s", got)
+	}
+}
+
+func TestStreamJSONChildExitShowsRepliesThatWereNotSent(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	c.adapter.Send("A")
+	c.received()
+	c.adapter.Send("B")
+	c.adapter.Send("C")
+	c.say.Close()
+	got := c.seen.waitFor(t, "2 replies were not sent")
+	if !strings.Contains(got, "=== user ===\nB\n") || !strings.Contains(got, "=== user ===\nC\n") {
+		t.Errorf("the queued replies are not shown:\n%s", got)
+	}
+}
+
+type exitingAgent struct {
+	*fakeAgent
+	reason string
+}
+
+func (e exitingAgent) Exit() string { return e.reason }
+
+func TestStreamJSONChildExitSaysHow(t *testing.T) {
+	for _, tt := range []struct{ name, reason, want string }{
+		{"failed", "exit status 3: boom", "=== footer ===\nthe agent ended: exit status 3: boom\n"},
+		{"clean", "", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			agent, _ := newFakeAgent()
+			a, err := NewStreamJSON("x", func(string) (Process, error) { return exitingAgent{agent, tt.reason}, nil }, timing.NewFakeClock(), StreamOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { a.Close() })
+			seen := collect(a.Input().Reader)
+			agent.say.Close()
+			for a.Check() == nil {
+				time.Sleep(time.Millisecond)
+			}
+			time.Sleep(20 * time.Millisecond)
+			if got := seen.now(); got != tt.want && !strings.Contains(got, tt.want) || tt.want == "" && got != "" {
+				t.Errorf("conversation %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestStreamJSONToolSummaryHasNoBackticksOfItsOwn(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	c.emit(assistant(`{"type":"tool_use","id":"t","name":"Bash","input":{"command":"echo ` + "```x```" + `"}}`))
+	if got := c.seen.waitFor(t, "```json"); !strings.Contains(got, "`Bash` echo '''x'''\n") {
+		t.Errorf("conversation:\n%s", got)
+	}
+}
+
+func TestTrackerShowsAQueuedReplyAsPending(t *testing.T) {
+	queued := 0
+	tr := Tracker{Queued: func() int { return queued }}
+	roles := []string{"user", "agent"}
+	tr.Sent(roles)
+	roles = append(roles, "user")
+	if got := tr.State(roles, false); got != Answering {
+		t.Fatalf("first reply %q", got)
+	}
+	queued = 1
+	tr.Sent(roles)
+	if got := tr.State(roles, false); got != Pending {
+		t.Errorf("queued reply %q, want pending", got)
+	}
+	queued = 0
+	if got := tr.State(roles, false); got != Answering {
+		t.Errorf("after the queue was sent %q, want answering: a queued reply is not an interruption", got)
+	}
+}

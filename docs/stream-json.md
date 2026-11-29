@@ -1,6 +1,6 @@
 # Talking to an agent: `osmo converse -- <cmd>`
 
-`osmo converse [flags] -- <command> [args...]` starts the command with pipes and talks to it in the stream-json form of Claude Code: one JSON event per line on its standard output, one JSON message per line on its standard input, one long-lived process for the whole conversation (no `--resume` per reply). The arguments after `--` reach the command untouched; they are quoted for `sh`, never split or expanded. `internal/converse` (`NewStreamJSON`) is the only place that knows this form; the reader sees the plain text conversation form (see `conversation-format.md`).
+`osmo converse [flags] -- <command> [args...]` starts the command with pipes and talks to it in the stream-json form of Claude Code: one JSON event per line on its standard output, one JSON message per line on its standard input, one long-lived process for the whole conversation (no `--resume` per reply). The arguments after `--` reach the command untouched: they are quoted and run as `exec 'cmd' 'arg' ...` by `sh -c`, so they are never split or expanded; like `--lines` this needs `sh`. `internal/converse` (`NewStreamJSON`) is the only place that knows this form; the reader sees the plain text conversation form (see `conversation-format.md`).
 
 ## The command
 
@@ -61,7 +61,7 @@ Events with a `parent_tool_use_id` (a sub-agent's deltas) are not shown as text.
 | `permission` | the tool, its input, `Allow? Reply y or n.` |
 | `question` | the numbered questions and their options |
 | `denied` | a tool use the child refused without asking the person |
-| `footer` | stop reason, duration and cost; `error` and the message when the result is an error; `the agent ended` when the child's output ends mid-turn |
+| `footer` | stop reason, duration and cost; `error` and the message when the result is an error; `the agent ended` when the child's output ends mid-turn or the child failed, followed by its exit status and the first line it wrote to its standard error (`the agent ended: exit status 127: sh: 1: exec: x: not found`) |
 | `raw` | an event osmo does not know |
 
 A line of speech or output that would read as a turn marker gets one leading space. A fence in a tool turn is longer than any run of backticks inside it.
@@ -75,7 +75,10 @@ The reply key sends the person's text. What it does depends on where the agent i
 - **The agent is answering**: the reply is queued and not yet in the conversation (the status row says `reply pending`). One queued reply is sent after each `result`.
 - **Otherwise**: sent as a user message, and shown as a `user` turn.
 - **`!` first** interrupts: an open request is denied with `interrupt`, the partial `agent` or `thinking` text gets a last line `[interrupted]`, the child gets an `interrupt` control request, the queue is dropped, and the rest of the reply is sent at once. A bare `!` is refused.
-- After the child has ended no reply can be sent; the reply key says so.
+- A reply, an answer or an interrupt changes nothing until it has been written to the child: if the write fails or times out the request stays open and the reply key says so, so the same answer can be tried again.
+- Results are counted: every message sent expects one `result`. After `!` the interrupted turn is expected to end with a `result` of its own before the new message's, and a queued reply is only released when none is outstanding. This is how the SDK behaves as far as is known; it is not verified live, and an agent that ends an interrupted turn without a `result` leaves later replies queued until another `!`.
+- While replies are queued the status row says `reply pending`.
+- After the child has ended no reply can be sent; the reply key says so. Replies that were queued and never sent are shown as `user` turns before the footer, which says how many were not sent.
 
 ## Thinking
 
@@ -87,4 +90,4 @@ Shows a conversation file (turn markers or JSON lines) before the agent speaks. 
 
 ## Logging
 
-With the follow log switched on, osmo logs the count of each kind of event, the number of queued replies and the duration and size of each reply, and never any text.
+With `OSMO_LOG` set (the log file is in the state directory, which is created when needed), osmo logs at debug level the count of each kind of event, the number of queued replies and the duration and size of each reply, and never any text.

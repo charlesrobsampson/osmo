@@ -17,6 +17,7 @@ import (
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/converse"
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -370,6 +371,9 @@ type streamRun struct {
 	typed   string
 	config  string // contents of the config file, if any
 	command string // what the agent was started with
+	real    bool   // start the command for real instead of the scripted child
+	state   string // the state directory, for the log
+	env     map[string]string
 }
 
 func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent)) (stderr string, code int) {
@@ -383,9 +387,17 @@ func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent))
 	f.env.clock = timing.NewAutoClock()
 	f.env.sendClock = timing.NewFakeClock()
 	agent, start := newPipeAgent()
-	f.env.agent = func(command string) (converse.Process, error) {
-		r.command = command
-		return start(command)
+	if !r.real {
+		f.env.agent = func(command string) (converse.Process, error) {
+			r.command = command
+			return start(command)
+		}
+	}
+	if r.state != "" {
+		f.env.store = &state.Store{Dir: r.state}
+	}
+	for k, v := range r.env {
+		f.env.getenv = envWith(f.env.getenv, k, v)
 	}
 	f.env.edit = func(edit.Request) tea.Cmd {
 		return func() tea.Msg { return edittea.DoneMsg{Result: edit.Result{Text: r.typed}} }
@@ -482,5 +494,75 @@ func TestConverseCommandEndedChildIsSaid(t *testing.T) {
 	})
 	if code != 0 {
 		t.Fatalf("code %d", code)
+	}
+}
+
+func envWith(base func(string) string, key, val string) func(string) string {
+	return func(k string) string {
+		if k == key {
+			return val
+		}
+		return base(k)
+	}
+}
+
+func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
+	tests := []struct {
+		name string
+		cmd  []string
+		want string
+	}{
+		{"missing", []string{"/nonexistent/cmd"}, "exit status 127"},
+		{"exits at once", []string{"sh", "-c", "echo broken >&2; exit 3"}, "exit status 3: broken"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := &streamRun{t: t, real: true}
+			_, code := r.run(append([]string{"--"}, tt.cmd...), func(d *driver, _ *pipeAgent) {
+				d.until("the reason", has(tt.want))
+			})
+			if code != 0 {
+				t.Fatalf("code %d", code)
+			}
+		})
+	}
+}
+
+func TestConverseStatusRowSaysPendingWhileAReplyIsQueued(t *testing.T) {
+	r := &streamRun{t: t, typed: "go on\n"}
+	_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+		d.press("a")
+		d.until("the first reply sent", has("reply sent"))
+		<-agent.got
+		d.press("x") // dismiss the note
+		d.press("a")
+		d.until("the second reply queued", has("reply pending"))
+		if s := d.screen(); strings.Contains(s, "interrupted") {
+			t.Errorf("a queued reply is shown as an interruption:\n%s", s)
+		}
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+}
+
+func TestConverseLogCountsEventsAndHoldsNoText(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "state", "osmo")
+	r := &streamRun{t: t, typed: "tell me about the secret plan\n", state: dir, env: map[string]string{"OSMO_LOG": "debug"}}
+	_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+		go agent.say(`{"type":"assistant","message":{"content":[{"type":"text","text":"The hidden answer.\n"}]}}` + "\n")
+		d.until("the answer", has("hidden"))
+		d.press("a")
+		d.until("the reply", has("reply sent"))
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+	log, err := os.ReadFile(filepath.Join(dir, "osmo.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(log), "kind=assistant count=1") || strings.Contains(string(log), "hidden") || strings.Contains(string(log), "secret") {
+		t.Errorf("log:\n%s", log)
 	}
 }

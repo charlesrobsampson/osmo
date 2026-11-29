@@ -96,7 +96,7 @@ func summary(tool string, input json.RawMessage) string {
 	_ = json.Unmarshal(input, &fields)
 	for _, name := range summaryFields {
 		if v, ok := fields[name].(string); ok && strings.TrimSpace(v) != "" {
-			return "`" + tool + "` " + truncate(strings.Join(strings.Fields(v), " "), 100)
+			return "`" + tool + "` " + truncate(strings.ReplaceAll(strings.Join(strings.Fields(v), " "), "`", "'"), 100)
 		}
 	}
 	return "`" + tool + "`"

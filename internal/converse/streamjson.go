@@ -66,13 +66,14 @@ type streamJSON struct {
 
 	wmu sync.Mutex // one write to the agent at a time
 
-	exited atomic.Bool // the agent closed its output; read without the lock so Check never waits for a write to the reader
+	queued atomic.Int32 // len(queue), readable without the lock
+	exited atomic.Bool  // the agent closed its output; read without the lock so Check never waits for a write to the reader
 
 	mu       sync.Mutex // guards what follows, and orders the turns written
 	w        turnWriter
 	preload  string
 	thinking bool
-	busy     bool     // a message was sent and its result is not in
+	inflight int      // messages sent whose result is not in; an interrupt leaves the interrupted turn's result to come
 	queue    []string // replies that wait for the agent to be done
 	ask      *ask
 	streamed bool // the text of the current message came as deltas
@@ -125,11 +126,32 @@ func (l *streamJSON) read() {
 			return
 		}
 	}
+	reason := ""
+	if p, ok := l.proc.(interface{ Exit() string }); ok {
+		reason = p.Exit()
+	}
 	l.mu.Lock()
 	l.exited.Store(true)
-	if l.busy || l.ask != nil {
+	if l.inflight > 0 || l.ask != nil || len(l.queue) > 0 || reason != "" {
+		for _, text := range l.queue {
+			_ = l.w.begin("user")
+			_ = l.w.add(text + "\n")
+		}
 		_ = l.w.begin("footer")
-		_ = l.w.add("the agent ended\n")
+		end := "the agent ended"
+		if reason != "" {
+			end += ": " + reason
+		}
+		_ = l.w.add(end + "\n")
+		switch n := len(l.queue); n {
+		case 0:
+		case 1:
+			_ = l.w.add("1 reply was not sent\n")
+		default:
+			_ = l.w.add(strconv.Itoa(n) + " replies were not sent\n")
+		}
+		l.queue = nil
+		l.queued.Store(0)
 	}
 	_ = l.w.endLine()
 	l.mu.Unlock()
@@ -297,10 +319,13 @@ func (l *streamJSON) finished(e event) error {
 	if err := l.w.add(footer(e) + "\n"); err != nil {
 		return err
 	}
-	l.busy = false
-	if len(l.queue) > 0 {
+	if l.inflight > 0 {
+		l.inflight--
+	}
+	if l.inflight == 0 && len(l.queue) > 0 {
 		next := l.queue[0]
 		l.queue = l.queue[1:]
+		l.queued.Store(int32(len(l.queue)))
 		msg, err := l.sendUser(next)
 		if err != nil {
 			return err
@@ -313,7 +338,7 @@ func (l *streamJSON) finished(e event) error {
 // sendUser puts a reply in the conversation and returns the message that gives
 // it to the agent. The lock is held.
 func (l *streamJSON) sendUser(text string) (any, error) {
-	l.busy = true
+	l.inflight++
 	if err := l.w.begin("user"); err != nil {
 		return nil, err
 	}
@@ -351,74 +376,94 @@ func (l *streamJSON) Send(text string) error {
 		return fmt.Errorf("send reply: %w", errEnded)
 	}
 	l.mu.Lock()
+	open := l.ask
 	var msgs []any
-	if interrupt {
-		if l.ask != nil {
-			msgs = append(msgs, controlResponse(l.ask.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
-			l.ask = nil
+	refused := ""
+	switch {
+	case open != nil && !interrupt:
+		msg, denied, err := l.answer(open, text)
+		if err != nil {
+			l.mu.Unlock()
+			return fmt.Errorf("send reply: %w", err)
 		}
-		if l.busy {
+		msgs, refused = append(msgs, msg), denied
+	case l.inflight > 0 && !interrupt:
+		l.queue = append(l.queue, text)
+		l.queued.Store(int32(len(l.queue)))
+		l.counts["queued"]++
+		l.mu.Unlock()
+		return nil
+	}
+	if interrupt {
+		if open != nil {
+			msgs = append(msgs, controlResponse(open.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
+			refused = open.toolUseID
+		}
+		if l.inflight > 0 {
 			if l.w.open == "agent" || l.w.open == "thinking" {
 				_ = l.w.endLine()
 				_ = l.w.add("[interrupted]\n")
 			}
 			msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
 		}
-		l.queue = nil
 	}
-	switch {
-	case l.ask != nil:
-		msg, err := l.answer(text)
-		if err != nil {
-			l.mu.Unlock()
-			return fmt.Errorf("send reply: %w", err)
-		}
-		l.ask = nil
-		if err := l.w.begin("user"); err != nil {
-			l.mu.Unlock()
-			return err
-		}
-		if err := l.w.add(text + "\n"); err != nil {
-			l.mu.Unlock()
-			return err
-		}
-		msgs = append(msgs, msg)
-	case l.busy && !interrupt:
-		l.queue = append(l.queue, text)
-		l.counts["queued"]++
-		l.mu.Unlock()
-		return nil
-	default:
+	sentUser := false
+	if open == nil || interrupt {
 		msg, err := l.sendUser(text)
 		if err != nil {
 			l.mu.Unlock()
 			return err
 		}
-		msgs = append(msgs, msg)
+		msgs, sentUser = append(msgs, msg), true
 	}
 	l.mu.Unlock()
 	for _, m := range msgs {
 		if err := l.write(m, false); err != nil {
+			l.mu.Lock()
+			if sentUser {
+				l.inflight--
+			}
+			l.mu.Unlock()
 			return fmt.Errorf("send reply: %w", err)
 		}
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if open != nil && l.ask == open {
+		l.ask = nil
+	}
+	if refused != "" {
+		l.refused[refused] = true
+	}
+	if interrupt {
+		l.queue = nil
+		l.queued.Store(0)
+	}
+	if open != nil && !interrupt {
+		if err := l.w.begin("user"); err != nil {
+			return err
+		}
+		return l.w.add(text + "\n")
 	}
 	return nil
 }
 
-// answer turns the person's reply into the response to the open request. The
-// lock is held.
-func (l *streamJSON) answer(text string) (any, error) {
-	a := l.ask
+// Queued is how many replies wait for the agent to be done with the one it is
+// answering.
+func (l *streamJSON) Queued() int { return int(l.queued.Load()) }
+
+// answer turns the person's reply into the response to the open request, and
+// says which tool use the response denies, if it does. The lock is held.
+func (l *streamJSON) answer(a *ask, text string) (msg any, denied string, err error) {
 	if a.questions == nil {
 		first, _, _ := strings.Cut(strings.ToLower(text), " ")
 		switch strings.Trim(first, ".,!") {
 		case "y", "yes", "allow", "ok":
-			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input}), nil
+			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input}), "", nil
 		case "n", "no", "deny":
-			l.refused[a.toolUseID] = true
-			return controlResponse(a.id, "success", map[string]any{"behavior": "deny", "message": text}), nil
+			return controlResponse(a.id, "success", map[string]any{"behavior": "deny", "message": text}), a.toolUseID, nil
 		}
-		return nil, errors.New("answer the permission with y or n")
+		return nil, "", errors.New("answer the permission with y or n")
 	}
 	var lines []string
 	for _, line := range strings.Split(text, "\n") {
@@ -427,7 +472,7 @@ func (l *streamJSON) answer(text string) (any, error) {
 		}
 	}
 	if len(lines) != len(a.questions) {
-		return nil, fmt.Errorf("answer each of the %d questions, one line each", len(a.questions))
+		return nil, "", fmt.Errorf("answer each of the %d questions, one line each", len(a.questions))
 	}
 	answers := map[string]string{}
 	for i, q := range a.questions {
@@ -442,7 +487,7 @@ func (l *streamJSON) answer(text string) (any, error) {
 	for k, v := range in {
 		updated[k] = v
 	}
-	return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": updated}), nil
+	return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": updated}), "", nil
 }
 
 func controlResponse(id, subtype string, body map[string]any) map[string]any {

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/config"
@@ -132,6 +133,16 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 	return 0, true
 }
 
+// converseTracker follows replies, counting the ones the adapter holds back as
+// pending.
+func converseTracker(a converse.Adapter) *converse.Tracker {
+	t := &converse.Tracker{}
+	if q, ok := a.(interface{ Queued() int }); ok {
+		t.Queued = q.Queued
+	}
+	return t
+}
+
 func exactlyOne(set ...bool) bool {
 	n := 0
 	for _, s := range set {
@@ -204,7 +215,9 @@ func (env environment) startAgent() converse.Start {
 		return env.agent
 	}
 	return func(command string) (converse.Process, error) {
-		cmd := exec.Command("sh", "-c", command) // its stderr goes nowhere: the screen is the reader's
+		cmd := exec.Command("sh", "-c", command)
+		errs := &firstBytes{}
+		cmd.Stderr = errs // kept for the reason it ended, never drawn: the screen is the reader's
 		out, err := cmd.StdoutPipe()
 		if err != nil {
 			return nil, err
@@ -216,28 +229,58 @@ func (env environment) startAgent() converse.Start {
 		if err := cmd.Start(); err != nil {
 			return nil, err
 		}
-		return &agentProcess{cmd: cmd, out: out, in: in, grace: agentGrace}, nil
+		return &agentProcess{cmd: cmd, out: out, in: in, errs: errs, grace: agentGrace}, nil
 	}
 }
 
 // agentProcess is a started agent command.
 type agentProcess struct {
-	cmd   *exec.Cmd
-	out   io.Reader
-	in    io.WriteCloser
-	grace time.Duration // how long it has to end after it is told to
+	cmd    *exec.Cmd
+	out    io.Reader
+	in     io.WriteCloser
+	errs   *firstBytes
+	grace  time.Duration // how long it has to end after it is told to
+	once   sync.Once
+	waited error
 }
 
 func (p *agentProcess) Stdout() io.Reader { return p.out }
 func (p *agentProcess) Stdin() io.Writer  { return p.in }
+
+// wait reaps the process; only the first call does, and every caller sees its
+// result after it returned.
+func (p *agentProcess) wait() error {
+	p.once.Do(func() { p.waited = p.cmd.Wait() })
+	return p.waited
+}
+
+// Exit says how the agent ended, when it has within the grace period: its exit
+// status and the first line it wrote to its standard error. A clean end is "".
+func (p *agentProcess) Exit() string {
+	ended := make(chan struct{})
+	go func() { p.wait(); close(ended) }()
+	select {
+	case <-ended:
+	case <-time.After(p.grace):
+		return ""
+	}
+	if p.waited == nil {
+		return ""
+	}
+	reason := p.waited.Error()
+	if line := firstLine(strings.TrimSpace(p.errs.String())); line != "" {
+		reason += ": " + line
+	}
+	return reason
+}
 
 // Close asks the agent to end and kills it when it has not within the grace
 // period, then waits for it, so nothing is left running.
 func (p *agentProcess) Close() error {
 	p.in.Close()
 	_ = p.cmd.Process.Signal(os.Interrupt)
-	ended := make(chan error, 1)
-	go func() { ended <- p.cmd.Wait() }()
+	ended := make(chan struct{})
+	go func() { p.wait(); close(ended) }()
 	select {
 	case <-ended:
 	case <-time.After(p.grace):
@@ -245,4 +288,26 @@ func (p *agentProcess) Close() error {
 		<-ended
 	}
 	return nil
+}
+
+// firstBytes keeps the start of what is written to it: the first lines of an
+// error say the most.
+type firstBytes struct {
+	mu sync.Mutex
+	b  []byte
+}
+
+func (f *firstBytes) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if room := 2048 - len(f.b); room > 0 {
+		f.b = append(f.b, p[:min(room, len(p))]...)
+	}
+	return len(p), nil
+}
+
+func (f *firstBytes) String() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return string(f.b)
 }
