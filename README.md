@@ -785,7 +785,15 @@ versions are told, is in [docs/api.md](docs/api.md).
 A keymap is a preset with some actions moved. `home` is the keys in the tables
 above; `vim` is home with `w` and `b` for the next and previous heading, `(`
 and `)` for the previous and next sentence besides `h` and `l`, and `Z Z` to
-quit besides `q`. Choose one, and move actions, in the `keys` object of the
+quit besides `q`, `'` for the mark jump besides `,` and `ctrl+o` for the jump back.
+`thumb` is home with the keys for a reading thumb: `space` plays, the arrows
+step by sentence (left, right) and change speed (up, down), `b` and `n` are the
+hold keys, `enter` is the next search match and `N` the previous. It pairs with
+click-to-play, which a preset cannot switch on: set `OSMO_CLICK_PLAY=1` or the
+config option. `lefty` puts every action on keys the left hand reaches on a
+QWERTY keyboard, so the right hand stays on the mouse (wheel, clicks); it does
+not switch click-to-play on either. Run `osmo keys` with it to see the keys.
+Choose one, and move actions, in the `keys` object of the
 config file (`osmo init` shows it as a comment):
 
 ```
