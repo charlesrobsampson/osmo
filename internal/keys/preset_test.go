@@ -10,8 +10,8 @@ import (
 )
 
 func TestPresetsAreListedByName(t *testing.T) {
-	if got := Presets(); !reflect.DeepEqual(got, []string{"home", "vim"}) {
-		t.Errorf("Presets() = %v, want [home vim]", got)
+	if got := Presets(); !reflect.DeepEqual(got, []string{"home", "lefty", "thumb", "vim"}) {
+		t.Errorf("Presets() = %v, want [home lefty thumb vim]", got)
 	}
 }
 
@@ -116,7 +116,7 @@ func TestFromConfig(t *testing.T) {
 				}
 				return ""
 			}},
-		{name: "unknown preset", preset: "emacs", wantErr: []string{`unknown preset "emacs"`, "home, vim"}},
+		{name: "unknown preset", preset: "emacs", wantErr: []string{`unknown preset "emacs"`, "home, lefty, thumb, vim"}},
 		{name: "unknown action", preset: "home", bind: map[string][]string{"frobnicate": {"x"}}, wantErr: []string{`unknown action "frobnicate"`}},
 		{name: "capitalised modifier", preset: "home", bind: map[string][]string{"quit": {"Ctrl+Q"}}, wantErr: []string{"quit", `"Ctrl+Q"`, "ctrl+q"}},
 		{name: "capital after a modifier", preset: "home", bind: map[string][]string{"quit": {"ctrl+Q"}}, wantErr: []string{`"ctrl+Q"`}},
@@ -271,4 +271,84 @@ func overridesOf(t *rapid.T, preset string, km Keymap) map[string][]string {
 		t.Fatal(err)
 	}
 	return o
+}
+
+func TestEveryPresetReachesEveryActionThroughTheMatcher(t *testing.T) {
+	for _, name := range Presets() {
+		km, err := FromConfig(name, nil)
+		if err != nil {
+			t.Fatalf("FromConfig(%q) = %v", name, err)
+		}
+		for _, a := range Actions() {
+			reached := false
+			for _, b := range Bindings(km) {
+				if b.Action != a {
+					continue
+				}
+				keys := strings.Fields(b.Seq)
+				m := NewMatcher(km)
+				if a == JumpBack || a == JumpForward {
+					// The reader presses mark_go's key, then looks the pair up.
+					res, got := m.Feed(keys[0])
+					reached = reached || (res == Match && got == MarkGo && len(keys) == 2 && km[keys[0]+" "+keys[1]] == a)
+					continue
+				}
+				var res Result
+				var got Action
+				for _, k := range keys {
+					res, got = m.Feed(k)
+				}
+				reached = reached || (res == Match && got == a)
+			}
+			if !reached {
+				t.Errorf("%s: no key presses reach %s", name, a)
+			}
+		}
+	}
+}
+
+func TestLeftyUsesOnlyKeysTheLeftHandReaches(t *testing.T) {
+	km, err := FromConfig("lefty", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const left = "qwertasdfgzxcvb"
+	for seq, a := range km {
+		for _, k := range strings.Fields(seq) {
+			rest := k
+			for _, m := range []string{"ctrl+", "alt+", "shift+"} {
+				rest = strings.TrimPrefix(rest, m)
+			}
+			if !strings.Contains(left, strings.ToLower(rest)) && !slices.Contains([]string{"space", "tab", "esc", "f1"}, rest) {
+				t.Errorf("lefty binds %s to %q, which the right hand reaches", a, seq)
+			}
+		}
+	}
+}
+
+func TestThumbPlaysWithSpaceAndStepsWithTheArrows(t *testing.T) {
+	km, err := FromConfig("thumb", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for seq, want := range map[string]Action{
+		"space": PlayPause, "left": SentencePrev, "right": SentenceNext, "up": Faster, "down": Slower,
+		"b": HoldBack, "n": HoldForward, "B": BlockView, "enter": SearchNext, "N": SearchPrev,
+	} {
+		if km[seq] != want {
+			t.Errorf("thumb[%q] = %q, want %q", seq, km[seq], want)
+		}
+	}
+}
+
+func TestVimAddsMarkAndJumpKeys(t *testing.T) {
+	km, err := FromConfig("vim", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for seq, want := range map[string]Action{"'": MarkGo, "ctrl+o": JumpBack} {
+		if km[seq] != want {
+			t.Errorf("vim[%q] = %q, want %q", seq, km[seq], want)
+		}
+	}
 }
