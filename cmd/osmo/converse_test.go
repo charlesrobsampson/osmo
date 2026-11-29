@@ -3,9 +3,11 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/converse"
+	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
@@ -251,16 +254,28 @@ func TestConverseFlagsAreChecked(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"nothing to follow", nil, "--file or --lines"},
-		{"both", []string{"--file", "a", "--lines", "b"}, "--file or --lines"},
+		{"nothing to follow", nil, "--file or --lines or a command"},
+		{"both", []string{"--file", "a", "--lines", "b"}, "--file or --lines or a command"},
 		{"send with lines", []string{"--lines", "b", "--send", "c"}, "--send goes with --file"},
 		{"extra argument", []string{"--file", "a", "b"}, "flags only"},
+		{"command and file", []string{"--file", "a", "--", "claude"}, "--file or --lines or a command"},
+		{"command and lines", []string{"--lines", "a", "--", "claude"}, "--file or --lines or a command"},
+		{"resume without a command", []string{"--lines", "b", "--resume", "f"}, "--resume goes with a command"},
+		{"resume file is missing", []string{"--resume", "/no/such/conversation", "--", "claude"}, "/no/such/conversation"},
+		{"resume file is not a conversation", []string{"--resume", "NOTACONVERSATION", "--", "claude"}, "not a turn"},
 		{"missing file", []string{"--file", "/no/such/file"}, "/no/such/file"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &converseRun{t: t}
-			stderr, code := c.run(tt.args, func(*driver) { t.Error("the reader started") })
+			args := tt.args
+			for i, a := range args {
+				if a == "NOTACONVERSATION" {
+					args[i] = filepath.Join(t.TempDir(), "bad.jsonl")
+					os.WriteFile(args[i], []byte("{\"role\":1}\n"), 0o600)
+				}
+			}
+			stderr, code := c.run(args, func(*driver) { t.Error("the reader started") })
 			if code == 0 || !strings.Contains(stderr, tt.want) {
 				t.Errorf("code %d, stderr %q, want %q", code, stderr, tt.want)
 			}
@@ -347,5 +362,222 @@ func TestStoppingConverseEndsAnAgentThatIgnoresInterrupt(t *testing.T) {
 	}
 	if p.cmd.ProcessState == nil {
 		t.Error("the agent was not waited for")
+	}
+}
+
+// streamRun runs osmo converse -- with a scripted stream-json child.
+type streamRun struct {
+	t       *testing.T
+	typed   string
+	config  string // contents of the config file, if any
+	command string // what the agent was started with
+	real    bool   // start the command for real instead of the scripted child
+	state   string // the state directory, for the log
+	env     map[string]string
+}
+
+func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent)) (stderr string, code int) {
+	r.t.Helper()
+	xdg := r.t.TempDir()
+	if r.config != "" {
+		os.MkdirAll(filepath.Join(xdg, "osmo"), 0o700)
+		os.WriteFile(filepath.Join(xdg, "osmo", "config.json"), []byte(r.config), 0o600)
+	}
+	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": xdg}, true)
+	f.env.clock = timing.NewAutoClock()
+	f.env.sendClock = timing.NewFakeClock()
+	agent, start := newPipeAgent()
+	if !r.real {
+		f.env.agent = func(command string) (converse.Process, error) {
+			r.command = command
+			return start(command)
+		}
+	}
+	if r.state != "" {
+		f.env.store = &state.Store{Dir: r.state}
+	}
+	for k, v := range r.env {
+		f.env.getenv = envWith(f.env.getenv, k, v)
+	}
+	f.env.edit = func(edit.Request) tea.Cmd {
+		return func() tea.Msg { return edittea.DoneMsg{Result: edit.Result{Text: r.typed}} }
+	}
+	f.env.start = func(m tea.Model, _ io.Reader) error {
+		d := &driver{t: r.t, m: m, msgs: make(chan tea.Msg, 64)}
+		d.update(tea.WindowSizeMsg{Width: 70, Height: 14})
+		d.run(m.Init())
+		script(d, agent)
+		return nil
+	}
+	var out, errb bytes.Buffer
+	code = runWith(append([]string{"converse"}, args...), &out, &errb, f.env)
+	return errb.String(), code
+}
+
+func TestConverseCommandRunsTheChildAndAnswersItsPermission(t *testing.T) {
+	r := &streamRun{t: t, typed: "y\n"}
+	stderr, code := r.run([]string{"--", "claude", "-p", "--model", "it's x"}, func(d *driver, agent *pipeAgent) {
+		go agent.say(`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"May I list the files?\n"}}}` + "\n" +
+			`{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","tool_use_id":"tu1","input":{"command":"ls"}}}` + "\n")
+		d.until("the permission turn", has("1 new turn"))
+		d.press("a")
+		d.until("the reply sent", has("reply sent"))
+		var got struct {
+			Type     string
+			Response struct {
+				RequestID string `json:"request_id"`
+				Response  struct{ Behavior string }
+			}
+		}
+		if err := json.Unmarshal([]byte(<-agent.got), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Type != "control_response" || got.Response.RequestID != "r1" || got.Response.Response.Behavior != "allow" {
+			t.Errorf("the child was sent %+v", got)
+		}
+	})
+	if code != 0 {
+		t.Fatalf("code %d, stderr %q", code, stderr)
+	}
+	if want := `exec 'claude' '-p' '--model' 'it'\''s x'`; r.command != want {
+		t.Errorf("started %q, want %q", r.command, want)
+	}
+}
+
+func TestConverseCommandShowsThinkingWhenTheConfigSaysAll(t *testing.T) {
+	for _, tt := range []struct {
+		show string
+		want bool
+	}{{"text", false}, {"all", true}} {
+		t.Run(tt.show, func(t *testing.T) {
+			r := &streamRun{t: t, config: `{"follow":{"show":"` + tt.show + `"}}`}
+			_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+				go agent.say(`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"pondering"},{"type":"text","text":"Done thinking.\n"}]}}` + "\n")
+				first := "Done"
+				if tt.want {
+					first = "pondering"
+				}
+				screen := d.until("the first turn", has(first))
+				if got := strings.Contains(screen, "pondering"); got != tt.want {
+					t.Errorf("thinking shown: %v\n%s", got, screen)
+				}
+			})
+			if code != 0 {
+				t.Fatalf("code %d", code)
+			}
+		})
+	}
+}
+
+func TestConverseResumeShowsAnEarlierConversationFirst(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "earlier.jsonl")
+	os.WriteFile(path, []byte(`{"role":"user","text":"Remember the cache question."}`+"\n"), 0o600)
+	r := &streamRun{t: t}
+	_, code := r.run([]string{"--resume", path, "--", "claude"}, func(d *driver, agent *pipeAgent) {
+		go agent.say(`{"type":"assistant","message":{"content":[{"type":"text","text":"Welcome back.\n"}]}}` + "\n")
+		d.until("the earlier turn first and the new one after it", func(v string) bool {
+			return strings.Contains(v, "Remember") && strings.Contains(v, "1 new turn")
+		})
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+}
+
+func TestConverseCommandEndedChildIsSaid(t *testing.T) {
+	r := &streamRun{t: t, typed: "hello\n"}
+	_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+		agent.out.Close()
+		d.until("the end", has("ended"))
+		d.press("a")
+		d.until("the reason", has("cannot reply here"))
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+}
+
+func envWith(base func(string) string, key, val string) func(string) string {
+	return func(k string) string {
+		if k == key {
+			return val
+		}
+		return base(k)
+	}
+}
+
+func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
+	tests := []struct {
+		name string
+		cmd  []string
+		want string
+	}{
+		{"exits at once", []string{"sh", "-c", "echo broken >&2; exit 3"}, "exit status 3: broken"},
+		{"exits with no output", []string{"sh", "-c", "exit 3"}, "exit status 3"},
+		{"says something that is not json and exits", []string{"sh", "-c", "echo oops; exit 2"}, "oops"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := &streamRun{t: t, real: true}
+			stderr, code := r.run(append([]string{"--"}, tt.cmd...), func(d *driver, _ *pipeAgent) {
+				d.until("the reason", has(tt.want))
+				d.until("the end of the stream", has("ended")) // the reason is kept before the stream ends
+			})
+			if code != 0 {
+				t.Fatalf("code %d", code)
+			}
+			if !strings.Contains(stderr, "the agent ended: exit status") {
+				t.Errorf("stderr %q: the reason is not said when the reader closes", stderr)
+			}
+		})
+	}
+}
+
+func TestConverseStatusRowSaysPendingWhileAReplyIsQueued(t *testing.T) {
+	r := &streamRun{t: t, typed: "go on\n"}
+	_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+		d.press("a")
+		d.until("the first reply sent", has("reply sent"))
+		<-agent.got
+		d.press("x") // dismiss the note
+		d.press("a")
+		d.until("the second reply queued", has("reply pending"))
+		if s := d.screen(); strings.Contains(s, "interrupted") {
+			t.Errorf("a queued reply is shown as an interruption:\n%s", s)
+		}
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+}
+
+func TestConverseLogCountsEventsAndHoldsNoText(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "state", "osmo")
+	r := &streamRun{t: t, typed: "tell me about the secret plan\n", state: dir, env: map[string]string{"OSMO_LOG": "debug"}}
+	_, code := r.run([]string{"--", "claude"}, func(d *driver, agent *pipeAgent) {
+		go agent.say(`{"type":"assistant","message":{"content":[{"type":"text","text":"The hidden answer.\n"}]}}` + "\n")
+		d.until("the answer", has("hidden"))
+		d.press("a")
+		d.until("the reply", has("reply sent"))
+	})
+	if code != 0 {
+		t.Fatalf("code %d", code)
+	}
+	log, err := os.ReadFile(filepath.Join(dir, "osmo.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(log), "kind=assistant count=1") || strings.Contains(string(log), "hidden") || strings.Contains(string(log), "secret") {
+		t.Errorf("log:\n%s", log)
+	}
+}
+
+func TestConverseCommandThatDoesNotExistIsRefusedBeforeTheReaderOpens(t *testing.T) {
+	for _, cmd := range []string{"/nonexistent/cmd", "no-such-agent-for-osmo"} {
+		r := &streamRun{t: t, real: true}
+		stderr, code := r.run([]string{"--", cmd}, func(*driver, *pipeAgent) { t.Error("the reader started") })
+		if code != 1 || !strings.Contains(stderr, cmd+": not found") {
+			t.Errorf("%s: code %d, stderr %q", cmd, code, stderr)
+		}
 	}
 }

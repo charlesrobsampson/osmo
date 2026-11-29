@@ -19,7 +19,6 @@ import (
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
-	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -373,7 +372,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			o.Conversation, o.Feed = conversation, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
 			if env.converse != nil {
-				o.Reply = converseReplier{adapter: env.converse.adapter, track: new(converse.Tracker), log: env.followLog(), clock: env.agentClock()}
+				o.Reply = converseReplier{adapter: env.converse.adapter, track: converseTracker(env.converse.adapter), log: env.followLog(), clock: env.agentClock()}
 			} else {
 				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 			}
@@ -463,7 +462,7 @@ func usage(w io.Writer) {
        osmo keys            list the keys in use and any clash
        osmo colors          show the 256 colors with their numbers, and the ones in use
        osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
-       osmo converse flags  follow a conversation and send your replies to the other side
+       osmo converse flags [-- command ...]  follow a conversation and send your replies to the other side
 
 flags:
   -c           continue: resume the last document
@@ -482,6 +481,8 @@ osmo converse flags:
   --file path     the conversation file to follow (turn markers or JSON lines)
   --send command  run for each reply, with the reply on its standard input
   --lines command talk to a program instead: each line it writes is its answer, each reply one line on its standard input
+  -- command ...  run an agent that speaks Claude Code's stream-json (claude -p --input-format stream-json --output-format stream-json ...) and talk to it
+  --resume path   with a command: show this conversation (turn markers or JSON lines) before the agent speaks
   --speed         start in pivot mode, one word at a time; without it the conversation opens in page mode
   --no-config     ignore the config file
 

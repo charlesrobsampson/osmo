@@ -15,6 +15,7 @@ import (
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
 )
@@ -47,13 +48,17 @@ type feed struct {
 	log      *slog.Logger
 	done     chan struct{}
 	once     sync.Once
-	show     chan convo.Show // the latest request of SetShow, for Next to apply
+	show     chan convo.Show         // the latest request of SetShow, for Next to apply
+	thinking converse.ThinkingToggle // the agent whose thinking follows the show setting, if any
 }
 
 // SetShow asks for more or less of an agent transcript to be read, from the
 // next change on. It is called from the model's goroutine while Next may be
 // waiting in another, so the follower is only touched by Next.
 func (f *feed) SetShow(show string) {
+	if f.thinking != nil {
+		f.thinking.ShowThinking(show == "all")
+	}
 	select {
 	case <-f.show: // the request nobody has read yet is out of date
 	default:
@@ -198,6 +203,7 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		stream := env.stdin
 		if src.kind == followStream {
 			stream = env.converse.adapter.Input().Reader
+			f.thinking, _ = env.converse.adapter.(converse.ThinkingToggle)
 		}
 		if stream == nil {
 			return nil, nil, errors.New("no standard input")
@@ -241,6 +247,9 @@ func (env environment) followLog() *slog.Logger {
 	var l slog.Level
 	if err := l.UnmarshalText([]byte(level)); err != nil {
 		l = slog.LevelInfo
+	}
+	if os.MkdirAll(env.store.Dir, 0o700) != nil {
+		return off
 	}
 	file, err := os.OpenFile(env.store.Dir+string(os.PathSeparator)+"osmo.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {

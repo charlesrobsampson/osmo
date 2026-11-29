@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/config"
@@ -59,21 +60,31 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 	if len(args) == 0 || args[0] != "converse" {
 		return 0, false
 	}
+	var command []string
+	for i, a := range args {
+		if a == "--" {
+			args, command = args[:i], args[i+1:]
+			break
+		}
+	}
 	fs := flag.NewFlagSet("osmo converse", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	file := fs.String("file", "", "")
 	send := fs.String("send", "", "")
 	lines := fs.String("lines", "", "")
+	resume := fs.String("resume", "", "")
 	speed := fs.Bool("speed", false, "")
 	noConfig := fs.Bool("no-config", false, "")
 	err := fs.Parse(args[1:])
 	switch {
 	case err == nil && fs.NArg() > 0:
 		err = errors.New("converse takes flags only")
-	case err == nil && (*file == "") == (*lines == ""):
-		err = errors.New("want one of --file or --lines")
+	case err == nil && !exactlyOne(*file != "", *lines != "", len(command) > 0):
+		err = errors.New("want one of --file or --lines or a command after --")
 	case err == nil && *send != "" && *file == "":
-		err = errors.New("--send goes with --file; --lines sends on the standard input of its command")
+		err = errors.New("--send goes with --file; a command or --lines is sent to directly")
+	case err == nil && *resume != "" && len(command) == 0:
+		err = errors.New("--resume goes with a command after --")
 	}
 	if errors.Is(err, flag.ErrHelp) {
 		usage(stdout)
@@ -93,14 +104,35 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 		}
 	}
 	var adapter converse.Adapter
-	src := source{kind: followFile, path: *file}
-	if *file != "" {
-		adapter = converse.NewFile(*file, *send, env.runSend())
-	} else if adapter, err = converse.NewLines(*lines, env.startAgent(), env.agentClock()); err != nil {
+	src := source{kind: followStream}
+	switch {
+	case *file != "":
+		adapter, src = converse.NewFile(*file, *send, env.runSend()), source{kind: followFile, path: *file}
+	case len(command) > 0:
+		if env.agent == nil { // a host that starts agents itself knows its own commands
+			if _, err := exec.LookPath(command[0]); err != nil {
+				reason := "cannot be run"
+				if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
+					reason = "not found"
+				}
+				fmt.Fprintf(stderr, "osmo: converse: %s: %s\n", command[0], reason)
+				return 1, true
+			}
+		}
+		opts := converse.StreamOptions{Log: env.followLog(), Thinking: cfg.FollowShow == "all"}
+		if *resume != "" {
+			if opts.Preload, err = preloadConversation(*resume); err != nil {
+				fmt.Fprintf(stderr, "osmo: converse: %v\n", err)
+				return 1, true
+			}
+		}
+		adapter, err = converse.NewStreamJSON("exec "+shellJoin(command), env.startAgent(), env.agentClock(), opts)
+	default:
+		adapter, err = converse.NewLines(*lines, env.startAgent(), env.agentClock())
+	}
+	if err != nil {
 		fmt.Fprintf(stderr, "osmo: converse: %v\n", err)
 		return 1, true
-	} else {
-		src = source{kind: followStream}
 	}
 	defer adapter.Close()
 	env.converse = &converseSpec{adapter: adapter, speed: *speed}
@@ -108,7 +140,54 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1, true
 	}
+	if e, ok := adapter.(interface{ Ended() string }); ok && e.Ended() != "" {
+		fmt.Fprintf(stderr, "osmo: converse: the agent ended: %s\n", e.Ended())
+	}
 	return 0, true
+}
+
+// converseTracker follows replies, counting the ones the adapter holds back as
+// pending.
+func converseTracker(a converse.Adapter) *converse.Tracker {
+	t := &converse.Tracker{}
+	if q, ok := a.(interface{ Queued() int }); ok {
+		t.Queued = q.Queued
+	}
+	return t
+}
+
+func exactlyOne(set ...bool) bool {
+	n := 0
+	for _, s := range set {
+		if s {
+			n++
+		}
+	}
+	return n == 1
+}
+
+// shellJoin quotes words so that sh -c runs them as they are: an argument the
+// caller builds, such as a model name or a tool list, is never split or
+// expanded.
+func shellJoin(words []string) string {
+	quoted := make([]string, len(words))
+	for i, w := range words {
+		quoted[i] = "'" + strings.ReplaceAll(w, "'", `'\''`) + "'"
+	}
+	return strings.Join(quoted, " ")
+}
+
+func preloadConversation(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("--resume: %w", err)
+	}
+	defer f.Close()
+	text, err := converse.Preload(f)
+	if err != nil {
+		return "", fmt.Errorf("--resume %s: %w", path, err)
+	}
+	return text, nil
 }
 
 func (env environment) agentClock() timing.Clock {
@@ -149,7 +228,9 @@ func (env environment) startAgent() converse.Start {
 		return env.agent
 	}
 	return func(command string) (converse.Process, error) {
-		cmd := exec.Command("sh", "-c", command) // its stderr goes nowhere: the screen is the reader's
+		cmd := exec.Command("sh", "-c", command)
+		errs := &firstBytes{}
+		cmd.Stderr = errs // kept for the reason it ended, never drawn: the screen is the reader's
 		out, err := cmd.StdoutPipe()
 		if err != nil {
 			return nil, err
@@ -161,28 +242,58 @@ func (env environment) startAgent() converse.Start {
 		if err := cmd.Start(); err != nil {
 			return nil, err
 		}
-		return &agentProcess{cmd: cmd, out: out, in: in, grace: agentGrace}, nil
+		return &agentProcess{cmd: cmd, out: out, in: in, errs: errs, grace: agentGrace}, nil
 	}
 }
 
 // agentProcess is a started agent command.
 type agentProcess struct {
-	cmd   *exec.Cmd
-	out   io.Reader
-	in    io.WriteCloser
-	grace time.Duration // how long it has to end after it is told to
+	cmd    *exec.Cmd
+	out    io.Reader
+	in     io.WriteCloser
+	errs   *firstBytes
+	grace  time.Duration // how long it has to end after it is told to
+	once   sync.Once
+	waited error
 }
 
 func (p *agentProcess) Stdout() io.Reader { return p.out }
 func (p *agentProcess) Stdin() io.Writer  { return p.in }
+
+// wait reaps the process; only the first call does, and every caller sees its
+// result after it returned.
+func (p *agentProcess) wait() error {
+	p.once.Do(func() { p.waited = p.cmd.Wait() })
+	return p.waited
+}
+
+// Exit says how the agent ended, when it has within the grace period: its exit
+// status and the first line it wrote to its standard error. A clean end is "".
+func (p *agentProcess) Exit() string {
+	ended := make(chan struct{})
+	go func() { p.wait(); close(ended) }()
+	select {
+	case <-ended:
+	case <-time.After(p.grace):
+		return ""
+	}
+	if p.waited == nil {
+		return ""
+	}
+	reason := p.waited.Error()
+	if line := firstLine(strings.TrimSpace(p.errs.String())); line != "" {
+		reason += ": " + line
+	}
+	return reason
+}
 
 // Close asks the agent to end and kills it when it has not within the grace
 // period, then waits for it, so nothing is left running.
 func (p *agentProcess) Close() error {
 	p.in.Close()
 	_ = p.cmd.Process.Signal(os.Interrupt)
-	ended := make(chan error, 1)
-	go func() { ended <- p.cmd.Wait() }()
+	ended := make(chan struct{})
+	go func() { p.wait(); close(ended) }()
 	select {
 	case <-ended:
 	case <-time.After(p.grace):
@@ -190,4 +301,26 @@ func (p *agentProcess) Close() error {
 		<-ended
 	}
 	return nil
+}
+
+// firstBytes keeps the start of what is written to it: the first lines of an
+// error say the most.
+type firstBytes struct {
+	mu sync.Mutex
+	b  []byte
+}
+
+func (f *firstBytes) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if room := 2048 - len(f.b); room > 0 {
+		f.b = append(f.b, p[:min(room, len(p))]...)
+	}
+	return len(p), nil
+}
+
+func (f *firstBytes) String() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return string(f.b)
 }
