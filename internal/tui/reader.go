@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -46,7 +47,7 @@ func (m Model) Render() string {
 			}
 			switch p.Slot {
 			case layout.SlotReader:
-				panes[p.Slot] = m.reader(r.H, r.W)
+				panes[p.Slot] = m.waitingMark(m.reader(r.H, r.W), r.W)
 			case layout.SlotTree:
 				side, _ := m.sideLines(r.H)
 				barRight := m.barRight(layout.SlotTree)
@@ -171,6 +172,14 @@ func (m Model) status() []string {
 		left := m.left(pos)
 		progress = progressRow(m.engine.Config().WPM, percent(pos, m.doc.WordCount()),
 			left.Time-time.Duration(left.Blocks)*m.engine.Config().BlockEstimate, left.Blocks, m.width)
+		if m.doc.Open() {
+			// A percentage of a text that has no end yet would only mislead.
+			fields := []string{fmt.Sprintf("%d wpm", m.engine.Config().WPM), fmt.Sprintf("%d words", m.doc.WordCount())}
+			if rows, _ := m.readerSize(); m.playing && m.atHead && wordRow(rows)+2 >= rows {
+				fields = append(fields, m.waitingGlyph())
+			}
+			progress = cond.Truncate(strings.Join(fields, sep), m.width, "")
+		}
 	}
 	if m.opts.Color {
 		quiet := fg(m.opts.Theme.Status)
