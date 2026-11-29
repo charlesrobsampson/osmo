@@ -84,7 +84,7 @@ func TestKeysPaneShowsEveryBoundAction(t *testing.T) {
 func TestKeysPaneGroupsByFeature(t *testing.T) {
 	m := keysScreen(t)
 	km := keys.Home()
-	km["x"] = "frobnicate"
+	km["u"] = "frobnicate"
 	rows := paneRows(t, m.WithKeymap(km))
 	var names []string
 	for _, f := range keys.Registered() {
@@ -110,7 +110,7 @@ func TestKeysPaneGroupsByFeature(t *testing.T) {
 		}
 		prev = at
 	}
-	if last := entryTokens(rows[prev:]); !slices.Contains(last, "x frobnicate") {
+	if last := entryTokens(rows[prev:]); !slices.Contains(last, "u frobnicate") {
 		t.Errorf("custom action not in the last group: %v", last)
 	}
 }
@@ -137,7 +137,7 @@ func TestKeysPaneFollowsTheKeymap(t *testing.T) {
 	}{
 		{"rebound", func(km keys.Keymap) { delete(km, "space"); km["p"] = keys.PlayPause }, []string{"p play pause"}, []string{"space"}},
 		{"unbound", func(km keys.Keymap) { delete(km, "f") }, nil, []string{"faster"}},
-		{"custom action", func(km keys.Keymap) { km["x"] = "frobnicate" }, []string{"other:", "x frobnicate"}, nil},
+		{"custom action", func(km keys.Keymap) { km["u"] = "frobnicate" }, []string{"other:", "u frobnicate"}, nil},
 		{"two keys one entry", func(km keys.Keymap) {}, []string{"q or ctrl+c quit"}, nil},
 	}
 	for _, tc := range tests {

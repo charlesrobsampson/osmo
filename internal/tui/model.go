@@ -139,7 +139,7 @@ func (m Model) Init() tea.Cmd {
 	if m.opts.Save == nil && m.opts.SaveMarks == nil {
 		save = nil
 	}
-	return tea.Batch(save, m.waitFeed())
+	return tea.Batch(save, m.waitFeed(), m.labelTick())
 }
 
 func (m Model) saveTick() tea.Cmd {
@@ -230,6 +230,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.replied(msg), nil
 	case GrowMsg:
 		return m.grown(msg)
+	case labeledMsg:
+		return m.labeled(msg), nil
+	case labelTickMsg:
+		return m.dueLabels()
 	case saveTickMsg:
 		m.save()
 		return m, m.saveTick()
@@ -348,6 +352,10 @@ func ownerOf(msg tea.Msg) (*timing.Engine, bool) {
 	case blockBeatMsg:
 		return msg.owner, true
 	case saveTickMsg:
+		return msg.owner, true
+	case labeledMsg:
+		return msg.owner, true
+	case labelTickMsg:
 		return msg.owner, true
 	case copiedMsg:
 		return msg.owner, true

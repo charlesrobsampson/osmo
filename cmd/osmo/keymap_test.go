@@ -26,11 +26,11 @@ func TestReaderUsesTheKeysSection(t *testing.T) {
 		quitKeys  []string
 		stayKeys  []string
 	}{
-		{"no section keeps home", `{}`, nil, []string{"q"}, []string{"x"}},
-		{"rebinding quit", `{"keys": {"bind": {"quit": ["x"]}}}`, nil, []string{"x"}, []string{"q"}},
-		{"vim keeps q and adds nothing for x", `{"keys": {"preset": "vim"}}`, nil, []string{"q"}, []string{"x"}},
-		{"quit moved to ctrl+c only", `{"keys": {"bind": {"quit": ["ctrl+c"]}}}`, nil, nil, []string{"q", "x"}},
-		{"--no-config ignores the section", `{"keys": {"bind": {"quit": ["x"]}}}`, []string{"--no-config"}, []string{"q"}, []string{"x"}},
+		{"no section keeps home", `{}`, nil, []string{"q"}, []string{"u"}},
+		{"rebinding quit", `{"keys": {"bind": {"quit": ["u"]}}}`, nil, []string{"u"}, []string{"q"}},
+		{"vim keeps q and adds nothing for x", `{"keys": {"preset": "vim"}}`, nil, []string{"q"}, []string{"u"}},
+		{"quit moved to ctrl+c only", `{"keys": {"bind": {"quit": ["ctrl+c"]}}}`, nil, nil, []string{"q", "u"}},
+		{"--no-config ignores the section", `{"keys": {"bind": {"quit": ["u"]}}}`, []string{"--no-config"}, []string{"q"}, []string{"u"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

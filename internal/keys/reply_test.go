@@ -13,7 +13,7 @@ func TestReplyKey(t *testing.T) {
 	}{
 		{"home", "home", nil, "a", Reply, ""},
 		{"vim", "vim", nil, "a", Reply, ""},
-		{"rebound", "home", map[string][]string{"reply": {"x"}}, "x", Reply, "a"},
+		{"rebound", "home", map[string][]string{"reply": {"u"}}, "u", Reply, "a"},
 		{"taken key is a clash, not a silent steal", "home", map[string][]string{"reply": {"r"}}, "", "", ""},
 	}
 	for _, tt := range tests {

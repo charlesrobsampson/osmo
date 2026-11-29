@@ -117,6 +117,13 @@ type Options struct {
 	ReplyWhy string
 	Edit     func(edit.Request) tea.Cmd
 
+	// Labeler keeps the labels the person gives to a turn marked ?: nil turns
+	// the label keys off. AssumeRightAfter, when positive, records a marked turn
+	// as right, as an assumed label for review, once the reader has been in it
+	// that long without one; zero records nothing without a key press.
+	Labeler          Labeler
+	AssumeRightAfter time.Duration
+
 	// SpeakerLabel shows who spoke the turn the reader is in, above the word, in
 	// a conversation whose turns do not say it in their words.
 	SpeakerLabel bool

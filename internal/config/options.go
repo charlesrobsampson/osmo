@@ -56,6 +56,13 @@ type Config struct {
 	// ReplyRole is the role of the turns the person adds with the reply key.
 	ReplyRole string
 
+	// LabelsAssumeRight is the seconds in a guessed turn after which it is
+	// recorded as right when nobody labelled it; 0 turns that off.
+	LabelsAssumeRight float64
+
+	// LabelsKeepText is on or off: whether a label line holds the turn's words.
+	LabelsKeepText string
+
 	// Adapters is nil when the file has no adapters section; Mappings gives none then.
 	Adapters *Adapters
 
@@ -94,6 +101,7 @@ func Default() Config {
 		FollowShow:        "text",
 		FollowSpeaker:     "words",
 		ReplyRole:         "user",
+		LabelsKeepText:    "on",
 		BlockTable:        "pause",
 		BlockCode:         "pause",
 		BlockImage:        "pause",
@@ -122,6 +130,9 @@ var (
 
 // replyGroup is the key of the object that holds the reply options.
 const replyGroup = "reply"
+
+// labelsGroup is the key of the object that holds the label options.
+const labelsGroup = "labels"
 
 // blocksGroup is the key of the object that holds the per-kind block options.
 const blocksGroup = "blocks"
@@ -179,6 +190,10 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.FollowSpeaker }, 0, 0, []string{"words", "label", "off"}},
 	{"reply.role", "The role of a reply written with the reply key in a followed conversation file, for a file whose person is not user. osmo --role beats it.",
 		func(c *Config) any { return &c.ReplyRole }, 0, 0, nil},
+	{"labels.assume_right_after", "Seconds the reader may stay in a turn marked ? with no label before it is recorded as right, marked assumed and to be reviewed by a person. 0 turns it off, and then nothing is ever recorded without a key press.",
+		func(c *Config) any { return &c.LabelsAssumeRight }, 0, noMax, nil},
+	{"labels.keep_text", "Whether a recorded label holds the turn's full text (on) or only its place and the verdict (off). Labels are kept in labels.jsonl in the state directory.",
+		func(c *Config) any { return &c.LabelsKeepText }, 0, 0, []string{"on", "off"}},
 	{"blocks.table", "What the reader does at a table: pause (a placeholder in pivot and ticker; drawn in the text, and stopped at, in page and scroll) or skip (pass it, showing nothing).",
 		func(c *Config) any { return &c.BlockTable }, 0, 0, blockValues},
 	{"blocks.code", "The same for a code block.",

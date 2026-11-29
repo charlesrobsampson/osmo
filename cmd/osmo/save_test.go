@@ -69,7 +69,7 @@ func TestWriteSavesWhatSetChanged(t *testing.T) {
 }
 
 func TestEachFlagWritesOnlyItsPart(t *testing.T) {
-	changes := []string{"set wpm=400 mode=page", "set colors.pivot=33", "set layout=dash", "map quit x"}
+	changes := []string{"set wpm=400 mode=page", "set colors.pivot=33", "set layout=dash", "map quit u"}
 	tests := []struct {
 		flags string
 		check func(*testing.T, config.Config)
@@ -141,7 +141,7 @@ func hasQuitBound(c config.Config) bool {
 func TestANewSessionStartsWhereTheLastWasSaved(t *testing.T) {
 	c, m := startedReader(t, savedFile, nil)
 	m, _ = command(t, m, "set wpm=400 layout=cockpit mode=scroll colors.title=77")
-	m, _ = command(t, m, "map quit x")
+	m, _ = command(t, m, "map quit u")
 	command(t, m, "w")
 
 	next := runConfigured2(t, c.file, write(t, "b.md", timedText))
@@ -150,8 +150,8 @@ func TestANewSessionStartsWhereTheLastWasSaved(t *testing.T) {
 		t.Errorf("restart reads %+v", cfg)
 	}
 	m2, _ := next.f.started.Update(tea.WindowSizeMsg{Width: 70, Height: 14})
-	if next, cmd := m2.Update(ch('x')); !quitsAfter(next, cmd) {
-		t.Error("x does not quit in the next session though the keys were saved")
+	if next, cmd := m2.Update(ch('u')); !quitsAfter(next, cmd) {
+		t.Error("u does not quit in the next session though the keys were saved")
 	}
 }
 

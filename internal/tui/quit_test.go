@@ -27,7 +27,7 @@ func TestQuitKeyTwiceQuitsWithUnsavedChanges(t *testing.T) {
 		{"q then q", []string{"set wpm=400"}, press('q'), true},
 		{"q then another key", []string{"set wpm=400"}, press('r'), false},
 		{"a resize between does not cancel the offer", []string{"set wpm=400"}, nil, true},
-		{"remapped key twice", []string{"set wpm=400", "map quit x"}, press('x'), true},
+		{"remapped key twice", []string{"set wpm=400", "map quit u"}, press('u'), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -36,8 +36,8 @@ func TestQuitKeyTwiceQuitsWithUnsavedChanges(t *testing.T) {
 				m, _ = command(t, m, line)
 			}
 			first := press('q')
-			if strings.Contains(strings.Join(tt.setup, " "), "map quit x") {
-				first = press('x')
+			if strings.Contains(strings.Join(tt.setup, " "), "map quit u") {
+				first = press('u')
 			}
 			m, cmd := send(t, m, first)
 			if quits(t, cmd) {

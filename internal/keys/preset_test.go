@@ -109,10 +109,10 @@ func TestFromConfig(t *testing.T) {
 				}
 				return ""
 			}},
-		{name: "spacing in a sequence is normalised", preset: "home", bind: map[string][]string{"top": {"x  x"}},
+		{name: "spacing in a sequence is normalised", preset: "home", bind: map[string][]string{"top": {"u  u"}},
 			check: func(km Keymap) string {
-				if km["x x"] != Top {
-					return `want "x x"`
+				if km["u u"] != Top {
+					return `want "u u"`
 				}
 				return ""
 			}},
