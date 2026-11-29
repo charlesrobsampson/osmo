@@ -8,6 +8,12 @@ func TestFoldAndSectionJumpKeysClashWithNothingInAnyPreset(t *testing.T) {
 		"g u": HeadingParent, "}": HeadingSiblingNext, "{": HeadingSiblingPrev,
 		"g }": HeadingGroupNext, "g {": HeadingGroupPrev,
 	}
+	// lefty has no right-hand keys, so it moves these actions to its own.
+	leftyWant := map[string]Action{
+		"z a": FoldToggle, "z c": FoldClose, "z e": FoldOpen, "z R": FoldOpenAll, "z V": FoldCloseAll,
+		"g w": HeadingParent, "g d": HeadingSiblingNext, "g a": HeadingSiblingPrev,
+		"g f": HeadingGroupNext, "g s": HeadingGroupPrev,
+	}
 	if c := Clashes(); len(c) != 0 {
 		t.Errorf("clashes in home: %v", c)
 	}
@@ -23,7 +29,11 @@ func TestFoldAndSectionJumpKeysClashWithNothingInAnyPreset(t *testing.T) {
 		for _, b := range bs {
 			km[b.Seq] = b.Action
 		}
-		for seq, action := range want {
+		expected := want
+		if preset == "lefty" {
+			expected = leftyWant
+		}
+		for seq, action := range expected {
 			if km[seq] != action {
 				t.Errorf("preset %s: %q does %q, want %q", preset, seq, km[seq], action)
 			}
