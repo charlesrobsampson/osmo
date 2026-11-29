@@ -14,7 +14,7 @@ This needs Go; it puts the `osmo` program in `$(go env GOPATH)/bin`.
 
 ## Plain text and Termux
 
-Every feature works without color. With `NO_COLOR` set, a dumb or unset `TERM`, or `"color": "never"` in the config file, the screen keeps the same layout in plain text: the current word is wrapped in `[ ]`, frames are ASCII, and `osmo colors` prints numbers instead of swatches. The same holds in Termux. Mouse reporting is off on a plain terminal.
+Every feature works without color. With `NO_COLOR` set, a dumb or unset `TERM`, or `"color": "never"` in the config file, the screen keeps the same layout in plain text: the current word is wrapped in `[ ]` in ticker and page, set between dashes in scroll and left plain in pivot (see Read modes), frames are ASCII, and `osmo colors` prints numbers instead of swatches. The same holds in Termux. Mouse reporting is off on a plain terminal.
 
 ## Usage
 

@@ -233,28 +233,79 @@ func TestReadmeStandsAlone(t *testing.T) {
 }
 
 func TestDocLinksResolve(t *testing.T) {
-	link := regexp.MustCompile(`docs/[A-Za-z0-9_-]+\.md`)
-	for _, name := range []string{"README.md", "docs/api.md", "docs/formats.md", "docs/stream-json.md", "docs/conversation-format.md"} {
-		for _, target := range link.FindAllString(readRepoFile(t, name), -1) {
-			if _, err := os.Stat(filepath.Join("..", "..", target)); err != nil {
-				t.Errorf("%s links %s, which does not exist", name, target)
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)|` + "`" + `(docs/[A-Za-z0-9_-]+\.md)` + "`")
+	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages = append(pages, filepath.Join("..", "..", "README.md"))
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range link.FindAllStringSubmatch(string(data), -1) {
+			target, base := m[1], filepath.Dir(page)
+			if target == "" {
+				target, base = m[2], filepath.Join("..", "..")
+			}
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") || strings.HasPrefix(target, "mailto:") {
+				continue
+			}
+			target, _, _ = strings.Cut(target, "#")
+			if _, err := os.Stat(filepath.Join(base, target)); err != nil {
+				t.Errorf("%s links %s, which does not exist", filepath.Base(page), target)
 			}
 		}
 	}
 }
 
 func TestReadmeUsageMatchesHelp(t *testing.T) {
-	main := readRepoFile(t, "cmd/osmo/main.go")
-	start := strings.Index(main, "func usage(")
-	end := strings.Index(main[start:], "\n}\n")
-	if start < 0 || end < 0 {
-		t.Fatal("cannot find usage text in cmd/osmo/main.go")
+	binary := filepath.Join(t.TempDir(), "osmo")
+	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/osmo").CombinedOutput(); err != nil {
+		t.Fatalf("build osmo: %v\n%s", err, out)
 	}
-	flag := regexp.MustCompile(`(?m)^  (--?[a-zA-Z][a-zA-Z-]*)`)
+	help, err := exec.Command(binary, "--help").CombinedOutput()
+	if err != nil {
+		t.Fatalf("osmo --help: %v\n%s", err, help)
+	}
 	readme := readRepoFile(t, "README.md")
-	for _, m := range flag.FindAllStringSubmatch(main[start:start+end], -1) {
-		if !strings.Contains(readme, m[1]) {
-			t.Errorf("--help lists %s, which the README does not mention", m[1])
+	_, afterUsage, ok := strings.Cut(readme, "\n## Usage\n")
+	if !ok {
+		t.Fatal("README has no Usage section")
+	}
+	_, block, _ := strings.Cut(afterUsage, "```\n")
+	block, _, _ = strings.Cut(block, "```")
+
+	flagNames := regexp.MustCompile(`--?[a-zA-Z][a-zA-Z-]*`)
+	flagsOf := func(text string) map[string]bool {
+		set := map[string]bool{}
+		for _, line := range strings.Split(text, "\n") {
+			if !strings.HasPrefix(line, "  -") {
+				continue
+			}
+			// the description after the first double space is prose, not flags
+			names, _, _ := strings.Cut(strings.TrimSpace(line), "  ")
+			for _, name := range flagNames.FindAllString(names, -1) {
+				set[name] = true
+			}
 		}
+		return set
+	}
+	_, topFlags, _ := strings.Cut(string(help), "\nflags:\n")
+	topFlags, _, _ = strings.Cut(topFlags, "\n\n")
+	helpFlags, usageFlags := flagsOf(topFlags), flagsOf(block)
+	for name := range helpFlags {
+		if !usageFlags[name] {
+			t.Errorf("--help lists %s, which the README Usage block does not", name)
+		}
+	}
+	for name := range usageFlags {
+		if !helpFlags[name] {
+			t.Errorf("the README Usage block lists %s, which --help does not", name)
+		}
+	}
+	if len(helpFlags) == 0 {
+		t.Error("found no flags in --help")
 	}
 }
