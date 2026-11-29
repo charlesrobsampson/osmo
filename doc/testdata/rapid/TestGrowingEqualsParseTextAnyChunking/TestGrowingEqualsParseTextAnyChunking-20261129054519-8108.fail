@@ -1,0 +1,18 @@
+# 2026/11/29 05:45:19.342396 [TestGrowingEqualsParseTextAnyChunking] [rapid] draw in: "\u00a0"
+# 2026/11/29 05:45:19.342423 [TestGrowingEqualsParseTextAnyChunking] [rapid] draw cut: 1
+# 2026/11/29 05:45:19.342454 [TestGrowingEqualsParseTextAnyChunking] [rapid] draw cut: 1
+# 2026/11/29 05:45:19.342483 [TestGrowingEqualsParseTextAnyChunking] chunked "\u00a0": 1 words 1 sentences 1 paragraphs, ParseText 0, 0, 0
+# 
+v0.4.8#17027840890327541618
+0x5555555555555
+0x0
+0x0
+0x6b74f03291620
+0x6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

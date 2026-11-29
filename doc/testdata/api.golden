@@ -85,6 +85,8 @@ func (d *Document) Headings() iter.Seq2[int, Heading]
 
 func (d *Document) Note() string
 
+func (d *Document) Open() bool
+
 func (d *Document) Paragraph(i int) (Span, bool)
 
 func (d *Document) ParagraphCount() int
@@ -127,6 +129,18 @@ const (
 )
 
 func FormatOf(name string) Format
+
+type Growing struct {
+	// contains filtered or unexported fields
+}
+
+func (g *Growing) Append(text string)
+
+func (g *Growing) Close()
+
+func (g *Growing) Section(title string)
+
+func (g *Growing) Snapshot() *Document
 
 type Heading struct {
 	Level	int
