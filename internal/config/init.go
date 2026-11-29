@@ -71,6 +71,10 @@ func groupHead(group string) string {
 		return "Colors as 256-color numbers, 0 to 255. osmo colors shows them."
 	case followGroup:
 		return "Follow mode (osmo --follow)."
+	case replyGroup:
+		return "Replying to a turn in a followed conversation."
+	case labelsGroup:
+		return "Labels on ? marks. Nothing is recorded without a key press, or assume_right_after."
 	}
 	return "What the reader does when it comes to each kind of block."
 }
