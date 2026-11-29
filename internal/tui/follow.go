@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/charlesrobsampson/osmo/doc/convo"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
@@ -170,6 +171,11 @@ func followNote(m Model) string {
 	// there in a conversation, so the answer to a reply key is said here too.
 	if n := ext[replyState](m, replyExt).note; n != "" {
 		notes = append(notes, n)
+	}
+	if t := replyTracker(m); t != nil {
+		if s := t.State(len(st.turns), st.ended); s != converse.Idle {
+			notes = append(notes, "reply "+string(s))
+		}
 	}
 	if n := ext[labelState](m, labelsExt).note; n != "" {
 		notes = append(notes, sectionRow(n, m.width))
