@@ -49,3 +49,23 @@ type Needs struct {
 	Mouse      bool // clicks and the wheel, with positions relative to the pane
 	KeyRelease bool // key release events, which the hold keys use
 }
+
+// AppendMsg adds Text to a reader made by NewGrowing, in the section it is in.
+// Every reader the host forwards it to ignores it unless the ID is its own.
+type AppendMsg struct {
+	ID   string
+	Text string
+}
+
+// SectionMsg starts a new section titled Title in a reader made by NewGrowing;
+// the words that follow belong to it.
+type SectionMsg struct {
+	ID    string
+	Title string
+}
+
+// CloseMsg ends the document of a reader made by NewGrowing: no more words come,
+// and the reader finishes when it has shown the last one.
+type CloseMsg struct {
+	ID string
+}

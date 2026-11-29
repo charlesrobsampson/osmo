@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"log/slog"
 	"os/exec"
 	"time"
 
@@ -18,6 +19,11 @@ type Options struct {
 	// path when it is empty; a document that is not a file needs one to be kept.
 	Key   string
 	Store Store
+
+	// Log hears about a growing document, as sizes and counts only: the words so
+	// far, how many the reader has not shown yet, and whether it is open. Never
+	// text. nil is silent.
+	Log *slog.Logger
 
 	// Clock times playing; nil is the real clock.
 	Clock Clock

@@ -1,8 +1,17 @@
 package github.com/charlesrobsampson/osmo/reader
 
+type AppendMsg struct {
+	ID	string
+	Text	string
+}
+
 type Clock interface {
 	Now() time.Time
 	NewTimer(d time.Duration) Timer
+}
+
+type CloseMsg struct {
+	ID string
 }
 
 type DoneMsg struct {
@@ -33,7 +42,13 @@ func FromString(text string, o Options) (Model, error)
 
 func New(d *doc.Document, o Options) (Model, error)
 
+func NewGrowing(o Options) (Model, error)
+
+func (m *Model) Append(text string) tea.Cmd
+
 func (m *Model) Blur() tea.Cmd
+
+func (m *Model) Close() tea.Cmd
 
 func (m *Model) Focus()
 
@@ -48,6 +63,8 @@ func (m Model) Needs() Needs
 func (m Model) Pos() int
 
 func (m Model) Render() string
+
+func (m *Model) Section(title string) tea.Cmd
 
 func (m *Model) Seek(pos int) tea.Cmd
 
@@ -67,6 +84,8 @@ type Options struct {
 
 	Key	string
 	Store	Store
+
+	Log	*slog.Logger
 
 	Clock	Clock
 
@@ -143,6 +162,11 @@ const (
 
 	QuitWithoutSaving
 )
+
+type SectionMsg struct {
+	ID	string
+	Title	string
+}
 
 type Store interface {
 	Load(key string, words int) (Position, bool)

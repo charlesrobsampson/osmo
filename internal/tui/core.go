@@ -14,7 +14,7 @@ func (m Model) togglePlay() (Model, tea.Cmd) {
 		m.stop()
 		return m, nil
 	}
-	if m.engine.Pos() >= m.doc.WordCount() {
+	if m.engine.Pos() >= m.doc.WordCount() && !m.doc.Open() {
 		return m, nil // at the end: nothing to play
 	}
 	m.playing = true

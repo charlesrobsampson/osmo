@@ -9,7 +9,8 @@
 // doc/convo reads agent conversations into the same kind of document.
 //
 // A Document never changes after it is returned, so it can be shared between
-// goroutines. Builder is the one way to join documents. The package never writes
+// goroutines. Builder is the one way to join documents, and Growing hands out
+// Documents of a text that is still arriving, one snapshot at a time. The package never writes
 // to the terminal and never reads the environment or the home directory. What is
 // public and stable is stated in docs/api.md.
 //
@@ -99,6 +100,7 @@ type Document struct {
 	note       string
 	title      string
 	author     string
+	open       bool
 }
 
 // Note is a remark about how the input was read that a reader should show once,
@@ -111,6 +113,11 @@ func (d *Document) Title() string { return d.title }
 // Author is the creators in the metadata of a book, joined with ", ", or "" for
 // any other input.
 func (d *Document) Author() string { return d.author }
+
+// Open is true for a snapshot of a Growing document that is not closed yet: more
+// words may come, so the end of its words is not the end of the text. It is
+// false for every other document.
+func (d *Document) Open() bool { return d.open }
 
 func (d *Document) WordCount() int      { return len(d.words) }
 func (d *Document) SentenceCount() int  { return len(d.sentences) }

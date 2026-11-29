@@ -126,10 +126,14 @@ func (c Config) pauses(d *doc.Document) []float64 {
 		if endsClause(w.Text) {
 			out[i] = math.Max(out[i], c.ClauseMult)
 		}
-		if i == sp.End-1 {
+		// The last word of an open document ends a sentence and a paragraph only
+		// because nothing has come after it yet; its own text says whether it does.
+		more := d.Open() && i == len(out)-1
+		last, _ := utf8.DecodeLastRuneInString(strings.TrimRightFunc(w.Text, isCloser))
+		if i == sp.End-1 && (!more || strings.ContainsRune(".!?…", last)) {
 			out[i] = math.Max(out[i], c.SentenceMult)
 		}
-		if pp, ok := d.Paragraph(w.Paragraph); ok && pp.End-1 == i {
+		if pp, ok := d.Paragraph(w.Paragraph); ok && pp.End-1 == i && !more {
 			out[i] = math.Max(out[i], c.ParagraphMult)
 		}
 		if out[i] > 1 {

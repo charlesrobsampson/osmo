@@ -128,6 +128,9 @@ func (o Options) Over(base Options) Options {
 	if o.Clock != nil {
 		r.Clock = o.Clock
 	}
+	if o.Log != nil {
+		r.Log = o.Log
+	}
 	if o.Clipboard != nil {
 		r.Clipboard = o.Clipboard
 	}
