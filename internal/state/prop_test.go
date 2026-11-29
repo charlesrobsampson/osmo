@@ -49,3 +49,30 @@ func TestPropArbitraryBytesLoadSafely(t *testing.T) {
 		}
 	})
 }
+
+func TestPropFoldsRoundTrip(t *testing.T) {
+	s := newStore(t)
+	p := docFile(t, "a.md")
+	rapid.Check(t, func(rt *rapid.T) {
+		words := rapid.IntRange(1, 5000).Draw(rt, "words")
+		folds := rapid.SliceOf(rapid.IntRange(-10, words+10)).Draw(rt, "folds")
+		if err := s.SaveMarks(p, Marks{Folds: folds}); err != nil {
+			rt.Fatal(err)
+		}
+		got := s.LoadMarks(p, words).Folds
+		want := map[int]bool{}
+		for _, f := range folds {
+			if f >= 0 && f < words {
+				want[f] = true
+			}
+		}
+		if len(got) != len(want) {
+			rt.Fatalf("saved %v for %d words, loaded %v", folds, words, got)
+		}
+		for i, f := range got {
+			if !want[f] || i > 0 && got[i-1] >= f {
+				rt.Fatalf("saved %v for %d words, loaded %v", folds, words, got)
+			}
+		}
+	})
+}

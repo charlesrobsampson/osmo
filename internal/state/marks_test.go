@@ -257,3 +257,23 @@ func TestPropMarksRoundTrip(t *testing.T) {
 		}
 	})
 }
+
+func TestFoldsSurviveResumeSavesAndOldFilesHaveNone(t *testing.T) {
+	s := newStore(t)
+	p := docFile(t, "a.md")
+	if got := s.LoadMarks(p, 100).Folds; got != nil {
+		t.Fatalf("no file: folds %v", got)
+	}
+	if err := s.SaveMarks(p, Marks{Folds: []int{30, 10, 10}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(p, Resume{Pos: 5, WPM: 300}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LoadMarks(p, 100).Folds; len(got) != 2 || got[0] != 10 || got[1] != 30 {
+		t.Fatalf("folds after a resume save: %v", got)
+	}
+	if got := s.LoadMarks(p, 20).Folds; len(got) != 1 || got[0] != 10 {
+		t.Fatalf("folds past the end kept: %v", got)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // MaxTrail is how many large jumps the trail remembers.
@@ -98,6 +99,11 @@ func (t *Trail) clamp(words int) {
 type Marks struct {
 	Local map[rune]int
 	Trail Trail
+
+	// Folds are the positions of the headings whose sections the tree shows
+	// collapsed. Like marks they are word positions, so editing the document
+	// above a fold can move it.
+	Folds []int
 }
 
 // Set names pos with r. It reports false for a letter that is not a local mark.
@@ -118,6 +124,7 @@ type marksData struct {
 	Marks    json.RawMessage `json:"marks,omitempty"`
 	Trail    json.RawMessage `json:"trail,omitempty"`
 	TrailCur int             `json:"trail_cur,omitempty"`
+	Folds    json.RawMessage `json:"folds,omitempty"`
 }
 
 func encodeMarks(m Marks) (marksData, error) {
@@ -138,6 +145,11 @@ func encodeMarks(m Marks) (marksData, error) {
 		}
 	}
 	d.TrailCur = m.Trail.Cur
+	if len(m.Folds) > 0 {
+		if d.Folds, err = json.Marshal(m.Folds); err != nil {
+			return d, err
+		}
+	}
 	return d, nil
 }
 
@@ -156,6 +168,11 @@ func decodeMarks(d marksData, words int) Marks {
 		m.Trail.clamp(words)
 	} else {
 		m.Trail = Trail{}
+	}
+	var folds []int
+	if json.Unmarshal(d.Folds, &folds) == nil {
+		slices.Sort(folds)
+		m.Folds = slices.DeleteFunc(slices.Compact(folds), func(p int) bool { return p < 0 || p >= words })
 	}
 	return m
 }
