@@ -122,7 +122,7 @@ func TestLabelNeedsWhatItNeeds(t *testing.T) {
 		m, _, _ := newTest(t, "Shall I commit them?")
 		m.opts.Labeler = book
 		m, _ = typeKeys(t, m, "c")
-		if len(book.got) != 0 || !strings.Contains(m.Render(), "osmo --follow") {
+		if len(book.got) != 0 || !strings.Contains(m.Render(), "labels need a followed") {
 			t.Errorf("recorded %v; screen:\n%s", book.got, m.Render())
 		}
 	})

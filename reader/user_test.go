@@ -376,11 +376,11 @@ func TestUserConfigInEffect(t *testing.T) {
 	if got := quitKey(user, "Q"); len(got) != 1 {
 		t.Errorf("the user's quit key sent %d done messages, want 1", len(got))
 	}
-	host := Options{Keys: map[string][]string{"quit": {"x"}}}.Over(user)
+	host := Options{Keys: map[string][]string{"quit": {"u"}}}.Over(user)
 	if got := quitKey(host, "Q"); len(got) != 0 {
 		t.Error("the user's quit key still works after the host rebound it")
 	}
-	if got := quitKey(host, "x"); len(got) != 1 {
+	if got := quitKey(host, "u"); len(got) != 1 {
 		t.Error("the host's quit key does not work")
 	}
 }

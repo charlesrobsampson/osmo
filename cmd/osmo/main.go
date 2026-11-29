@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -304,6 +305,12 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			return readEnd{}, err
 		}
 	}
+	var labeler tui.Labeler
+	if following != nil {
+		var closeLabels func() error
+		labeler, closeLabels = labelOptions(cfg, env)
+		defer closeLabels() // a file that was never opened has nothing to lose
+	}
 	settings := &liveSettings{cfg: cfg, base: cfg, getenv: env.getenv}
 	if back != nil {
 		settings = back.settings
@@ -353,6 +360,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			o.Conversation, o.Feed = conversation, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
 			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
+			o.Labeler, o.AssumeRightAfter = labeler, time.Duration(cfg.LabelsAssumeRight*float64(time.Second))
 			o.Edit = env.edit
 			if o.Edit == nil {
 				o.Edit = func(req edit.Request) tea.Cmd {
