@@ -16,6 +16,7 @@ type listItem struct {
 	Level int
 	Value int
 	Mark  rune // drawn before the text, such as ! for a turn that needs a decision; 0 for none
+	Fold  rune // drawn before the mark: the state of a section that can fold, a space on a row that cannot but sits among rows that can, 0 for none
 }
 
 // list is a scrolling, selectable list of rows. It knows nothing about
@@ -44,6 +45,9 @@ func (it listItem) label() string {
 	text := it.Text
 	if it.Mark != 0 {
 		text = string(it.Mark) + " " + text
+	}
+	if it.Fold != 0 {
+		text = string(it.Fold) + " " + text
 	}
 	if it.Level > 0 {
 		return strings.Repeat("-", it.Level) + " " + text

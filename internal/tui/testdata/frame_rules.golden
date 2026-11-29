@@ -1,8 +1,8 @@
 == keys under the row box tree-keys=false
 |  Tree  [Reader]    ╻                        ╻word  1 / 13  |
-|>*- One             │                        │read  0%      |
-|  -- Two            │                        │speed 60 wpm  |
-|  - Three           │                        │left  0:25    |
+|>*- - One           │                        │read  0%      |
+|  --   Two          │                        │speed 60 wpm  |
+|  -   Three         │                        │left  0:25    |
 |                    │                        │--------------|
 |                    │            |           │part  1 / 3   |
 |                    │           One          │One           |
@@ -21,9 +21,9 @@
 |layout: cockpit|
 == keys under the row box tree-keys=true
 |  [Tree]  Reader    ╻                        ╷word  1 / 13  |
-|>*- One             ┃                        │read  0%      |
-|  -- Two            ┃                        │speed 60 wpm  |
-|  - Three           ┃                        │left  0:25    |
+|>*- - One           ┃                        │read  0%      |
+|  --   Two          ┃                        │speed 60 wpm  |
+|  -   Three         ┃                        │left  0:25    |
 |                    ┃                        │--------------|
 |                    ┃            |           │part  1 / 3   |
 |                    ┃           One          │One           |
@@ -42,9 +42,9 @@
 ||
 == keys under the row plain tree-keys=false
 |  Tree  [Reader]    |                        |word  1 / 13  |
-|>*- One             |                        |read  0%      |
-|  -- Two            |                        |speed 60 wpm  |
-|  - Three           |                        |left  0:25    |
+|>*- - One           |                        |read  0%      |
+|  --   Two          |                        |speed 60 wpm  |
+|  -   Three         |                        |left  0:25    |
 |                    |                        |--------------|
 |                    |            |           |part  1 / 3   |
 |                    |           One          |One           |
@@ -63,9 +63,9 @@
 |layout: cockpit|
 == keys under the row plain tree-keys=true
 |  [Tree]  Reader    #                        |word  1 / 13  |
-|>*- One             |                        |read  0%      |
-|  -- Two            |                        |speed 60 wpm  |
-|  - Three           |                        |left  0:25    |
+|>*- - One           |                        |read  0%      |
+|  --   Two          |                        |speed 60 wpm  |
+|  -   Three         |                        |left  0:25    |
 |                    |                        |--------------|
 |                    |            |           |part  1 / 3   |
 |                    |           One          |One           |
@@ -84,9 +84,9 @@
 ||
 == tree row on top box tree-keys=false
 |╻  Tree  [Reader]                                           |
-|│>*- One                                                    |
-|│  -- Two                                                   |
-|│  - Three                                                  |
+|│>*- - One                                                  |
+|│  --   Two                                                 |
+|│  -   Three                                                |
 |│                                                           |
 |│                                                           |
 |│                                                           |
@@ -105,9 +105,9 @@
 |moved tree up|
 == tree row on top box tree-keys=true
 |╻  [Tree]  Reader                                           |
-|┃>*- One                                                    |
-|┃  -- Two                                                   |
-|┃  - Three                                                  |
+|┃>*- - One                                                  |
+|┃  --   Two                                                 |
+|┃  -   Three                                                |
 |┃                                                           |
 |┃                                                           |
 |┃                                                           |
@@ -126,9 +126,9 @@
 ||
 == tree row on top plain tree-keys=false
 ||  Tree  [Reader]                                           |
-||>*- One                                                    |
-||  -- Two                                                   |
-||  - Three                                                  |
+||>*- - One                                                  |
+||  --   Two                                                 |
+||  -   Three                                                |
 ||                                                           |
 ||                                                           |
 ||                                                           |
@@ -147,9 +147,9 @@
 |moved tree up|
 == tree row on top plain tree-keys=true
 |#  [Tree]  Reader                                           |
-||>*- One                                                    |
-||  -- Two                                                   |
-||  - Three                                                  |
+||>*- - One                                                  |
+||  --   Two                                                 |
+||  -   Three                                                |
 ||                                                           |
 ||                                                           |
 ||                                                           |
@@ -168,9 +168,9 @@
 ||
 == stats row at the bottom box tree-keys=false
 |  Tree  [Reader]    ╻|
-|>*- One             │|
-|  -- Two            │                   |                   |
-|  - Three           │                  One                  |
+|>*- - One           │|
+|  --   Two          │                   |                   |
+|  -   Three         │                  One                  |
 |                    │                   |                   |
 |                    │|
 |                    │|
@@ -189,9 +189,9 @@
 |moved stats down|
 == stats row at the bottom box tree-keys=true
 |  [Tree]  Reader    ╻|
-|>*- One             ┃|
-|  -- Two            ┃                   |                   |
-|  - Three           ┃                  One                  |
+|>*- - One           ┃|
+|  --   Two          ┃                   |                   |
+|  -   Three         ┃                  One                  |
 |                    ┃                   |                   |
 |                    ┃|
 |                    ┃|
@@ -210,9 +210,9 @@
 ||
 == stats row at the bottom plain tree-keys=false
 |  Tree  [Reader]    ||
-|>*- One             ||
-|  -- Two            |                   |                   |
-|  - Three           |                  One                  |
+|>*- - One           ||
+|  --   Two          |                   |                   |
+|  -   Three         |                  One                  |
 |                    |                   |                   |
 |                    ||
 |                    ||
@@ -231,9 +231,9 @@
 |moved stats down|
 == stats row at the bottom plain tree-keys=true
 |  [Tree]  Reader    #|
-|>*- One             ||
-|  -- Two            |                   |                   |
-|  - Three           |                  One                  |
+|>*- - One           ||
+|  --   Two          |                   |                   |
+|  -   Three         |                  One                  |
 |                    |                   |                   |
 |                    ||
 |                    ||
@@ -260,9 +260,9 @@
 ||
 |┯━━━━━━━━━━━━━━━━━━━━┯━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━|
 |│  Tree  [Reader]    │word  1 / 13                          |
-|│>*- One             │read  0%                              |
-|│  -- Two            │speed 60 wpm                          |
-|│  - Three           │left  0:25                            |
+|│>*- - One           │read  0%                              |
+|│  --   Two          │speed 60 wpm                          |
+|│  -   Three         │left  0:25                            |
 |│                    │--------------------------------------|
 |│                    │part  1 / 3                           |
 |┴────────────────────┴──────────────────────────────────────|
@@ -281,9 +281,9 @@
 ||
 |┳━━━━━━━━━━━━━━━━━━━━┭──────────────────────────────────────|
 |┃  [Tree]  Reader    │word  1 / 13                          |
-|┃>*- One             │read  0%                              |
-|┃  -- Two            │speed 60 wpm                          |
-|┃  - Three           │left  0:25                            |
+|┃>*- - One           │read  0%                              |
+|┃  --   Two          │speed 60 wpm                          |
+|┃  -   Three         │left  0:25                            |
 |┃                    │--------------------------------------|
 |┃                    │part  1 / 3                           |
 |┻━━━━━━━━━━━━━━━━━━━━┵──────────────────────────────────────|
@@ -302,9 +302,9 @@
 ||
 |+====================+======================================|
 ||  Tree  [Reader]    |word  1 / 13                          |
-||>*- One             |read  0%                              |
-||  -- Two            |speed 60 wpm                          |
-||  - Three           |left  0:25                            |
+||>*- - One           |read  0%                              |
+||  --   Two          |speed 60 wpm                          |
+||  -   Three         |left  0:25                            |
 ||                    |--------------------------------------|
 ||                    |part  1 / 3                           |
 |+--------------------+--------------------------------------|
@@ -323,9 +323,9 @@
 ||
 |#====================+--------------------------------------|
 ||  [Tree]  Reader    |word  1 / 13                          |
-||>*- One             |read  0%                              |
-||  -- Two            |speed 60 wpm                          |
-||  - Three           |left  0:25                            |
+||>*- - One           |read  0%                              |
+||  --   Two          |speed 60 wpm                          |
+||  -   Three         |left  0:25                            |
 ||                    |--------------------------------------|
 ||                    |part  1 / 3                           |
 |#====================+--------------------------------------|
@@ -336,9 +336,9 @@
 ||
 == three rows box tree-keys=false
 |╻  Tree  [Reader]                                           |
-|│>*- One                                                    |
-|│  -- Two                                                   |
-|│  - Three                                                  |
+|│>*- - One                                                  |
+|│  --   Two                                                 |
+|│  -   Three                                                |
 |┷━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━|
 |                              |                             |
 |                             One                            |
@@ -357,9 +357,9 @@
 |moved stats down|
 == three rows box tree-keys=true
 |╻  [Tree]  Reader                                           |
-|┃>*- One                                                    |
-|┃  -- Two                                                   |
-|┃  - Three                                                  |
+|┃>*- - One                                                  |
+|┃  --   Two                                                 |
+|┃  -   Three                                                |
 |┻━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━|
 |                              |                             |
 |                             One                            |
@@ -378,9 +378,9 @@
 ||
 == three rows plain tree-keys=false
 ||  Tree  [Reader]                                           |
-||>*- One                                                    |
-||  -- Two                                                   |
-||  - Three                                                  |
+||>*- - One                                                  |
+||  --   Two                                                 |
+||  -   Three                                                |
 |+===========================================================|
 |                              |                             |
 |                             One                            |
@@ -399,9 +399,9 @@
 |moved stats down|
 == three rows plain tree-keys=true
 |#  [Tree]  Reader                                           |
-||>*- One                                                    |
-||  -- Two                                                   |
-||  - Three                                                  |
+||>*- - One                                                  |
+||  --   Two                                                 |
+||  -   Three                                                |
 |#===========================================================|
 |                              |                             |
 |                             One                            |

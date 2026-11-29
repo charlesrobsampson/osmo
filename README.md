@@ -139,6 +139,15 @@ when it ends. The keys come from the home keymap, a table in `internal/keys`.
 | gg, G | first word, last word |
 | w, e | start of the previous heading, of the next heading (Markdown) |
 | {n}% | word at n percent of the document, e.g. `50%` (digits, then %) |
+| gu | the heading the current section sits under (its parent) |
+| }, { | next, previous section at the same level in the same parent, skipping the sub-sections |
+| g}, g{ | next, previous section at the parent's level: out of the current group, to the next one above |
+
+A count repeats the step: `3}` goes three siblings on. At an end the key does
+nothing and the status row says why (`no parent: this is a top section`, `no next section at this level`, `no previous section at the parent's level`, ...). Siblings share a parent and a level, so a section that skips a level (`#`, then `###`, then `##`) has the `##` as a sibling of no one. These
+work from the reader, which they move, and from the tree while it has the keys,
+where they move the selection from the section it is on and the reader stays
+until you press enter.
 
 ## Marks and jump list
 
@@ -392,6 +401,28 @@ take them. `o` closes the tree whoever has the keys; `esc` closes it only while
 the tree has them. The first row of the pane says which side has the keys:
 `[Tree]` when the tree does and `[Reader]` when the reader does (also bold and
 underlined when color is on).
+
+### Folding sections
+
+| Key | Does |
+|---|---|
+| za, zc, zo | toggle, collapse, expand the section |
+| zR, zM | expand every section, collapse every section |
+| - | in the tree: toggle the section under the selection (unless you bind `-` to something) |
+
+A section with sub-sections shows `▸ title (N words)` when collapsed and `▾
+title` when expanded (`+` and `-` without color), and its
+sub-sections leave the tree, so a section with a hundred of them takes one row
+and scrolling the tree passes over them. The keys act on the section under the
+selection while the tree has the keys, and on the section being read when the
+reader has them. Folding changes only the tree: the reader reads every word in
+every mode, and the counts and percent do not change. A jump, a search or a
+mark that lands inside a collapsed section from outside it opens the sections
+above, so the `*` is on screen; reading on, or jumping, inside the section that
+is already collapsed leaves it collapsed, and the `*` stays on its row; collapsing a section whose sub-section holds the selection moves the
+selection to the section. The collapsed sections are saved with the position,
+as marks are, by the position of the heading's first word: editing the document
+above a collapsed section can move or lose its fold.
 
 A heading wider than the pane is cut and ends in `…`. With `tree_numbers` set to
 `relative` (`:set tree_numbers=relative`, saved by `:w -s`, or `"tree_numbers":

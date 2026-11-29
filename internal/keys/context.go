@@ -36,6 +36,7 @@ func Contexts() []ContextKey {
 		{"tree", "", []string{"j", "down"}, "next item"},
 		{"tree", "", []string{"k", "up"}, "previous item"},
 		{"tree", "", []string{"enter"}, "go to the item"},
+		{"tree", "", []string{"-"}, "fold or unfold the section (the fold keys z a, z c, z o work too)"},
 		{"tree", Tree, nil, "move the keys between the tree and the reader"},
 		{"tree", TreeClose, []string{"esc"}, "close (esc only while the tree has the keys)"},
 		{"explorer from the reader", "", []string{"esc", "q", "ctrl+c"}, "back to the document"},

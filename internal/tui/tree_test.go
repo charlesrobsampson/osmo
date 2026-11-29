@@ -206,7 +206,7 @@ func TestTreeRowsShowMarkersBesideDashes(t *testing.T) {
 	m = tkey(t, m, "t")
 	m = tkey(t, m, "j")
 	lines := strings.Split(m.Render(), "\n")
-	for i, want := range []string{" *- One", "> -- Two", "  - Three"} {
+	for i, want := range []string{" *- - One", "> --   Two", "  -   Three"} {
 		if !strings.HasPrefix(lines[i+1], want) {
 			t.Errorf("row %d = %q, want prefix %q", i+1, lines[i+1], want)
 		}
@@ -336,7 +336,7 @@ func TestTreeTitleShowsTheOwner(t *testing.T) {
 }
 
 func TestHelpAndKeysPaneListTheTreeKeys(t *testing.T) {
-	m := helpScreen(t, 100, 130)
+	m := helpScreen(t, 100, 170)
 	got := m.Render()
 	for _, want := range []string{"o or esc close (esc only while the tree has the keys)", "t move the keys between the tree and the reader", "o tree close"} {
 		if !strings.Contains(got, want) {

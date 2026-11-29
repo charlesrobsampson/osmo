@@ -29,9 +29,9 @@ Alpha
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
                                                      #  [Tree]  Reader
-                                                     |>*- Alpha
-                                                     |  -- Beta
-                                                     |  -- Gamma
+                                                     |>*- - Alpha
+                                                     |  --   Beta
+                                                     |  --   Gamma
                                                      |
                                                      |
                                                      |
@@ -109,9 +109,9 @@ j/k move  enter open  h/l fold/up  a show  q back  / filter  f find  r recent
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
                                                      |  Tree  [Reader]
-                                                     |>*- Alpha
-                                                     |  -- Beta
-                                                     |  -- Gamma
+                                                     |>*- - Alpha
+                                                     |  --   Beta
+                                                     |  --   Gamma
                                                      |
                                                      |
                                                      |
@@ -135,9 +135,9 @@ Alpha
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
                                                      #  [Tree]  Reader
-                                                     |>*- Alpha
-                                                     |  -- Beta
-                                                     |  -- Gamma
+                                                     |>*- - Alpha
+                                                     |  --   Beta
+                                                     |  --   Gamma
                                                      |
                                                      |
                                                      |

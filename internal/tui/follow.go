@@ -82,8 +82,8 @@ func (m Model) following(res *convo.Result, base int) Model {
 		}
 	}
 	m.treeItems = items
-	m.treeLabelCells = widestLabel(items)
-	m.tree = m.tree.SetItems(items).MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
+	m.tree = m.tree.MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
+	m.rebuildTree()
 	st := ext[followState](m, followExt)
 	st.turns, st.base = res.Turns(), min(base, res.TurnCount())
 	st.skipped, st.problems = res.Skipped(), res.Problems()

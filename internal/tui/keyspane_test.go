@@ -9,10 +9,10 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
-// keysScreen is a dash screen, tall enough to hold every row, on the Keys tab.
+// keysScreen is a dash screen, tall enough to hold every row clear of the reader's word, on the Keys tab.
 func keysScreen(t *testing.T) Model {
 	t.Helper()
-	m := toPreset(t, newPresetModel(t, 120, 120), "dash")
+	m := toPreset(t, newPresetModel(t, 120, 200), "dash")
 	m, _ = send(t, m, press('K'))
 	return m
 }
@@ -199,9 +199,9 @@ func TestKeysPaneFitsItsWidth(t *testing.T) {
 }
 
 func TestTallKeysTabShowsToggleKeys(t *testing.T) {
-	m := toPreset(t, newPresetModel(t, 80, 60), "dash")
+	m := toPreset(t, newPresetModel(t, 80, 90), "dash")
 	m, _ = send(t, m, press('K'))
 	if got := m.Render(); !strings.Contains(got, "toggle keys") {
-		t.Errorf("toggle keys missing from the Keys tab of a 60 row screen:\n%s", got)
+		t.Errorf("toggle keys missing from the Keys tab of a 90 row screen:\n%s", got)
 	}
 }
