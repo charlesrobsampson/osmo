@@ -198,3 +198,63 @@ func TestLicenceAndReadme(t *testing.T) {
 		t.Error("README lacks the go install line")
 	}
 }
+
+func readRepoFile(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestReadmeStandsAlone(t *testing.T) {
+	readme := readRepoFile(t, "README.md")
+	tests := []struct{ name, want string }{
+		{"what it is", "A terminal reader that shows text one word at a time"},
+		{"install", "\n## Install\n"},
+		{"usage", "\n## Usage\n"},
+		{"keys", "\n## Changing keys\n"},
+		{"config", "\n## Config file\n"},
+		{"conversation format link", "docs/conversation-format.md"},
+		{"plain text note", "\n## Plain text and Termux\n"},
+		{"docs index", "\n## More documentation\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !strings.Contains(readme, tt.want) {
+				t.Errorf("README lacks %q", tt.want)
+			}
+		})
+	}
+	if strings.Contains(readme, "Status: work in progress") {
+		t.Error("README still says it is a work in progress")
+	}
+}
+
+func TestDocLinksResolve(t *testing.T) {
+	link := regexp.MustCompile(`docs/[A-Za-z0-9_-]+\.md`)
+	for _, name := range []string{"README.md", "docs/api.md", "docs/formats.md", "docs/stream-json.md", "docs/conversation-format.md"} {
+		for _, target := range link.FindAllString(readRepoFile(t, name), -1) {
+			if _, err := os.Stat(filepath.Join("..", "..", target)); err != nil {
+				t.Errorf("%s links %s, which does not exist", name, target)
+			}
+		}
+	}
+}
+
+func TestReadmeUsageMatchesHelp(t *testing.T) {
+	main := readRepoFile(t, "cmd/osmo/main.go")
+	start := strings.Index(main, "func usage(")
+	end := strings.Index(main[start:], "\n}\n")
+	if start < 0 || end < 0 {
+		t.Fatal("cannot find usage text in cmd/osmo/main.go")
+	}
+	flag := regexp.MustCompile(`(?m)^  (--?[a-zA-Z][a-zA-Z-]*)`)
+	readme := readRepoFile(t, "README.md")
+	for _, m := range flag.FindAllStringSubmatch(main[start:start+end], -1) {
+		if !strings.Contains(readme, m[1]) {
+			t.Errorf("--help lists %s, which the README does not mention", m[1])
+		}
+	}
+}
