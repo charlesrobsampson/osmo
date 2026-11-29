@@ -285,17 +285,18 @@ func TestEveryPresetReachesEveryActionThroughTheMatcher(t *testing.T) {
 				if b.Action != a {
 					continue
 				}
+				keys := strings.Fields(b.Seq)
 				m := NewMatcher(km)
+				if a == JumpBack || a == JumpForward {
+					// The reader presses mark_go's key, then looks the pair up.
+					res, got := m.Feed(keys[0])
+					reached = reached || (res == Match && got == MarkGo && len(keys) == 2 && km[keys[0]+" "+keys[1]] == a)
+					continue
+				}
 				var res Result
 				var got Action
-				keys := strings.Fields(b.Seq)
 				for _, k := range keys {
 					res, got = m.Feed(k)
-					if got == MarkGo && (a == JumpBack || a == JumpForward) {
-						// The reader reads the key after mark_go's own and looks the chord up.
-						reached = reached || len(keys) == 2
-						break
-					}
 				}
 				reached = reached || (res == Match && got == a)
 			}
