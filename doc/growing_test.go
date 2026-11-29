@@ -29,6 +29,8 @@ func TestGrowingShowsOnlyCompleteWords(t *testing.T) {
 		{"word completed by next chunk", []string{"one two th", "ree "}, []string{"one", "two", "three"}},
 		{"newline completes a word", []string{"one\n"}, []string{"one"}},
 		{"crlf split across chunks", []string{"one\r", "\ntwo "}, []string{"one", "two"}},
+		{"first snapshot before a word is complete", []string{"A"}, nil},
+		{"a lone no-break space is not a word", []string{"\u00a0"}, nil},
 		{"blank line starts a paragraph", []string{"a b\n\nc d "}, []string{"a", "b", "c", "d"}},
 	}
 	for _, tt := range tests {
