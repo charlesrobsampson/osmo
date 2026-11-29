@@ -38,8 +38,8 @@ to the surface is always a reviewed change to that file.
   which are `Block`s with no words. A span in a conversation turn counts, because turns
   are read as Markdown. EPUB books do not set it yet. The flag never changes how a text
   splits into words or sentences. How to show such a word is the host's choice; the
-  osmo program does not draw it differently yet. A heading's `Parent` is the index of an earlier heading with a lower
-  level, or -1.
+  osmo program does not draw it differently yet.
+- A heading's `Parent` is the index of an earlier heading with a lower level, or -1.
 - `doc.ParseJSON` reads JSON and JSONC (comments, trailing commas, a byte order mark)
   as a section tree: keys are headings, array items are `[n]` headings, comments
   are text in their place. Input that is not JSON gives a `*JSONError` with the line
@@ -245,11 +245,13 @@ any release, and a host should leave it nil.
 | May change | How text splits into words and sentences (store the text hash with a position); the wording of errors and of `Note`; the defaults of `EPUBLimits`; the shape of an agent transcript's records for an adapter other than `ClaudeCode`; what the keys do inside the reader. | Patch or minor release; no notice beyond the notes. |
 | No promise | `Options.OsmoProgramTune`, and everything under "What is not public". | Any release. |
 
-What the feedback on the first release settled: the host owns the program's end
-(`DoneMsg`), the terminal and the files (T80, T81); a host reads the person's own config
-and positions on request (T94, thread c16); blocks work in every mode and unknown inline
-HTML is text (T93, threads c13 and c14); and a word says it came from inline code
-(`Word.Code`, thread c7). No entry is open.
+What the feedback on the first release settled (no entry open on 2026-11-28):
+
+- O-L1: answered.
+- c7: a word says it came from inline code (`Word.Code`).
+- c13, c14: blocks work in every mode, and unknown inline HTML is text (T93).
+- c16: a host reads the person's own config and positions on request (T94).
+- The host owns the program's end (`DoneMsg`), the terminal and the files (T80, T81).
 
 ## What is not public
 
