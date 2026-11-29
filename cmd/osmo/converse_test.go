@@ -512,7 +512,6 @@ func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
 		cmd  []string
 		want string
 	}{
-		{"missing", []string{"/nonexistent/cmd"}, "exit status 127"},
 		{"exits at once", []string{"sh", "-c", "echo broken >&2; exit 3"}, "exit status 3: broken"},
 		{"exits with no output", []string{"sh", "-c", "exit 3"}, "exit status 3"},
 		{"says something that is not json and exits", []string{"sh", "-c", "echo oops; exit 2"}, "oops"},
@@ -570,5 +569,15 @@ func TestConverseLogCountsEventsAndHoldsNoText(t *testing.T) {
 	}
 	if !strings.Contains(string(log), "kind=assistant count=1") || strings.Contains(string(log), "hidden") || strings.Contains(string(log), "secret") {
 		t.Errorf("log:\n%s", log)
+	}
+}
+
+func TestConverseCommandThatDoesNotExistIsRefusedBeforeTheReaderOpens(t *testing.T) {
+	for _, cmd := range []string{"/nonexistent/cmd", "no-such-agent-for-osmo"} {
+		r := &streamRun{t: t, real: true}
+		stderr, code := r.run([]string{"--", cmd}, func(*driver, *pipeAgent) { t.Error("the reader started") })
+		if code != 1 || !strings.Contains(stderr, cmd+": not found") {
+			t.Errorf("%s: code %d, stderr %q", cmd, code, stderr)
+		}
 	}
 }

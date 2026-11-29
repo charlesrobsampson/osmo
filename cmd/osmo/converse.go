@@ -109,6 +109,16 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 	case *file != "":
 		adapter, src = converse.NewFile(*file, *send, env.runSend()), source{kind: followFile, path: *file}
 	case len(command) > 0:
+		if env.agent == nil { // a host that starts agents itself knows its own commands
+			if _, err := exec.LookPath(command[0]); err != nil {
+				reason := "cannot be run"
+				if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
+					reason = "not found"
+				}
+				fmt.Fprintf(stderr, "osmo: converse: %s: %s\n", command[0], reason)
+				return 1, true
+			}
+		}
 		opts := converse.StreamOptions{Log: env.followLog(), Thinking: cfg.FollowShow == "all"}
 		if *resume != "" {
 			if opts.Preload, err = preloadConversation(*resume); err != nil {

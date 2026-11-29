@@ -61,7 +61,7 @@ Events with a `parent_tool_use_id` (a sub-agent's deltas) are not shown as text.
 | `permission` | the tool, its input, `Allow? Reply y or n.` |
 | `question` | the numbered questions and their options |
 | `denied` | a tool use the child refused without asking the person |
-| `footer` | stop reason, duration and cost; `error` and the message when the result is an error; `the agent ended` when the child's output ends mid-turn or the child failed, followed by its exit status and the first line it wrote to its standard error (`the agent ended: exit status 127: sh: 1: exec: x: not found`) |
+| `footer` | stop reason, duration and cost; `error` and the message when the result is an error; `the agent ended` when the child's output ends mid-turn or the child failed, followed by its exit status and the first line it wrote to its standard error (`the agent ended: exit status 3: broken`). A command that does not exist is refused before the reader opens (`osmo: converse: x: not found`, exit code 1), found with the path lookup and not from the shell's message, so it reads the same on every host |
 | `raw` | an event osmo does not know |
 
 A line of speech or output that would read as a turn marker gets one leading space. A fence in a tool turn is longer than any run of backticks inside it.
