@@ -359,7 +359,8 @@ func (l *streamJSON) Send(text string) error {
 		}
 		if l.busy {
 			if l.w.open == "agent" || l.w.open == "thinking" {
-				_ = l.w.add("\n[interrupted]\n")
+				_ = l.w.endLine()
+				_ = l.w.add("[interrupted]\n")
 			}
 			msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
 		}
