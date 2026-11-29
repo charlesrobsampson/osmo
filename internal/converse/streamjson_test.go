@@ -569,9 +569,6 @@ func TestStreamJSONFailedAnswerLeavesTheRequestOpen(t *testing.T) {
 	if err := a.Send("what"); err == nil || !strings.Contains(err.Error(), "y or n") {
 		t.Errorf("the request is gone: a retry gave %v", err)
 	}
-	if strings.Contains(seen.now(), "=== user ===") {
-		t.Errorf("an answer that was not delivered is in the conversation:\n%s", seen.now())
-	}
 }
 
 func TestStreamJSONInterruptedPermissionIsNotShownAsDenied(t *testing.T) {
@@ -657,5 +654,48 @@ func TestTrackerShowsAQueuedReplyAsPending(t *testing.T) {
 	queued = 0
 	if got := tr.State(roles, false); got != Answering {
 		t.Errorf("after the queue was sent %q, want answering: a queued reply is not an interruption", got)
+	}
+}
+
+func TestStreamJSONAnswerIsShownBeforeWhatTheAgentDoesNext(t *testing.T) {
+	for i := 0; i < 30; i++ {
+		c := newClaude(t, StreamOptions{})
+		go func() {
+			<-c.got // the control_response
+			c.emit(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu_r1","content":"done"}]}}`, delta("Running it.\n"))
+		}()
+		c.emit(canUse("r1", "Bash", `{"command":"ls"}`))
+		c.seen.waitFor(t, "Allow?")
+		if err := c.adapter.Send("y"); err != nil {
+			t.Fatal(err)
+		}
+		got := c.seen.waitFor(t, "Running it.")
+		if u, r := strings.Index(got, "=== user ===\ny\n"), strings.Index(got, "=== tool ==="); u < 0 || u > r {
+			t.Fatalf("the answer is not before its consequences:\n%s", got)
+		}
+	}
+}
+
+func TestStreamJSONUndeliveredAnswerIsMarkedAndLeavesTheRequestOpen(t *testing.T) {
+	agent := &stuckAgent{}
+	agent.out, agent.outW = io.Pipe()
+	agent.inR, agent.inW = io.Pipe()
+	clk := timing.NewFakeClock()
+	a, err := NewStreamJSON("claude", func(string) (Process, error) { return (*stuckProc)(agent), nil }, clk, StreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { a.Close() })
+	seen := collect(a.Input().Reader)
+	go io.WriteString(agent.outW, canUse("r1", "Bash", `{"command":"ls"}`)+"\n")
+	seen.waitFor(t, "Allow?")
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("y") }()
+	clk.WaitCreated(1)
+	clk.Advance(SendTimeout)
+	<-sent
+	seen.waitFor(t, "=== user ===\ny\n\n=== footer ===\nthe reply above was not delivered\n")
+	if err := a.Send("what"); err == nil || !strings.Contains(err.Error(), "y or n") {
+		t.Errorf("the request is gone: %v", err)
 	}
 }

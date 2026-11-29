@@ -514,6 +514,8 @@ func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
 	}{
 		{"missing", []string{"/nonexistent/cmd"}, "exit status 127"},
 		{"exits at once", []string{"sh", "-c", "echo broken >&2; exit 3"}, "exit status 3: broken"},
+		{"exits with no output", []string{"sh", "-c", "exit 3"}, "exit status 3"},
+		{"says something that is not json and exits", []string{"sh", "-c", "echo oops; exit 2"}, "oops"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

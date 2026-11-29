@@ -408,6 +408,18 @@ func (l *streamJSON) Send(text string) error {
 		}
 	}
 	sentUser := false
+	if open != nil && !interrupt {
+		// Shown before the answer goes out: the agent may go on at once, and
+		// what it says belongs after the answer.
+		if err := l.w.begin("user"); err != nil {
+			l.mu.Unlock()
+			return err
+		}
+		if err := l.w.add(text + "\n"); err != nil {
+			l.mu.Unlock()
+			return err
+		}
+	}
 	if open == nil || interrupt {
 		msg, err := l.sendUser(text)
 		if err != nil {
@@ -422,6 +434,10 @@ func (l *streamJSON) Send(text string) error {
 			l.mu.Lock()
 			if sentUser {
 				l.inflight--
+			}
+			if sentUser || (open != nil && !interrupt) {
+				_ = l.w.begin("footer")
+				_ = l.w.add("the reply above was not delivered\n")
 			}
 			l.mu.Unlock()
 			return fmt.Errorf("send reply: %w", err)
@@ -438,12 +454,6 @@ func (l *streamJSON) Send(text string) error {
 	if interrupt {
 		l.queue = nil
 		l.queued.Store(0)
-	}
-	if open != nil && !interrupt {
-		if err := l.w.begin("user"); err != nil {
-			return err
-		}
-		return l.w.add(text + "\n")
 	}
 	return nil
 }
