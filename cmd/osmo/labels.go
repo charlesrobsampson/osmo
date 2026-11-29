@@ -20,13 +20,14 @@ const labelsFile = "labels.jsonl"
 type loggedLabels struct {
 	*labelrec.Recorder
 	log *slog.Logger
+	now func() time.Time
 }
 
 func (l loggedLabels) Record(label labelrec.Label) error {
-	start := time.Now() // for the log only
+	start := l.now()
 	err := l.Recorder.Record(label)
 	l.log.Info("label", "verdict", label.Verdict, "source", label.Source, "turn", label.Turn,
-		"bytes", len(label.Text), "failed", err != nil, "took", time.Since(start))
+		"bytes", len(label.Text), "failed", err != nil, "took", l.now().Sub(start))
 	return err
 }
 
@@ -49,5 +50,12 @@ func labelOptions(cfg config.Config, env environment) (labeler tui.Labeler, clos
 		now = env.clock.Now
 	}
 	rec := labelrec.NewRecorder(open, now, cfg.LabelsKeepText == "on")
-	return loggedLabels{Recorder: rec, log: env.followLog()}, rec.Close
+	log := env.followLog()
+	return loggedLabels{Recorder: rec, log: log, now: now}, func() error {
+		err := rec.Close()
+		if err != nil {
+			log.Error("close labels", "err", err)
+		}
+		return err
+	}
 }

@@ -33,6 +33,7 @@ type Labeler interface {
 type labelState struct {
 	given   map[string]labelrec.Verdict // turns the person labelled
 	assumed map[string]bool             // turns recorded as right for want of an objection
+	pending map[string]bool             // assumed labels being written, so a tick does not repeat one
 	dwell   map[string]time.Duration    // time spent in each guessed turn the reader has left
 	at      string                      // key of the turn the reader is in, "" before the first
 	since   time.Time                   // when the reader came to it
@@ -56,6 +57,23 @@ func turnKey(i int, t convo.Turn) string {
 		return t.ID
 	}
 	return "#" + strconv.Itoa(i)
+}
+
+// with is a copy of mp with k set; the model is passed by value, so the maps a
+// message changes must not be shared with the copies before it.
+func with[V any](mp map[string]V, k string, v V) map[string]V {
+	next := maps.Clone(mp)
+	if next == nil {
+		next = map[string]V{}
+	}
+	next[k] = v
+	return next
+}
+
+func without(mp map[string]bool, k string) map[string]bool {
+	next := maps.Clone(mp)
+	delete(next, k)
+	return next
 }
 
 func (m Model) labelTick() tea.Cmd {
@@ -102,15 +120,16 @@ func (m *Model) label(v labelrec.Verdict) tea.Cmd {
 
 func (m Model) labeled(msg labeledMsg) Model {
 	st := ext[labelState](m, labelsExt)
+	if msg.source == labelrec.Assumed {
+		st.pending = without(st.pending, msg.key)
+	}
 	switch {
 	case msg.err != nil:
 		st.note = "label not saved: " + msg.err.Error()
+	case msg.source == labelrec.Assumed:
+		st.assumed = with(st.assumed, msg.key, true)
 	case msg.source == labelrec.Manual:
-		st.given = maps.Clone(st.given)
-		if st.given == nil {
-			st.given = map[string]labelrec.Verdict{}
-		}
-		st.given[msg.key] = msg.verdict
+		st.given = with(st.given, msg.key, msg.verdict)
 		st.note = "marked " + string(msg.verdict)
 	}
 	setExt(&m, labelsExt, st)
@@ -128,7 +147,7 @@ func (m Model) dueLabels() (Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	for i, t := range ext[followState](m, followExt).turns {
 		key := turnKey(i, t)
-		if !t.Guess || st.assumed[key] || st.given[key] != "" {
+		if !t.Guess || st.assumed[key] || st.pending[key] || st.given[key] != "" {
 			continue
 		}
 		spent := st.dwell[key]
@@ -138,11 +157,7 @@ func (m Model) dueLabels() (Model, tea.Cmd) {
 		if spent < m.opts.AssumeRightAfter {
 			continue
 		}
-		st.assumed = maps.Clone(st.assumed)
-		if st.assumed == nil {
-			st.assumed = map[string]bool{}
-		}
-		st.assumed[key] = true
+		st.pending = with(st.pending, key, true)
 		cmds = append(cmds, m.record(i, t, labelrec.Right, labelrec.Assumed))
 	}
 	setExt(&m, labelsExt, st)
@@ -173,11 +188,7 @@ func init() {
 			}
 			now := m.clock.Now()
 			if st.at != "" {
-				st.dwell = maps.Clone(st.dwell)
-				if st.dwell == nil {
-					st.dwell = map[string]time.Duration{}
-				}
-				st.dwell[st.at] += now.Sub(st.since)
+				st.dwell = with(st.dwell, st.at, st.dwell[st.at]+now.Sub(st.since))
 			}
 			st.at, st.since = key, now
 			setExt(&m, labelsExt, st)

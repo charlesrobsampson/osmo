@@ -144,6 +144,23 @@ func TestLabelFailureNeverStopsTheReader(t *testing.T) {
 	}
 }
 
+func TestAFailedAssumedLabelIsTriedAgain(t *testing.T) {
+	book := &labelBook{fail: errors.New("disk full")}
+	s := newFollow(t, labelTalk, Options{Labeler: book, AssumeRightAfter: 5 * time.Second})
+	s.goTo(1)
+	s.clk.Advance(10 * time.Second)
+	s.tick()
+	if len(book.got) != 0 || !strings.Contains(s.screen(), "label not saved") {
+		t.Fatalf("recorded %v; screen:\n%s", book.got, s.screen())
+	}
+	book.fail = nil
+	s.tick()
+	s.tick()
+	if len(book.got) != 1 || book.got[0].Source != labelrec.Assumed {
+		t.Errorf("recorded %+v, want one assumed label after the disk came back", book.got)
+	}
+}
+
 func TestNothingIsRecordedWithoutALabel(t *testing.T) {
 	book := &labelBook{}
 	s := newFollow(t, labelTalk, Options{Labeler: book})

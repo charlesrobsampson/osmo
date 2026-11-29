@@ -329,7 +329,7 @@ started.
 | a | reply to the turn the reader is in (or the tree's, while the tree has the keys), see Replying |
 | c, x | say that the `?` on the turn the reader is in (or the tree's) was right, or wrong, see Labelling guesses |
 
-(`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["x"] }`.)
+(`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["u"] }`.)
 
 Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: alex`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "alex", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
 
