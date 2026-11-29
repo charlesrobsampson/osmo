@@ -130,6 +130,9 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
 		return 1, true
 	}
+	if e, ok := adapter.(interface{ Ended() string }); ok && e.Ended() != "" {
+		fmt.Fprintf(stderr, "osmo: converse: the agent ended: %s\n", e.Ended())
+	}
 	return 0, true
 }
 

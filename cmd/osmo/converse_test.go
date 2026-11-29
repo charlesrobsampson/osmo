@@ -520,11 +520,14 @@ func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := &streamRun{t: t, real: true}
-			_, code := r.run(append([]string{"--"}, tt.cmd...), func(d *driver, _ *pipeAgent) {
+			stderr, code := r.run(append([]string{"--"}, tt.cmd...), func(d *driver, _ *pipeAgent) {
 				d.until("the reason", has(tt.want))
 			})
 			if code != 0 {
 				t.Fatalf("code %d", code)
+			}
+			if !strings.Contains(stderr, "the agent ended: exit status") {
+				t.Errorf("stderr %q: the reason is not said when the reader closes", stderr)
 			}
 		})
 	}

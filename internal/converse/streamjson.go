@@ -66,8 +66,9 @@ type streamJSON struct {
 
 	wmu sync.Mutex // one write to the agent at a time
 
-	queued atomic.Int32 // len(queue), readable without the lock
-	exited atomic.Bool  // the agent closed its output; read without the lock so Check never waits for a write to the reader
+	queued    atomic.Int32 // len(queue), readable without the lock
+	endedWith atomic.Value // string: how the agent ended, for the host to report after the screen is gone
+	exited    atomic.Bool  // the agent closed its output; read without the lock so Check never waits for a write to the reader
 
 	mu       sync.Mutex // guards what follows, and orders the turns written
 	w        turnWriter
@@ -130,6 +131,10 @@ func (l *streamJSON) read() {
 	if p, ok := l.proc.(interface{ Exit() string }); ok {
 		reason = p.Exit()
 	}
+	if err := sc.Err(); err != nil {
+		reason = strings.TrimPrefix(strings.Join([]string{reason, "reading its output: " + err.Error()}, "; "), "; ")
+	}
+	l.endedWith.Store(reason)
 	l.mu.Lock()
 	l.exited.Store(true)
 	if l.inflight > 0 || l.ask != nil || len(l.queue) > 0 || reason != "" {
@@ -349,6 +354,13 @@ func (l *streamJSON) sendUser(text string) (any, error) {
 }
 
 func (l *streamJSON) Input() Input { return Input{Reader: l.in} }
+
+// Ended says how the agent ended once it has, "" for a clean end or while it
+// runs.
+func (l *streamJSON) Ended() string {
+	r, _ := l.endedWith.Load().(string)
+	return r
+}
 
 func (l *streamJSON) Check() error {
 	if l.exited.Load() {
