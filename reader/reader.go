@@ -25,6 +25,7 @@ type Model struct {
 	in      tui.Model
 	opts    Options
 	doc     *doc.Document
+	grow    *doc.Growing // the source of doc, for a reader made by NewGrowing
 	focused bool
 	heading int // the index last reported by HeadingMsg
 	out     *outbox
@@ -219,6 +220,26 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		if !m.focused {
 			return m, nil
 		}
+	}
+	switch msg := msg.(type) {
+	case AppendMsg:
+		if msg.ID != m.opts.ID {
+			return m, nil
+		}
+		cmd := m.Append(msg.Text)
+		return m, cmd
+	case SectionMsg:
+		if msg.ID != m.opts.ID {
+			return m, nil
+		}
+		cmd := m.Section(msg.Title)
+		return m, cmd
+	case CloseMsg:
+		if msg.ID != m.opts.ID {
+			return m, nil
+		}
+		cmd := m.Close()
+		return m, cmd
 	}
 	wasPlaying := m.in.Playing()
 	next, cmd := m.in.Update(msg)
