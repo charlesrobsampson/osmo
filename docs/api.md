@@ -31,7 +31,14 @@ to the surface is always a reviewed change to that file.
   `Paragraphs`, `Headings`, `Blocks`. A document never changes after it is
   returned, so it may be read from several goroutines.
 - `doc.Word`, `Span`, `Heading` and `Block` are plain values. Changing a copy changes
-  nothing. A heading's `Parent` is the index of an earlier heading with a lower
+  nothing. They may gain fields, so build them with field names.
+- `Word.Code` is true when some of the word's text came from an inline Markdown code
+  span: `` `go test` `` gives two words, both with `Code` set, and `` `go`, `` is one
+  word, set. It is false for plain text and JSON, and for fenced and indented code,
+  which are `Block`s with no words. A span in a conversation turn counts, because turns
+  are read as Markdown. EPUB books do not set it yet. The flag never changes how a text
+  splits into words or sentences. How to show such a word is the host's choice; the
+  osmo program does not draw it differently yet. A heading's `Parent` is the index of an earlier heading with a lower
   level, or -1.
 - `doc.ParseJSON` reads JSON and JSONC (comments, trailing commas, a byte order mark)
   as a section tree: keys are headings, array items are `[n]` headings, comments
@@ -228,6 +235,21 @@ document switches, the title, long-token and block modes, and the session kept a
 trip to the explorer. Its parameters are types in `internal/`, so no code outside this
 module can use it. It is not part of the embedding contract above, it may change or go in
 any release, and a host should leave it nil.
+
+## Stability at v0.1.0
+
+| | What | If it changes |
+|---|---|---|
+| Stable | The `Document` read methods and walks; the fields of `Word`, `Span`, `Heading` and `Block`; `Read`, `Load`, `Open`, `Parse*`, `Detect`, `FormatOf`; the errors that match with `errors.Is`; `Builder`; `convo.Parse`, `Follower`, speakers and `Turn`; `edit` and `edit/tea`; `reader.New`, `FromString`, `FromPath`, the `Model` methods (`Update`, `View`, `Render`, `SetSize`, `Focus`, `Blur`, `Focused`, `Pos`, `Seek`, `Heading`, `Needs`), the messages with their `ID`, `DirStore`, `UserOptions`, `UserStore`, `Options.Over`, and the rules in the embedding contract (the component never ends the program, never takes the terminal, and `New` never reads the home directory). | A break raises the minor version and the golden file shows it. |
+| Grows | The fields of `Word` and the other value types; the fields of `Options`, `Theme` and `Pacing`; the actions a `Keys` override can name and the presets. A new field is not a break; a host that builds these values by position or compares them whole is. | A line in the release notes. |
+| May change | How text splits into words and sentences (store the text hash with a position); the wording of errors and of `Note`; the defaults of `EPUBLimits`; the shape of an agent transcript's records for an adapter other than `ClaudeCode`; what the keys do inside the reader. | Patch or minor release; no notice beyond the notes. |
+| No promise | `Options.OsmoProgramTune`, and everything under "What is not public". | Any release. |
+
+What the feedback on the first release settled: the host owns the program's end
+(`DoneMsg`), the terminal and the files (T80, T81); a host reads the person's own config
+and positions on request (T94, thread c16); blocks work in every mode and unknown inline
+HTML is text (T93, threads c13 and c14); and a word says it came from inline code
+(`Word.Code`, thread c7). No entry is open.
 
 ## What is not public
 
