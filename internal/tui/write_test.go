@@ -232,8 +232,8 @@ func TestQuitWithUnsavedChangesWarns(t *testing.T) {
 		{"set then the quit key", []string{"set wpm=400"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return send(t, m, press('q')) }, "settings"},
 		{"colors", []string{"set colors.pivot=33"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return command(t, m, "q") }, "colors"},
 		{"layout", []string{"set layout=dash"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return command(t, m, "q") }, "layout"},
-		{"map", []string{"map quit x"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return send(t, m, press('x')) }, "keys"},
-		{"several", []string{"set wpm=400", "set colors.pivot=2", "map quit x"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return command(t, m, "q") }, "colors, keys, settings"},
+		{"map", []string{"map quit u"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return send(t, m, press('u')) }, "keys"},
+		{"several", []string{"set wpm=400", "set colors.pivot=2", "map quit u"}, func(t *testing.T, m Model) (Model, tea.Cmd) { return command(t, m, "q") }, "colors, keys, settings"},
 		{"ctrl+c at the prompt", []string{"set wpm=400"}, func(t *testing.T, m Model) (Model, tea.Cmd) {
 			return send(t, typeLine(t, m, "se"), tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 		}, "settings"},
@@ -265,7 +265,7 @@ func TestQuitAfterSavingOrDroppingOrForcing(t *testing.T) {
 		{"saved with -w", []string{"set wpm=400 -w"}},
 		{"saved the part", []string{"set colors.pivot=2", "w -c"}},
 		{"dropped", []string{"set wpm=400", "e!"}},
-		{"keys saved", []string{"map quit x", "w -k"}},
+		{"keys saved", []string{"map quit u", "w -k"}},
 		{"a layout picked with a key is not an unsaved change", nil},
 	}
 	for _, tt := range tests {
@@ -278,8 +278,8 @@ func TestQuitAfterSavingOrDroppingOrForcing(t *testing.T) {
 				m, _ = send(t, m, tabKey)
 			}
 			key := press('q')
-			if len(tt.lines) > 0 && tt.lines[0] == "map quit x" {
-				key = press('x')
+			if len(tt.lines) > 0 && tt.lines[0] == "map quit u" {
+				key = press('u')
 			}
 			_, cmd := send(t, m, key)
 			if !quits(t, cmd) {
@@ -384,7 +384,7 @@ func TestDiscardReturnsToTheLastSave(t *testing.T) {
 	m, _ = command(t, m, "w -c") // colors saved: they are what :e! returns to
 	m, _ = command(t, m, "set colors.pivot=9")
 	m, _ = command(t, m, "set mode=page layout=dash")
-	m, _ = command(t, m, "map quit x")
+	m, _ = command(t, m, "map quit u")
 	m, _ = send(t, m, press('i'))
 	m, _ = command(t, m, "e!")
 	if got := message(m); !strings.Contains(got, "dropped") {
@@ -399,7 +399,7 @@ func TestDiscardReturnsToTheLastSave(t *testing.T) {
 	if m.mode != modePivot || m.preset().Name != "quiet" || m.stats {
 		t.Errorf("mode %v layout %s stats %v", m.mode, m.preset().Name, m.stats)
 	}
-	if m.keymap["q"] != keys.Quit || m.keymap["x"] == keys.Quit {
+	if m.keymap["q"] != keys.Quit || m.keymap["u"] == keys.Quit {
 		t.Error("the keys are still moved")
 	}
 	if _, cmd := send(t, m, press('q')); !quits(t, cmd) {
