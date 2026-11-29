@@ -1,0 +1,502 @@
+package converse
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
+)
+
+// maxEventLine is the longest line the agent may write: a tool result can be a
+// whole file.
+const maxEventLine = 64 << 20
+
+var errEnded = errors.New("the agent has ended")
+
+// StreamOptions are the choices of NewStreamJSON.
+type StreamOptions struct {
+	// Log gets counts and durations, never text. Nil logs nothing.
+	Log *slog.Logger
+	// Thinking shows the agent's thinking from the start.
+	Thinking bool
+	// Preload is conversation text in the plain text form, shown before the
+	// agent speaks.
+	Preload string
+}
+
+// ThinkingToggle is implemented by adapters whose agent thinks out loud.
+type ThinkingToggle interface {
+	// ShowThinking turns the display of thinking on or off for what comes next.
+	ShowThinking(on bool)
+}
+
+// ask is a permission or a question the agent is blocked on.
+type ask struct {
+	id        string
+	toolUseID string
+	input     json.RawMessage
+	questions []question // set for the question tool
+}
+
+type question struct {
+	Question string `json:"question"`
+	Options  []struct {
+		Label       string `json:"label"`
+		Description string `json:"description"`
+	} `json:"options"`
+}
+
+type streamJSON struct {
+	proc  Process
+	out   *io.PipeWriter
+	in    *io.PipeReader
+	clock timing.Clock
+	log   *slog.Logger
+	done  chan struct{}
+	close sync.Once
+	wg    sync.WaitGroup // writes to the agent that nobody waits for
+
+	wmu sync.Mutex // one write to the agent at a time
+
+	mu       sync.Mutex // guards what follows, and orders the turns written
+	w        turnWriter
+	preload  string
+	thinking bool
+	busy     bool     // a message was sent and its result is not in
+	queue    []string // replies that wait for the agent to be done
+	ask      *ask
+	streamed bool // the text of the current message came as deltas
+	refused  map[string]bool
+	exited   bool
+	counts   map[string]int
+}
+
+// NewStreamJSON talks to an agent in the stream-json form of Claude Code: one
+// JSON event per line out, one per line in, in a single long-lived process.
+// It is the only place that knows that form. What the agent says becomes the
+// conversation in the plain text form, with turns of the roles user, agent,
+// tool, thinking, permission, question, denied, footer and raw. A permission or
+// question the agent asks is answered by the next reply, and the agent stays
+// blocked until then; any other reply is queued while the agent answers. The
+// goroutine that reads the agent ends when it closes its output or when Close
+// stops it.
+func NewStreamJSON(command string, start Start, clock timing.Clock, opts StreamOptions) (Adapter, error) {
+	proc, err := start(command)
+	if err != nil {
+		return nil, fmt.Errorf("start %s: %w", firstWord(command), err)
+	}
+	in, out := io.Pipe()
+	l := &streamJSON{proc: proc, out: out, in: in, clock: clock, log: opts.Log, done: make(chan struct{}),
+		thinking: opts.Thinking, preload: opts.Preload, refused: map[string]bool{}, counts: map[string]int{}}
+	if l.log == nil {
+		l.log = slog.New(slog.DiscardHandler)
+	}
+	l.w.w = out
+	go l.read()
+	return l, nil
+}
+
+func (l *streamJSON) read() {
+	l.mu.Lock()
+	var err error
+	if l.preload != "" {
+		_, err = io.WriteString(l.out, l.preload)
+	}
+	l.mu.Unlock()
+	if err != nil {
+		return
+	}
+	sc := bufio.NewScanner(l.proc.Stdout())
+	sc.Buffer(nil, maxEventLine)
+	for sc.Scan() {
+		l.mu.Lock()
+		err := l.handle(sc.Bytes())
+		l.mu.Unlock()
+		if err != nil {
+			return
+		}
+	}
+	l.mu.Lock()
+	l.exited = true
+	if l.busy || l.ask != nil {
+		_ = l.w.begin("footer")
+		_ = l.w.add("the agent ended\n")
+	}
+	_ = l.w.endLine()
+	l.mu.Unlock()
+	l.out.CloseWithError(sc.Err()) // a nil error is a plain end
+}
+
+// handle writes what one line of the agent's output adds to the conversation.
+// It is called with the lock held; an error means the reader is gone.
+func (l *streamJSON) handle(line []byte) error {
+	var e event
+	if json.Unmarshal(line, &e) != nil || e.Type == "" {
+		l.counts["raw"]++
+		return l.raw(string(line))
+	}
+	l.counts[e.Type]++
+	switch e.Type {
+	case "stream_event":
+		if e.ParentToolUseID != nil {
+			return nil
+		}
+		switch d := e.Event.Delta; {
+		case e.Event.Type == "message_stop":
+			return l.w.endLine()
+		case e.Event.Type == "message_start":
+			l.streamed = true
+			if l.w.open == "agent" {
+				return l.w.add("\n")
+			}
+		case d.Type == "text_delta":
+			return l.w.text("agent", d.Text)
+		case d.Type == "thinking_delta" && l.thinking:
+			return l.w.text("thinking", d.Thinking)
+		}
+	case "assistant":
+		for _, b := range blocks(e.Message.Content) {
+			var err error
+			switch {
+			case b.Type == "text" && !l.streamed:
+				err = l.w.text("agent", b.Text+"\n")
+			case b.Type == "thinking" && !l.streamed && l.thinking:
+				err = l.w.text("thinking", b.Thinking+"\n")
+			case b.Type == "tool_use":
+				if err = l.w.begin("tool"); err == nil {
+					if err = l.w.add(summary(b.Name, b.Input) + "\n\n"); err == nil {
+						err = l.w.fenced("json", indent(b.Input))
+					}
+				}
+			}
+			if err != nil {
+				return err
+			}
+		}
+	case "user":
+		for _, b := range blocks(e.Message.Content) {
+			if b.Type != "tool_result" {
+				continue
+			}
+			heading := "# result\n"
+			if b.IsError {
+				heading = "# result (error)\n"
+			}
+			if l.w.open != "tool" {
+				if err := l.w.begin("tool"); err != nil {
+					return err
+				}
+			}
+			if err := l.w.add(heading); err != nil {
+				return err
+			}
+			if err := l.w.fenced("", resultText(b.Content)); err != nil {
+				return err
+			}
+		}
+	case "control_request":
+		return l.request(e, line)
+	case "control_cancel_request":
+		if l.ask != nil && l.ask.id == e.RequestID {
+			l.ask = nil
+		}
+	case "result":
+		return l.finished(e)
+	case "system", "rate_limit_event", "keep_alive", "control_response":
+	default:
+		l.counts["raw"]++
+		return l.raw(string(line))
+	}
+	return nil
+}
+
+func (l *streamJSON) raw(line string) error {
+	if err := l.w.begin("raw"); err != nil {
+		return err
+	}
+	return l.w.fenced("", line)
+}
+
+// request opens the permission or question the agent asks, or refuses a
+// request of a kind that is not understood so that the agent does not wait.
+func (l *streamJSON) request(e event, line []byte) error {
+	if e.Request.Subtype != "can_use_tool" {
+		l.counts["refused"]++
+		l.write(controlResponse(e.RequestID, "error", map[string]any{"error": "not supported by this host"}), true)
+		return l.raw(string(line))
+	}
+	a := &ask{id: e.RequestID, toolUseID: e.Request.ToolUseID, input: e.Request.Input}
+	l.ask = a
+	if e.Request.ToolName == "AskUserQuestion" {
+		var in struct {
+			Questions []question `json:"questions"`
+		}
+		if json.Unmarshal(e.Request.Input, &in) == nil && len(in.Questions) > 0 {
+			a.questions = in.Questions
+			if err := l.w.begin("question"); err != nil {
+				return err
+			}
+			for i, q := range in.Questions {
+				if err := l.w.add(strconv.Itoa(i+1) + ". " + q.Question + "\n"); err != nil {
+					return err
+				}
+				for j, o := range q.Options {
+					opt := "   " + strconv.Itoa(j+1) + ") " + o.Label
+					if o.Description != "" {
+						opt += ": " + o.Description
+					}
+					if err := l.w.add(opt + "\n"); err != nil {
+						return err
+					}
+				}
+			}
+			return l.w.add("\nReply with the number of an option or your own answer, one line per question.\n")
+		}
+	}
+	if err := l.w.begin("permission"); err != nil {
+		return err
+	}
+	if err := l.w.add(summary(e.Request.ToolName, e.Request.Input) + "\n\n"); err != nil {
+		return err
+	}
+	if err := l.w.fenced("json", indent(e.Request.Input)); err != nil {
+		return err
+	}
+	return l.w.add("\nAllow? Reply y or n.\n")
+}
+
+// finished writes the footer of a turn of the agent, shows the tools that were
+// denied without the person being asked, and sends the next queued reply.
+func (l *streamJSON) finished(e event) error {
+	for _, d := range e.PermissionDenials {
+		if l.refused[d.ToolUseID] {
+			continue
+		}
+		if err := l.w.begin("denied"); err != nil {
+			return err
+		}
+		if err := l.w.add(summary(d.ToolName, d.ToolInput) + "\n\n"); err != nil {
+			return err
+		}
+		if err := l.w.fenced("json", indent(d.ToolInput)); err != nil {
+			return err
+		}
+	}
+	if err := l.w.begin("footer"); err != nil {
+		return err
+	}
+	if err := l.w.add(footer(e) + "\n"); err != nil {
+		return err
+	}
+	l.busy = false
+	if len(l.queue) > 0 {
+		next := l.queue[0]
+		l.queue = l.queue[1:]
+		msg, err := l.sendUser(next)
+		if err != nil {
+			return err
+		}
+		l.write(msg, true)
+	}
+	return nil
+}
+
+// sendUser puts a reply in the conversation and returns the message that gives
+// it to the agent. The lock is held.
+func (l *streamJSON) sendUser(text string) (any, error) {
+	l.busy = true
+	if err := l.w.begin("user"); err != nil {
+		return nil, err
+	}
+	if err := l.w.add(text + "\n"); err != nil {
+		return nil, err
+	}
+	return map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": text}}, nil
+}
+
+func (l *streamJSON) Input() Input { return Input{Reader: l.in} }
+
+func (l *streamJSON) Check() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.exited {
+		return errEnded
+	}
+	return nil
+}
+
+func (l *streamJSON) ShowThinking(on bool) {
+	l.mu.Lock()
+	l.thinking = on
+	l.mu.Unlock()
+}
+
+func (l *streamJSON) Send(text string) error {
+	text = strings.TrimSpace(text)
+	interrupt := strings.HasPrefix(text, "!")
+	if interrupt {
+		text = strings.TrimSpace(text[1:])
+	}
+	if text == "" {
+		return errors.New("send reply: write the reply after the !")
+	}
+	l.mu.Lock()
+	if l.exited {
+		l.mu.Unlock()
+		return fmt.Errorf("send reply: %w", errEnded)
+	}
+	var msgs []any
+	if interrupt {
+		if l.ask != nil {
+			msgs = append(msgs, controlResponse(l.ask.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
+			l.ask = nil
+		}
+		if l.busy {
+			if l.w.open == "agent" || l.w.open == "thinking" {
+				_ = l.w.add("\n[interrupted]\n")
+			}
+			msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
+		}
+		l.queue = nil
+	}
+	switch {
+	case l.ask != nil:
+		msg, err := l.answer(text)
+		if err != nil {
+			l.mu.Unlock()
+			return fmt.Errorf("send reply: %w", err)
+		}
+		l.ask = nil
+		if err := l.w.begin("user"); err != nil {
+			l.mu.Unlock()
+			return err
+		}
+		if err := l.w.add(text + "\n"); err != nil {
+			l.mu.Unlock()
+			return err
+		}
+		msgs = append(msgs, msg)
+	case l.busy && !interrupt:
+		l.queue = append(l.queue, text)
+		l.counts["queued"]++
+		l.mu.Unlock()
+		return nil
+	default:
+		msg, err := l.sendUser(text)
+		if err != nil {
+			l.mu.Unlock()
+			return err
+		}
+		msgs = append(msgs, msg)
+	}
+	l.mu.Unlock()
+	for _, m := range msgs {
+		if err := l.write(m, false); err != nil {
+			return fmt.Errorf("send reply: %w", err)
+		}
+	}
+	return nil
+}
+
+// answer turns the person's reply into the response to the open request. The
+// lock is held.
+func (l *streamJSON) answer(text string) (any, error) {
+	a := l.ask
+	if a.questions == nil {
+		first, _, _ := strings.Cut(strings.ToLower(text), " ")
+		switch strings.Trim(first, ".,!") {
+		case "y", "yes", "allow", "ok":
+			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input}), nil
+		case "n", "no", "deny":
+			l.refused[a.toolUseID] = true
+			return controlResponse(a.id, "success", map[string]any{"behavior": "deny", "message": text}), nil
+		}
+		return nil, errors.New("answer the permission with y or n")
+	}
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if strings.TrimSpace(line) != "" {
+			lines = append(lines, strings.TrimSpace(line))
+		}
+	}
+	if len(lines) != len(a.questions) {
+		return nil, fmt.Errorf("answer each of the %d questions, one line each", len(a.questions))
+	}
+	answers := map[string]string{}
+	for i, q := range a.questions {
+		answers[q.Question] = lines[i]
+		if n, err := strconv.Atoi(lines[i]); err == nil && n >= 1 && n <= len(q.Options) {
+			answers[q.Question] = q.Options[n-1].Label
+		}
+	}
+	var in map[string]json.RawMessage
+	_ = json.Unmarshal(a.input, &in)
+	updated := map[string]any{"answers": answers}
+	for k, v := range in {
+		updated[k] = v
+	}
+	return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": updated}), nil
+}
+
+func controlResponse(id, subtype string, body map[string]any) map[string]any {
+	resp := map[string]any{"subtype": subtype, "request_id": id}
+	if subtype == "success" {
+		resp["response"] = body
+	} else {
+		resp["error"] = body["error"]
+	}
+	return map[string]any{"type": "control_response", "response": resp}
+}
+
+// write gives one message to the agent. The lock is not held while waiting: an
+// agent that does not read must not stop what it says from being shown. With
+// background set it does not wait for the write at all; either way a write that
+// is stuck ends when Close closes the agent's input.
+func (l *streamJSON) write(msg any, background bool) error {
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	wrote := make(chan error, 1)
+	l.wg.Add(1)
+	go func() {
+		defer l.wg.Done()
+		l.wmu.Lock()
+		defer l.wmu.Unlock()
+		_, err := l.proc.Stdin().Write(append(data, '\n'))
+		wrote <- err
+	}()
+	if background {
+		return nil
+	}
+	timer := l.clock.NewTimer(SendTimeout)
+	defer timer.Stop()
+	select {
+	case err := <-wrote:
+		return err
+	case <-timer.C():
+		return errors.New("the agent is not reading its input")
+	case <-l.done:
+		return errors.New("the conversation is closed")
+	}
+}
+
+func (l *streamJSON) Close() error {
+	l.close.Do(func() { close(l.done) })
+	l.in.Close()
+	err := l.proc.Close()
+	l.wg.Wait()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for kind, n := range l.counts {
+		l.log.Debug("stream events", "kind", kind, "count", n)
+	}
+	return err
+}
