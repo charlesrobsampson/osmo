@@ -16,6 +16,7 @@ This needs Go; it puts the `osmo` program in `$(go env GOPATH)/bin`.
 
 ```
 osmo [flags] [path or folder]
+osmo converse (--file path [--send command] | --lines command) [--speed]
 
   -c           continue: resume the last document
   -L, --library  list the library folder from the config file instead of this directory
@@ -384,6 +385,21 @@ The role is `user`, or `--role name`, or `reply.role` in the config (`"reply": {
 Replies are not possible where there is no file to add to: a pipe, a followed folder, or a coding agent's own session file (the status row says why before the editor opens). `docs/conversation-format.md` says how a reply is written.
 
 A file that is cut short or replaced is read again from its start. A pipe that closes shows `ended` and the reader stays open. A followed input keeps no resume position. With `OSMO_LOG=info` set, counts and timings (never text) go to `osmo.log` in the state directory.
+
+### Conversing
+
+`osmo converse` is follow mode with the other side of the conversation attached, so you read what an agent says and answer it from the reader.
+
+```
+osmo converse --file thread.md --send 'jybe thread reply demo --as charles -'
+osmo converse --lines ./my-agent --speed
+```
+
+- `--file path` follows a conversation file that another program writes, in the thread format (`docs/conversation-format.md`). `--send command` is run through `sh -c` for each reply, with the reply on its standard input. osmo never writes the file itself, so the program that does keeps the turn ids. osmo knows nothing about what the command is; for a jybe thread it is the `jybe thread reply` line above.
+- `--lines command` talks to a program instead: every line it writes is part of its answer, and each reply is one line on its standard input (line breaks in a reply become spaces). The reader shows the exchange as turns of `agent` and `user`.
+- The reply key is the one of follow mode: `a` opens your editor with the turn you are in as context. A draft that is changed and not empty is sent; a cancelled or empty one sends nothing. Without `--send` the status row says there is nothing to send with.
+- The status row says where the last reply stands: `reply pending` (sent, not in the conversation yet), `reply answering` (it is in the conversation, the answer is not) and `reply interrupted` (another reply went out before the answer, or the conversation ended first). It goes away when the answer arrives. A send command that fails shows its error and the reader goes on.
+- `--speed` starts in pivot mode, one word at a time at your speed. Without it the conversation opens in page mode. Either way the usual keys change the mode and play and pause, and a conversation that is still growing makes the reader wait at its last word.
 
 ## Tree
 
