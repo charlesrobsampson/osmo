@@ -1,0 +1,102 @@
+package converse
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+)
+
+// Process is a running agent: what it writes, and where replies to it go.
+type Process interface {
+	Stdout() io.Reader
+	Stdin() io.Writer
+	Close() error
+}
+
+// Start runs a command as a Process.
+type Start func(command string) (Process, error)
+
+type lines struct {
+	proc Process
+	out  *io.PipeWriter
+	in   *io.PipeReader
+
+	mu        sync.Mutex // orders what the agent says with the replies
+	agentOpen bool       // the last turn written is the agent's
+}
+
+// NewLines talks to a program line by line: every line it writes is part of its
+// answer, and a reply is one line on its standard input. The conversation the
+// reader shows is made here in the plain text form, with turns of the roles
+// user and agent. The goroutine that reads the program ends when it closes its
+// output or when Close stops it.
+func NewLines(command string, start Start) (Adapter, error) {
+	proc, err := start(command)
+	if err != nil {
+		return nil, fmt.Errorf("start %s: %w", firstWord(command), err)
+	}
+	in, out := io.Pipe()
+	l := &lines{proc: proc, out: out, in: in}
+	go l.read()
+	return l, nil
+}
+
+func (l *lines) read() {
+	sc := bufio.NewScanner(l.proc.Stdout())
+	sc.Buffer(nil, 1<<20)
+	for sc.Scan() {
+		l.mu.Lock()
+		var err error
+		if !l.agentOpen {
+			_, err = io.WriteString(l.out, "\n=== agent ===\n")
+			l.agentOpen = true
+		}
+		if err == nil {
+			_, err = io.WriteString(l.out, textLine(sc.Text())+"\n")
+		}
+		l.mu.Unlock()
+		if err != nil {
+			return
+		}
+	}
+	l.out.CloseWithError(sc.Err()) // a nil error is a plain end
+}
+
+func (l *lines) Input() Input { return Input{Reader: l.in} }
+
+func (l *lines) Check() error { return nil }
+
+func (l *lines) Send(text string) error {
+	line := strings.Join(strings.Fields(text), " ")
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, err := io.WriteString(l.proc.Stdin(), line+"\n"); err != nil {
+		return fmt.Errorf("send reply: %w", err)
+	}
+	l.agentOpen = false
+	_, err := io.WriteString(l.out, "\n=== user ===\n"+textLine(line)+"\n")
+	return err
+}
+
+func (l *lines) Close() error {
+	l.in.Close()
+	return l.proc.Close()
+}
+
+// textLine keeps a line of speech that looks like a turn marker from being one.
+func textLine(s string) string {
+	if strings.HasPrefix(s, "=== ") && strings.HasSuffix(s, " ===") {
+		return " " + s
+	}
+	return s
+}
+
+func firstWord(command string) string {
+	f := strings.Fields(command)
+	if len(f) == 0 {
+		return "command"
+	}
+	return f[0]
+}
