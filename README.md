@@ -145,8 +145,9 @@ when it ends. The keys come from the home keymap, a table in `internal/keys`.
 
 A count repeats the step: `3}` goes three siblings on. At an end the key does
 nothing and the status row says why (`no next sibling`, `no parent`, ...). These
-work from the reader and from the tree, where they move the selection and the
-reader follows as it does for `w` and `e`.
+work from the reader, which they move, and from the tree while it has the keys,
+where they move the selection from the section it is on and the reader stays
+until you press enter.
 
 ## Marks and jump list
 
@@ -392,10 +393,10 @@ underlined when color is on).
 |---|---|
 | za, zc, zo | toggle, collapse, expand the section |
 | zR, zM | expand every section, collapse every section |
-| x | in the tree: toggle the section under the selection |
+| x | in the tree: toggle the section under the selection (unless you bind `x` to something else) |
 
 A section with sub-sections shows `▸ title (N words)` when collapsed and `▾
-title` when expanded (`+` and `-` where the screen is plain text), and its
+title` when expanded (`+` and `-` without color), and its
 sub-sections leave the tree, so a section with a hundred of them takes one row
 and scrolling the tree passes over them. The keys act on the section under the
 selection while the tree has the keys, and on the section being read when the
