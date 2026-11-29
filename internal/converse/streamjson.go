@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/charlesrobsampson/osmo/internal/timing"
 )
@@ -65,6 +66,8 @@ type streamJSON struct {
 
 	wmu sync.Mutex // one write to the agent at a time
 
+	exited atomic.Bool // the agent closed its output; read without the lock so Check never waits for a write to the reader
+
 	mu       sync.Mutex // guards what follows, and orders the turns written
 	w        turnWriter
 	preload  string
@@ -74,7 +77,6 @@ type streamJSON struct {
 	ask      *ask
 	streamed bool // the text of the current message came as deltas
 	refused  map[string]bool
-	exited   bool
 	counts   map[string]int
 }
 
@@ -124,7 +126,7 @@ func (l *streamJSON) read() {
 		}
 	}
 	l.mu.Lock()
-	l.exited = true
+	l.exited.Store(true)
 	if l.busy || l.ask != nil {
 		_ = l.w.begin("footer")
 		_ = l.w.add("the agent ended\n")
@@ -324,9 +326,7 @@ func (l *streamJSON) sendUser(text string) (any, error) {
 func (l *streamJSON) Input() Input { return Input{Reader: l.in} }
 
 func (l *streamJSON) Check() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.exited {
+	if l.exited.Load() {
 		return errEnded
 	}
 	return nil
@@ -347,11 +347,10 @@ func (l *streamJSON) Send(text string) error {
 	if text == "" {
 		return errors.New("send reply: write the reply after the !")
 	}
-	l.mu.Lock()
-	if l.exited {
-		l.mu.Unlock()
+	if l.exited.Load() {
 		return fmt.Errorf("send reply: %w", errEnded)
 	}
+	l.mu.Lock()
 	var msgs []any
 	if interrupt {
 		if l.ask != nil {
