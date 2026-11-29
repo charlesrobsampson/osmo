@@ -2,7 +2,7 @@
 
 A terminal reader that shows text one word at a time in a fixed spot, at a speed you choose, so your eyes never have to track across lines.
 
-Status: work in progress. `osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader screen, and bare `osmo` lists the files under the current directory; `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode).
+`osmo file.md`, `pbpaste | osmo` and `osmo -c` open the reader, and bare `osmo` lists the files under the current directory. `osmo --follow` reads a growing conversation from a file or a pipe (see Follow mode), and `osmo converse` takes part in one.
 
 ## Install
 
@@ -11,6 +11,10 @@ go install github.com/charlesrobsampson/osmo/cmd/osmo@latest
 ```
 
 This needs Go; it puts the `osmo` program in `$(go env GOPATH)/bin`.
+
+## Plain text and Termux
+
+Every feature works without color. With `NO_COLOR` set, a dumb or unset `TERM`, or `"color": "never"` in the config file, the screen keeps the same layout in plain text: the current word is wrapped in `[ ]` in ticker and page, set between dashes in scroll and left plain in pivot (see Read modes), frames are ASCII, and `osmo colors` prints numbers instead of swatches. The same holds in Termux. Mouse reporting is off on a plain terminal.
 
 ## Usage
 
@@ -834,5 +838,12 @@ by feature, then every clash on standard error, and exits 1 when there is one.
 The reader builds its keys from the same section when it starts. With a clash,
 an unknown preset or action, or a key osmo cannot read, it prints the message
 and does not start; `osmo config check` reports the same errors; `--no-config` ignores the section along with the rest of the file.
+
+## More documentation
+
+- [docs/conversation-format.md](docs/conversation-format.md): the turn-marker and JSON-lines conversation formats that `--follow` and `converse` read.
+- [docs/stream-json.md](docs/stream-json.md): talking to an agent with `osmo converse -- command`.
+- [docs/formats.md](docs/formats.md): what each input format gives.
+- [docs/api.md](docs/api.md): using osmo as Go packages.
 
 License: MIT

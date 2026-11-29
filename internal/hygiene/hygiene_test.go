@@ -198,3 +198,114 @@ func TestLicenceAndReadme(t *testing.T) {
 		t.Error("README lacks the go install line")
 	}
 }
+
+func readRepoFile(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestReadmeStandsAlone(t *testing.T) {
+	readme := readRepoFile(t, "README.md")
+	tests := []struct{ name, want string }{
+		{"what it is", "A terminal reader that shows text one word at a time"},
+		{"install", "\n## Install\n"},
+		{"usage", "\n## Usage\n"},
+		{"keys", "\n## Changing keys\n"},
+		{"config", "\n## Config file\n"},
+		{"conversation format link", "docs/conversation-format.md"},
+		{"plain text note", "\n## Plain text and Termux\n"},
+		{"docs index", "\n## More documentation\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !strings.Contains(readme, tt.want) {
+				t.Errorf("README lacks %q", tt.want)
+			}
+		})
+	}
+	if strings.Contains(readme, "Status: work in progress") {
+		t.Error("README still says it is a work in progress")
+	}
+}
+
+func TestDocLinksResolve(t *testing.T) {
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)|` + "`" + `(docs/[A-Za-z0-9_-]+\.md)` + "`")
+	pages, err := filepath.Glob(filepath.Join("..", "..", "docs", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages = append(pages, filepath.Join("..", "..", "README.md"))
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range link.FindAllStringSubmatch(string(data), -1) {
+			target, base := m[1], filepath.Dir(page)
+			if target == "" {
+				target, base = m[2], filepath.Join("..", "..")
+			}
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") || strings.HasPrefix(target, "mailto:") {
+				continue
+			}
+			target, _, _ = strings.Cut(target, "#")
+			if _, err := os.Stat(filepath.Join(base, target)); err != nil {
+				t.Errorf("%s links %s, which does not exist", filepath.Base(page), target)
+			}
+		}
+	}
+}
+
+func TestReadmeUsageMatchesHelp(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "osmo")
+	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/osmo").CombinedOutput(); err != nil {
+		t.Fatalf("build osmo: %v\n%s", err, out)
+	}
+	help, err := exec.Command(binary, "--help").CombinedOutput()
+	if err != nil {
+		t.Fatalf("osmo --help: %v\n%s", err, help)
+	}
+	readme := readRepoFile(t, "README.md")
+	_, afterUsage, ok := strings.Cut(readme, "\n## Usage\n")
+	if !ok {
+		t.Fatal("README has no Usage section")
+	}
+	_, block, _ := strings.Cut(afterUsage, "```\n")
+	block, _, _ = strings.Cut(block, "```")
+
+	flagNames := regexp.MustCompile(`--?[a-zA-Z][a-zA-Z-]*`)
+	flagsOf := func(text string) map[string]bool {
+		set := map[string]bool{}
+		for _, line := range strings.Split(text, "\n") {
+			if !strings.HasPrefix(line, "  -") {
+				continue
+			}
+			// the description after the first double space is prose, not flags
+			names, _, _ := strings.Cut(strings.TrimSpace(line), "  ")
+			for _, name := range flagNames.FindAllString(names, -1) {
+				set[name] = true
+			}
+		}
+		return set
+	}
+	_, topFlags, _ := strings.Cut(string(help), "\nflags:\n")
+	topFlags, _, _ = strings.Cut(topFlags, "\n\n")
+	helpFlags, usageFlags := flagsOf(topFlags), flagsOf(block)
+	for name := range helpFlags {
+		if !usageFlags[name] {
+			t.Errorf("--help lists %s, which the README Usage block does not", name)
+		}
+	}
+	for name := range usageFlags {
+		if !helpFlags[name] {
+			t.Errorf("the README Usage block lists %s, which --help does not", name)
+		}
+	}
+	if len(helpFlags) == 0 {
+		t.Error("found no flags in --help")
+	}
+}
