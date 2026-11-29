@@ -126,15 +126,18 @@ func (m *Model) closeTree() {
 // syncTree keeps the list's highlight on the section being read. When the
 // section changes the selection and window follow it.
 func (m *Model) syncTree() {
-	cur := currentItem(m.treeItems, m.engine.Pos())
+	pos := m.engine.Pos()
+	cur := currentItem(m.treeItems, pos)
 	if cur != m.treeSeen {
-		// Reading on inside a collapsed section keeps it collapsed; arriving
-		// in one from elsewhere opens it so the marker is on screen.
-		if row := m.rowOf(cur); row >= 0 && m.treeRows[row] != cur && row != m.rowOf(m.treeSeen) {
+		// Reading on into a collapsed section keeps it collapsed; a jump into
+		// one opens it so the marker is on screen.
+		reading := pos == m.treeSeenPos+1 && m.rowOf(cur) == m.rowOf(m.treeSeen)
+		if row := m.rowOf(cur); row >= 0 && m.treeRows[row] != cur && !reading {
 			m.expandAbove(cur)
 		}
 		m.treeSeen = cur
 	}
+	m.treeSeenPos = pos
 	if cur == m.treeCur {
 		return
 	}
