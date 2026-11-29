@@ -12,6 +12,7 @@ import (
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
@@ -286,5 +287,82 @@ func TestReplyIgnoresAnEditorItDidNotOpen(t *testing.T) {
 	}
 	if r.rep.calls != 0 || r.disk() != followStart {
 		t.Errorf("a foreign editor result became a reply: %q", r.disk())
+	}
+}
+
+// sendingReplier hands replies to a sender that knows no file, as a --send
+// command does: the turn shows up in the conversation later, written by others.
+type sendingReplier struct {
+	sent  []string
+	track converse.Tracker
+}
+
+func (r *sendingReplier) Check() error               { return nil }
+func (r *sendingReplier) Tracker() *converse.Tracker { return &r.track }
+func (r *sendingReplier) Append(text string) (string, error) {
+	r.sent = append(r.sent, text)
+	return "", nil
+}
+
+func TestReplyShowsWhereASentReplyStands(t *testing.T) {
+	rep := &sendingReplier{}
+	ed := &fakeEditor{}
+	s := newFollow(t, followStart, Options{Reply: rep, Edit: ed.open})
+	ed.answer = edittea.DoneMsg{Result: edit.Result{Text: "Yes, commit them.\n", Changed: true}}
+	var cmd tea.Cmd
+	s.m, cmd = typeKeys(t, s.m, "a")
+	for cmd != nil {
+		s.m, cmd = send(t, s.m, cmd())
+	}
+	if len(rep.sent) != 1 || rep.sent[0] != "Yes, commit them.\n" {
+		t.Fatalf("sent %q", rep.sent)
+	}
+	steps := []struct{ name, more, want, notWant string }{
+		{"sent, not in the conversation yet", "", "reply pending", "replied as"},
+		{"in the conversation", "\n=== user id=u1 ===\nYes, commit them.\n", "reply answering", "reply pending"},
+		{"answered", "\n=== agent id=a2 ===\nDone.\n", "2 new turns", "reply answering"},
+	}
+	for _, st := range steps {
+		if st.more != "" {
+			s.append(st.more)
+		} else {
+			s.key("x")
+		}
+		if got := s.screen(); !strings.Contains(got, st.want) || strings.Contains(got, st.notWant) {
+			t.Errorf("%s: want %q and not %q on the status row:\n%s", st.name, st.want, st.notWant, got)
+		}
+	}
+}
+
+func TestReplyIsNotTakenForATurnTheAgentWroteFirst(t *testing.T) {
+	rep := &sendingReplier{}
+	ed := &fakeEditor{answer: edittea.DoneMsg{Result: edit.Result{Text: "Yes.\n", Changed: true}}}
+	s := newFollow(t, followStart, Options{Reply: rep, Edit: ed.open})
+	var cmd tea.Cmd
+	s.m, cmd = typeKeys(t, s.m, "a")
+	for cmd != nil {
+		s.m, cmd = send(t, s.m, cmd())
+	}
+	s.append("\n=== agent id=a2 ===\nOne more thing.\n")
+	if got := s.screen(); !strings.Contains(got, "reply pending") {
+		t.Errorf("an agent turn was taken for the reply:\n%s", got)
+	}
+	s.append("\n=== user id=u1 ===\nYes.\n")
+	if got := s.screen(); !strings.Contains(got, "reply answering") {
+		t.Errorf("the reply is in the conversation:\n%s", got)
+	}
+}
+
+func TestReplyNotSentShowsNoState(t *testing.T) {
+	rep := &sendingReplier{}
+	ed := &fakeEditor{answer: edittea.DoneMsg{Result: edit.Result{Cancelled: true}}}
+	s := newFollow(t, followStart, Options{Reply: rep, Edit: ed.open})
+	var cmd tea.Cmd
+	s.m, cmd = typeKeys(t, s.m, "a")
+	for cmd != nil {
+		s.m, cmd = send(t, s.m, cmd())
+	}
+	if got := s.screen(); len(rep.sent) != 0 || strings.Contains(got, "reply pending") {
+		t.Errorf("sent %q, screen:\n%s", rep.sent, got)
 	}
 }

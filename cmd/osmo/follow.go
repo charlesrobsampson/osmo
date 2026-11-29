@@ -194,11 +194,15 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 		clock = timing.RealClock{}
 	}
 	f := &feed{follower: follower, clock: clock, log: env.followLog(), done: make(chan struct{}), show: make(chan convo.Show, 1)}
-	if src.kind == followStdin {
-		if env.stdin == nil {
+	if src.kind == followStdin || src.kind == followStream {
+		stream := env.stdin
+		if src.kind == followStream {
+			stream = env.converse.adapter.Input().Reader
+		}
+		if stream == nil {
 			return nil, nil, errors.New("no standard input")
 		}
-		f.source = newReaderSource(env.stdin, f.done)
+		f.source = newReaderSource(stream, f.done)
 		return f.follower.Result(), f, nil
 	}
 	if src.kind == followFolder {

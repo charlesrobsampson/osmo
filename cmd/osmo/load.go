@@ -14,6 +14,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/clip"
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tty"
@@ -38,6 +39,10 @@ type environment struct {
 	format     string                                   // --format: how a followed conversation is read; empty is auto
 	edit       func(edit.Request) tea.Cmd               // opens the editor for a reply; nil runs the person's own
 	role       string                                   // --role: the role of a reply; empty is reply.role from the config
+	converse   *converseSpec                            // set by osmo converse: the other side of the conversation
+	sendClock  timing.Clock                             // times the sending of replies in osmo converse; nil is the real clock
+	run        converse.Run                             // runs the send command of osmo converse; nil runs it for real
+	agent      converse.Start                           // starts the agent of osmo converse --lines; nil starts it for real
 }
 
 func systemEnv() environment {

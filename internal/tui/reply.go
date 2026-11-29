@@ -5,8 +5,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 )
 
@@ -26,6 +28,22 @@ type Replier interface {
 	Append(text string) (id string, err error)
 }
 
+// replyTracker is the reply's tracker when the Replier keeps one.
+func replyTracker(m Model) *converse.Tracker {
+	if t, ok := m.opts.Reply.(interface{ Tracker() *converse.Tracker }); ok {
+		return t.Tracker()
+	}
+	return nil
+}
+
+func turnRoles(turns []convo.Turn) []string {
+	roles := make([]string, len(turns))
+	for i, t := range turns {
+		roles[i] = t.Role
+	}
+	return roles
+}
+
 // replyState is what the reply feature keeps between messages.
 type replyState struct {
 	editing bool
@@ -34,8 +52,9 @@ type replyState struct {
 
 // repliedMsg is the answer of the command that wrote a reply.
 type repliedMsg struct {
-	id  string
-	err error
+	id    string
+	err   error
+	roles []string // the roles of the conversation's turns when the reply went out
 }
 
 func (m *Model) startReply() tea.Cmd {
@@ -98,10 +117,10 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 		st.note = "reply cancelled"
 	default:
 		setExt(&m, replyExt, st)
-		reply, text := m.opts.Reply, msg.Result.Text
+		reply, text, roles := m.opts.Reply, msg.Result.Text, turnRoles(ext[followState](m, followExt).turns)
 		return m, func() tea.Msg {
 			id, err := reply.Append(text)
-			return repliedMsg{id: id, err: err}
+			return repliedMsg{id: id, err: err, roles: roles}
 		}
 	}
 	setExt(&m, replyExt, st)
@@ -110,9 +129,18 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 
 func (m Model) replied(msg repliedMsg) Model {
 	st := ext[replyState](m, replyExt)
-	st.note = "replied as " + msg.id
-	if msg.err != nil {
+	switch {
+	case msg.err != nil && replyTracker(m) != nil:
+		st.note = "reply not sent: " + msg.err.Error()
+	case msg.err != nil:
 		st.note = "reply not saved: " + msg.err.Error()
+	case msg.id == "":
+		st.note = "reply sent" // the sender allocates ids; the turn shows when it is in the conversation
+	default:
+		st.note = "replied as " + msg.id
+	}
+	if t := replyTracker(m); t != nil && msg.err == nil {
+		t.Sent(msg.roles)
 	}
 	setExt(&m, replyExt, st)
 	return m

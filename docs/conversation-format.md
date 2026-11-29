@@ -105,6 +105,10 @@ The reader's reply key (`a`; `convo.AppendReply` is the code behind it) adds one
 - The id is the first letter of the role, lowercased, and the number after the highest number of that letter among the ids in the file (`charles` with `c1` and `c7` gets `c8`; with none, `c1`). It is also never an id the file already has. The file is read when the reply is written, not when it was opened, so turns added by others meanwhile count. Two writers appending at the very same moment can still choose the same id: there is no lock.
 - A transcript of a tool read through an adapter (Claude Code's sessions, or a tool from the config) is refused with `ErrReadOnly`: only that tool writes it. `convo.CanReply` says so before anything is written.
 
+### Replies through another program
+
+`osmo converse` does not append to the file: it hands the reply to a command (`--send`) on its standard input, and that command writes the turn, so a thread tool allocates the ids and the file stays in the form above. The turn comes back through the follower like any other. With `--lines`, osmo itself builds the conversation in the plain text form from a program's output: a turn with the role `agent` for the lines it writes, and a turn with the role `user` for each reply, so a line of speech that would read as a turn marker gets one leading space.
+
 ## Agent transcripts
 
 Tools that write their own transcript lines are read through an adapter, a value the caller passes in (`convo.Options.Adapters`); osmo keeps no list of them. An adapter has a name, a check on the first non-blank line saying whether the input is this tool's, and a function from one line to a `Record`: a role (empty continues the open turn), an id and parts. A part is text, thinking, a tool call (with the tool's name) or a tool result, and its text is read as Markdown.

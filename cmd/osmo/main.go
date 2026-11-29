@@ -19,6 +19,7 @@ import (
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -63,6 +64,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return code
 	}
 	if code, ok := runEditCommand(args, stdout, stderr, env); ok {
+		return code
+	}
+	if code, ok := runConverseCommand(args, stdout, stderr, env); ok {
 		return code
 	}
 	opts, err := parseArgs(args, stderr)
@@ -217,7 +221,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	var conversation *convo.Result
 	var following *feed
 	switch {
-	case src.kind == followFile || src.kind == followStdin || src.kind == followFolder:
+	case src.kind == followFile || src.kind == followStdin || src.kind == followFolder || src.kind == followStream:
 		conversation, following, err = openFollow(src, cfg, env)
 		if following != nil {
 			defer following.Close()
@@ -265,8 +269,17 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		opts.ImageDir = filepath.Dir(abs)
 		opts.ImageResolver = bookImages(path, env.store)
 	}
+	if src.kind == followStream {
+		title = "converse"
+	}
 	if d.Title() != "" {
 		title = d.Title()
+	}
+	if env.converse != nil {
+		opts.Mode = "page"
+		if env.converse.speed {
+			opts.Mode = "pivot"
+		}
 	}
 	var end readEnd
 	// Piped text has no name to remember it by, so only files resume and
@@ -359,7 +372,11 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		if following != nil {
 			o.Conversation, o.Feed = conversation, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
-			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
+			if env.converse != nil {
+				o.Reply = converseReplier{adapter: env.converse.adapter, track: new(converse.Tracker), log: env.followLog(), clock: env.agentClock()}
+			} else {
+				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
+			}
 			o.Labeler, o.AssumeRightAfter = labeler, time.Duration(cfg.LabelsAssumeRight*float64(time.Second))
 			o.Edit = env.edit
 			if o.Edit == nil {
@@ -446,6 +463,7 @@ func usage(w io.Writer) {
        osmo keys            list the keys in use and any clash
        osmo colors          show the 256 colors with their numbers, and the ones in use
        osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
+       osmo converse flags  follow a conversation and send your replies to the other side
 
 flags:
   -c           continue: resume the last document
@@ -459,6 +477,13 @@ flags:
   --no-config  ignore the config file
   --version    print the version and exit
   --help       show this help
+
+osmo converse flags:
+  --file path     the conversation file to follow (turn markers or JSON lines)
+  --send command  run for each reply, with the reply on its standard input
+  --lines command talk to a program instead: each line it writes is its answer, each reply one line on its standard input
+  --speed         start in pivot mode, one word at a time; without it the conversation opens in page mode
+  --no-config     ignore the config file
 
 osmo edit flags:
   --context file    show this text above the draft as comment lines

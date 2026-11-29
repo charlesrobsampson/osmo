@@ -18,6 +18,7 @@ const (
 	followFile                     // --follow with a path: a conversation that grows
 	followStdin                    // --follow with piped text
 	followFolder                   // --follow with a folder: the newest transcript in it
+	followStream                   // osmo converse --lines: the conversation an agent program writes
 )
 
 // source is the chosen input.
