@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/converse"
@@ -35,6 +36,14 @@ func replyTracker(m Model) *converse.Tracker {
 	return nil
 }
 
+func turnRoles(turns []convo.Turn) []string {
+	roles := make([]string, len(turns))
+	for i, t := range turns {
+		roles[i] = t.Role
+	}
+	return roles
+}
+
 // replyState is what the reply feature keeps between messages.
 type replyState struct {
 	editing bool
@@ -45,7 +54,7 @@ type replyState struct {
 type repliedMsg struct {
 	id    string
 	err   error
-	turns int // the conversation's length when the reply went out
+	roles []string // the roles of the conversation's turns when the reply went out
 }
 
 func (m *Model) startReply() tea.Cmd {
@@ -108,10 +117,10 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 		st.note = "reply cancelled"
 	default:
 		setExt(&m, replyExt, st)
-		reply, text, turns := m.opts.Reply, msg.Result.Text, len(ext[followState](m, followExt).turns)
+		reply, text, roles := m.opts.Reply, msg.Result.Text, turnRoles(ext[followState](m, followExt).turns)
 		return m, func() tea.Msg {
 			id, err := reply.Append(text)
-			return repliedMsg{id: id, err: err, turns: turns}
+			return repliedMsg{id: id, err: err, roles: roles}
 		}
 	}
 	setExt(&m, replyExt, st)
@@ -121,6 +130,8 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 func (m Model) replied(msg repliedMsg) Model {
 	st := ext[replyState](m, replyExt)
 	switch {
+	case msg.err != nil && replyTracker(m) != nil:
+		st.note = "reply not sent: " + msg.err.Error()
 	case msg.err != nil:
 		st.note = "reply not saved: " + msg.err.Error()
 	case msg.id == "":
@@ -129,7 +140,7 @@ func (m Model) replied(msg repliedMsg) Model {
 		st.note = "replied as " + msg.id
 	}
 	if t := replyTracker(m); t != nil && msg.err == nil {
-		t.Sent(msg.turns)
+		t.Sent(msg.roles)
 	}
 	setExt(&m, replyExt, st)
 	return m

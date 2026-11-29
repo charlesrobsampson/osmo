@@ -2,11 +2,19 @@ package converse
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"sync"
+	"time"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
+
+// SendTimeout is how long a reply may wait for the agent to read it before
+// Send gives up.
+const SendTimeout = 30 * time.Second
 
 // Process is a running agent: what it writes, and where replies to it go.
 type Process interface {
@@ -19,9 +27,12 @@ type Process interface {
 type Start func(command string) (Process, error)
 
 type lines struct {
-	proc Process
-	out  *io.PipeWriter
-	in   *io.PipeReader
+	proc  Process
+	out   *io.PipeWriter
+	in    *io.PipeReader
+	clock timing.Clock
+	done  chan struct{}
+	close sync.Once
 
 	mu        sync.Mutex // orders what the agent says with the replies
 	agentOpen bool       // the last turn written is the agent's
@@ -31,14 +42,16 @@ type lines struct {
 // answer, and a reply is one line on its standard input. The conversation the
 // reader shows is made here in the plain text form, with turns of the roles
 // user and agent. The goroutine that reads the program ends when it closes its
-// output or when Close stops it.
-func NewLines(command string, start Start) (Adapter, error) {
+// output or when Close stops it. A reply the program does not read is given up
+// after SendTimeout on the clock; the write is left to end when Close closes
+// the program's input.
+func NewLines(command string, start Start, clock timing.Clock) (Adapter, error) {
 	proc, err := start(command)
 	if err != nil {
 		return nil, fmt.Errorf("start %s: %w", firstWord(command), err)
 	}
 	in, out := io.Pipe()
-	l := &lines{proc: proc, out: out, in: in}
+	l := &lines{proc: proc, out: out, in: in, clock: clock, done: make(chan struct{})}
 	go l.read()
 	return l, nil
 }
@@ -70,17 +83,34 @@ func (l *lines) Check() error { return nil }
 
 func (l *lines) Send(text string) error {
 	line := strings.Join(strings.Fields(text), " ")
+	// The lock is not held here: an agent that does not read must not stop what
+	// it says from being shown.
+	wrote := make(chan error, 1)
+	go func() {
+		_, err := io.WriteString(l.proc.Stdin(), line+"\n")
+		wrote <- err
+	}()
+	timer := l.clock.NewTimer(SendTimeout)
+	defer timer.Stop()
+	select {
+	case err := <-wrote:
+		if err != nil {
+			return fmt.Errorf("send reply: %w", err)
+		}
+	case <-timer.C():
+		return errors.New("send reply: the agent is not reading its input")
+	case <-l.done:
+		return errors.New("send reply: the conversation is closed")
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if _, err := io.WriteString(l.proc.Stdin(), line+"\n"); err != nil {
-		return fmt.Errorf("send reply: %w", err)
-	}
 	l.agentOpen = false
 	_, err := io.WriteString(l.out, "\n=== user ===\n"+textLine(line)+"\n")
 	return err
 }
 
 func (l *lines) Close() error {
+	l.close.Do(func() { close(l.done) })
 	l.in.Close()
 	return l.proc.Close()
 }

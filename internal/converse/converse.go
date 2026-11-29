@@ -50,43 +50,75 @@ const (
 	Interrupted State = "interrupted"
 )
 
-// Tracker follows one reply at a time by counting turns, so it needs no
-// knowledge of who spoke a turn: the reply is the first turn after the count at
-// the time of sending and the answer is the second.
+// Tracker follows one reply at a time through the roles of the conversation's
+// turns. The reply is the first turn after the send whose role is not the role
+// of the turn that was replied to, so a turn the other side writes before the
+// reply reaches the conversation is not taken for it; the answer is the first
+// turn after the reply by a role other than its own. A reply to one's own last
+// turn cannot be told from the turns that follow it and stays pending.
 type Tracker struct {
 	mu          sync.Mutex
-	sentAt      int
+	sentAt      int    // turns there were when the reply went out
+	repliedTo   string // role of the last of them
+	replyAt     int    // index of the reply turn, or -1 while it is not in the conversation
 	inFlight    bool
 	interrupted bool
 }
 
-// Sent records that a reply went out when the conversation had turns turns.
-func (t *Tracker) Sent(turns int) {
+// Sent records that a reply went out to a conversation with these turns, given
+// as their roles.
+func (t *Tracker) Sent(roles []string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.interrupted = t.stateLocked(turns, false) != Idle
-	t.sentAt, t.inFlight = turns, true
+	if t.stateLocked(roles, false) != Idle {
+		// The answer is still awaited, now to both replies: it is the first turn
+		// by the other side after the first one.
+		t.interrupted = true
+		return
+	}
+	t.sentAt, t.replyAt, t.inFlight, t.interrupted, t.repliedTo = len(roles), -1, true, false, ""
+	if len(roles) > 0 {
+		t.repliedTo = roles[len(roles)-1]
+	}
 }
 
-// State is where the reply stands in a conversation of turns turns; ended says
-// the conversation will not grow any more.
-func (t *Tracker) State(turns int, ended bool) State {
+// State is where the reply stands in a conversation with these turns; ended
+// says the conversation will not grow any more.
+func (t *Tracker) State(roles []string, ended bool) State {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.stateLocked(turns, ended)
+	return t.stateLocked(roles, ended)
 }
 
-func (t *Tracker) stateLocked(turns int, ended bool) State {
+func (t *Tracker) stateLocked(roles []string, ended bool) State {
 	if !t.inFlight {
 		return Idle
 	}
-	switch n := turns - t.sentAt; {
-	case n >= 2:
+	if len(roles) < t.sentAt { // the conversation started over
+		t.inFlight, t.interrupted = false, false
+		return Idle
+	}
+	if t.replyAt < 0 {
+		for i := t.sentAt; i < len(roles); i++ {
+			if roles[i] != t.repliedTo {
+				t.replyAt = i
+				break
+			}
+		}
+	}
+	answered := false
+	if t.replyAt >= 0 {
+		for _, r := range roles[t.replyAt+1:] {
+			answered = answered || r != roles[t.replyAt]
+		}
+	}
+	switch {
+	case answered:
 		t.inFlight, t.interrupted = false, false
 		return Idle
 	case t.interrupted || ended:
 		return Interrupted
-	case n >= 1:
+	case t.replyAt >= 0:
 		return Answering
 	}
 	return Pending

@@ -334,6 +334,25 @@ func TestReplyShowsWhereASentReplyStands(t *testing.T) {
 	}
 }
 
+func TestReplyIsNotTakenForATurnTheAgentWroteFirst(t *testing.T) {
+	rep := &sendingReplier{}
+	ed := &fakeEditor{answer: edittea.DoneMsg{Result: edit.Result{Text: "Yes.\n", Changed: true}}}
+	s := newFollow(t, followStart, Options{Reply: rep, Edit: ed.open})
+	var cmd tea.Cmd
+	s.m, cmd = typeKeys(t, s.m, "a")
+	for cmd != nil {
+		s.m, cmd = send(t, s.m, cmd())
+	}
+	s.append("\n=== agent id=a2 ===\nOne more thing.\n")
+	if got := s.screen(); !strings.Contains(got, "reply pending") {
+		t.Errorf("an agent turn was taken for the reply:\n%s", got)
+	}
+	s.append("\n=== user id=u1 ===\nYes.\n")
+	if got := s.screen(); !strings.Contains(got, "reply answering") {
+		t.Errorf("the reply is in the conversation:\n%s", got)
+	}
+}
+
 func TestReplyNotSentShowsNoState(t *testing.T) {
 	rep := &sendingReplier{}
 	ed := &fakeEditor{answer: edittea.DoneMsg{Result: edit.Result{Cancelled: true}}}

@@ -372,9 +372,10 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		if following != nil {
 			o.Conversation, o.Feed = conversation, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
-			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 			if env.converse != nil {
-				o.Reply, o.ReplyWhy = converseReplier{adapter: env.converse.adapter, track: new(converse.Tracker), log: env.followLog()}, ""
+				o.Reply = converseReplier{adapter: env.converse.adapter, track: new(converse.Tracker), log: env.followLog(), clock: env.agentClock()}
+			} else {
+				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 			}
 			o.Labeler, o.AssumeRightAfter = labeler, time.Duration(cfg.LabelsAssumeRight*float64(time.Second))
 			o.Edit = env.edit

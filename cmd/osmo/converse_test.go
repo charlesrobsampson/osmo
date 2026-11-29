@@ -182,7 +182,7 @@ func TestConverseShowsASendThatFailed(t *testing.T) {
 	c := &converseRun{t: t, file: write(t, "thread.md", thread), typed: "hello", sendErr: errors.New("exit status 1")}
 	stderr, code := c.run([]string{"--file", c.file, "--send", "reply -"}, func(d *driver) {
 		d.press("a")
-		d.until("the failure", has("reply not saved: send reply: exit status 1"))
+		d.until("the failure", has("reply not sent: send reply: exit status 1"))
 		d.press("x")
 		if strings.Contains(d.screen(), "reply pending") {
 			t.Errorf("a reply that was not sent is pending:\n%s", d.screen())
@@ -204,28 +204,44 @@ func TestConverseWithoutSendCannotReply(t *testing.T) {
 	}
 }
 
-func TestConverseSpeedStartsInPivot(t *testing.T) {
+func TestConverseSpeedPicksTheStartingModeAndTheModeKeysSwitchLive(t *testing.T) {
+	// The mode keys step through pivot, ticker, scroll and page: r goes on and R
+	// goes back, so the note after a key says which mode the reader was in.
 	tests := []struct {
-		name    string
-		args    []string
-		inPivot bool
+		name string
+		args []string
+		key  string
+		want string
 	}{
-		{"without --speed the page opens", nil, false},
-		{"--speed starts in pivot", []string{"--speed"}, true},
+		{"page without --speed: next is pivot", nil, "r", "mode: pivot"},
+		{"page without --speed: back is scroll", nil, "R", "mode: scroll"},
+		{"--speed starts in pivot: next is ticker", []string{"--speed"}, "r", "mode: ticker"},
+		{"--speed starts in pivot: back is page", []string{"--speed"}, "R", "mode: page"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &converseRun{t: t, file: write(t, "thread.md", thread)}
-			var screen string
-			stderr, code := c.run(append([]string{"--file", c.file}, tt.args...), func(d *driver) { screen = d.screen() })
+			stderr, code := c.run(append([]string{"--file", c.file}, tt.args...), func(d *driver) {
+				d.press(tt.key)
+				d.until(tt.want, has(tt.want))
+			})
 			if code != 0 {
 				t.Fatalf("code %d, stderr %q", code, stderr)
 			}
-			// The page shows the sentence whole; pivot shows one word.
-			if got := strings.Contains(screen, "two gigabytes of build output") || strings.Contains(screen, "Is the cache safe"); got == tt.inPivot {
-				t.Errorf("pivot %v, but the screen is:\n%s", tt.inPivot, screen)
-			}
 		})
+	}
+}
+
+func TestConversePlayerWaitsAtTheEndOfAGrowingFileAndGoesOn(t *testing.T) {
+	c := &converseRun{t: t, file: write(t, "thread.md", "=== claude id=k1 ===\nHi.\n")}
+	stderr, code := c.run([]string{"--file", c.file, "--speed"}, func(d *driver) {
+		d.press(" ")
+		d.until("the last word played", has("Hi."))
+		appendTo(t, c.file, "\n=== claude id=k2 ===\nRemoved.\n")
+		d.until("the new words played", has("Removed."))
+	})
+	if code != 0 {
+		t.Fatalf("code %d, stderr %q", code, stderr)
 	}
 }
 
@@ -314,3 +330,22 @@ type pipeProc struct {
 func (p *pipeProc) Stdout() io.Reader { return p.r }
 func (p *pipeProc) Stdin() io.Writer  { return p.a.in }
 func (p *pipeProc) Close() error      { p.a.out.Close(); return p.a.in.Close() }
+
+func TestStoppingConverseEndsAnAgentThatIgnoresInterrupt(t *testing.T) {
+	proc, err := environment{}.startAgent()("trap '' INT; exec sleep 30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := proc.(*agentProcess)
+	p.grace = 50 * time.Millisecond
+	done := make(chan struct{})
+	go func() { proc.Close(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Close never returned for an agent that ignores interrupt")
+	}
+	if p.cmd.ProcessState == nil {
+		t.Error("the agent was not waited for")
+	}
+}

@@ -6,52 +6,64 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
-func TestTrackerFollowsAReplyByTurnCount(t *testing.T) {
+func TestTrackerFollowsAReplyThroughRoles(t *testing.T) {
+	r := func(s string) []string { return strings.Fields(s) }
+	type step struct {
+		sent  string // roles when a reply goes out; empty means no send
+		roles string // roles to look at
+		ended bool
+		want  State
+	}
 	tests := []struct {
 		name  string
-		steps func(*Tracker) []State
-		want  []State
+		steps []step
 	}{
-		{"nothing sent", func(tr *Tracker) []State { return []State{tr.State(3, false)} }, []State{Idle}},
-		{"sent, then written, then answered", func(tr *Tracker) []State {
-			tr.Sent(3)
-			return []State{tr.State(3, false), tr.State(4, false), tr.State(5, false), tr.State(5, false)}
-		}, []State{Pending, Answering, Idle, Idle}},
-		{"second reply before the answer", func(tr *Tracker) []State {
-			tr.Sent(3)
-			a := tr.State(4, false)
-			tr.Sent(4)
-			return []State{a, tr.State(4, false), tr.State(5, false), tr.State(6, false)}
-		}, []State{Answering, Interrupted, Interrupted, Idle}},
-		{"the conversation ends while waiting", func(tr *Tracker) []State {
-			tr.Sent(1)
-			return []State{tr.State(2, true)}
-		}, []State{Interrupted}},
-		{"a reply after an answer is not an interruption", func(tr *Tracker) []State {
-			tr.Sent(1)
-			tr.State(3, false)
-			tr.Sent(3)
-			return []State{tr.State(3, false)}
-		}, []State{Pending}},
+		{"nothing sent", []step{{roles: "u a", want: Idle}}},
+		{"sent, written, answered", []step{
+			{sent: "u a", roles: "u a", want: Pending},
+			{roles: "u a u", want: Answering},
+			{roles: "u a u a", want: Idle},
+			{roles: "u a u a", want: Idle},
+		}},
+		{"the agent speaks before the reply is in the file", []step{
+			{sent: "u a", roles: "u a a", want: Pending},
+			{roles: "u a a u", want: Answering},
+			{roles: "u a a u a", want: Idle},
+		}},
+		{"second reply before the answer", []step{
+			{sent: "u a", roles: "u a u", want: Answering},
+			{sent: "u a u", roles: "u a u", want: Interrupted},
+			{roles: "u a u u", want: Interrupted},
+			{roles: "u a u u a", want: Idle},
+		}},
+		{"the conversation ends while waiting", []step{
+			{sent: "u", roles: "u u", ended: true, want: Interrupted},
+		}},
+		{"a reply after an answer is not an interruption", []step{
+			{sent: "u a", roles: "u a u a", want: Idle},
+			{sent: "u a u a", roles: "u a u a", want: Pending},
+		}},
+		{"the conversation starts over", []step{
+			{sent: "u a u a", roles: "u", want: Idle},
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := tt.steps(new(Tracker))
-			if strings.Join(toStrings(got), ",") != strings.Join(toStrings(tt.want), ",") {
-				t.Errorf("states %q, want %q", got, tt.want)
+			var tr Tracker
+			for i, st := range tt.steps {
+				if st.sent != "" {
+					tr.Sent(r(st.sent))
+				}
+				if got := tr.State(r(st.roles), st.ended); got != st.want {
+					t.Fatalf("step %d: state %q, want %q", i, got, st.want)
+				}
 			}
 		})
 	}
-}
-
-func toStrings(s []State) []string {
-	out := make([]string, len(s))
-	for i, v := range s {
-		out[i] = string(v)
-	}
-	return out
 }
 
 func TestFileAdapterGivesRepliesToTheSendCommand(t *testing.T) {
@@ -125,7 +137,7 @@ func (f *fakeAgent) Close() error {
 
 func TestLinesAdapterMakesATurnPerExchange(t *testing.T) {
 	agent, start := newFakeAgent()
-	a, err := NewLines("agent", start)
+	a, err := NewLines("agent", start, timing.NewFakeClock())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +184,7 @@ func TestLinesAdapterMakesATurnPerExchange(t *testing.T) {
 
 func TestLinesAdapterEndsTheStreamWhenTheAgentEnds(t *testing.T) {
 	agent, start := newFakeAgent()
-	a, err := NewLines("agent", start)
+	a, err := NewLines("agent", start, timing.NewFakeClock())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,8 +195,69 @@ func TestLinesAdapterEndsTheStreamWhenTheAgentEnds(t *testing.T) {
 }
 
 func TestLinesAdapterNeedsTheCommandToStart(t *testing.T) {
-	_, err := NewLines("nope --x", func(string) (Process, error) { return nil, errors.New("not found") })
+	_, err := NewLines("nope --x", func(string) (Process, error) { return nil, errors.New("not found") }, timing.NewAutoClock())
 	if err == nil || !strings.Contains(err.Error(), "start nope") || strings.Contains(err.Error(), "--x") {
 		t.Errorf("error %v", err)
 	}
 }
+
+// stuckAgent never reads what it is sent, but goes on talking.
+type stuckAgent struct {
+	out  *io.PipeReader
+	outW *io.PipeWriter
+	inR  *io.PipeReader
+	inW  *io.PipeWriter
+}
+
+func TestLinesAdapterKeepsShowingAnAgentThatDoesNotReadItsInput(t *testing.T) {
+	agent := &stuckAgent{}
+	agent.out, agent.outW = io.Pipe()
+	agent.inR, agent.inW = io.Pipe() // nobody reads inR: a write blocks
+	clk := timing.NewFakeClock()
+	a, err := NewLines("agent", func(string) (Process, error) { return (*stuckProc)(agent), nil }, clk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("hello") }()
+	clk.WaitCreated(1)
+
+	go io.WriteString(agent.outW, "Still thinking.\n")
+	rd := bufio.NewReader(a.Input().Reader)
+	for _, want := range []string{"\n", "=== agent ===\n", "Still thinking.\n"} {
+		if got, err := rd.ReadString('\n'); err != nil || got != want {
+			t.Fatalf("got %q, %v; want %q: the agent's output stalled behind the reply", got, err, want)
+		}
+	}
+	clk.Advance(SendTimeout)
+	if err := <-sent; err == nil || !strings.Contains(err.Error(), "not reading") {
+		t.Errorf("Send returned %v, want the agent is not reading", err)
+	}
+	if err := a.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestLinesAdapterSendEndsWhenClosed(t *testing.T) {
+	agent := &stuckAgent{}
+	agent.out, agent.outW = io.Pipe()
+	agent.inR, agent.inW = io.Pipe()
+	clk := timing.NewFakeClock()
+	a, err := NewLines("agent", func(string) (Process, error) { return (*stuckProc)(agent), nil }, clk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("hello") }()
+	clk.WaitCreated(1)
+	a.Close()
+	if err := <-sent; err == nil {
+		t.Error("Send succeeded on a closed conversation")
+	}
+}
+
+type stuckProc stuckAgent
+
+func (p *stuckProc) Stdout() io.Reader { return p.out }
+func (p *stuckProc) Stdin() io.Writer  { return p.inW }
+func (p *stuckProc) Close() error      { p.outW.Close(); return p.inW.Close() }

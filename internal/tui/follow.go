@@ -173,7 +173,7 @@ func followNote(m Model) string {
 		notes = append(notes, n)
 	}
 	if t := replyTracker(m); t != nil {
-		if s := t.State(len(st.turns), st.ended); s != converse.Idle {
+		if s := t.State(turnRoles(st.turns), st.ended); s != converse.Idle {
 			notes = append(notes, "reply "+string(s))
 		}
 	}
