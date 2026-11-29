@@ -168,6 +168,7 @@ type Word struct {
 	Text		string
 	Sentence	int
 	Paragraph	int
+	Code		bool
 }
 
 package github.com/charlesrobsampson/osmo/doc/convo

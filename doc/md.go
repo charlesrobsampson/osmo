@@ -69,6 +69,7 @@ type mdBuilder struct {
 	src []byte
 
 	cur     strings.Builder // text of the paragraph being built
+	code    []Span          // byte ranges of cur that came from code spans
 	pending []Block         // images found inside a heading, emitted after it
 	inHead  bool
 }
@@ -95,8 +96,9 @@ func (b *mdBuilder) walk(n ast.Node) {
 }
 
 func (b *mdBuilder) flush() {
-	b.doc.addParagraph(b.cur.String())
+	b.doc.addParagraph(b.cur.String(), b.code...)
 	b.cur.Reset()
+	b.code = b.code[:0]
 }
 
 func (b *mdBuilder) addBlock(bl Block) {
@@ -108,8 +110,9 @@ func (b *mdBuilder) heading(h *ast.Heading) {
 	b.inHead = true
 	b.inline(h)
 	b.inHead = false
-	b.doc.addHeading(h.Level, b.cur.String())
+	b.doc.addHeading(h.Level, b.cur.String(), b.code...)
 	b.cur.Reset()
+	b.code = b.code[:0]
 	for _, bl := range b.pending {
 		b.addBlock(bl)
 	}
@@ -225,6 +228,8 @@ func (b *mdBuilder) inline(n ast.Node) {
 
 // codeSpan appends the text of a code span, which is taken literally.
 func (b *mdBuilder) codeSpan(c *ast.CodeSpan) {
+	start := b.cur.Len()
+	defer func() { b.code = append(b.code, Span{start, b.cur.Len()}) }()
 	for t := c.FirstChild(); t != nil; t = t.NextSibling() {
 		if t, ok := t.(*ast.Text); ok {
 			b.cur.Write(b.src[t.Segment.Start:t.Segment.Stop])
