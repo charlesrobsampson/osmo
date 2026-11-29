@@ -161,8 +161,10 @@ func TestJumpIntoACollapsedSectionOpensIt(t *testing.T) {
 		keys string
 		want []string // rows that must show afterwards
 	}{
-		{"heading next into the first sub-section", "e", []string{"  - - A", ">*-- + A1 (5 words)", "  - + B (7 words)"}},
-		{"heading next twice, into a sub-section of a collapsed sub-section", "ee", []string{"  - - A", "  -- - A1", ">*---   A1x", "  - + B (7 words)"}},
+		{"heading next from the collapsed section into its own sub-section stays collapsed", "e", []string{">*- + A (10 words)", "  - + B (7 words)"}},
+		{"and on into a sub-sub-section", "ee", []string{">*- + A (10 words)", "  - + B (7 words)"}},
+		{"and back", "eew", []string{">*- + A (10 words)", "  - + B (7 words)"}},
+		{"from outside, several headings back", "G5w", []string{"  - - A", "  -- + A1 (5 words)", ">*--   A2", "  - + B (7 words)"}},
 		{"percent", "70%", []string{"  - + A (10 words)", "  - - B", ">*--   B1", "  --   B2"}},
 		{"search", "/four\n", []string{"  - + A (10 words)", "  - - B", ">*--   B1"}},
 	}
@@ -188,6 +190,20 @@ func TestJumpIntoACollapsedSectionOpensIt(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSiblingsHaveTheSameLevel(t *testing.T) {
+	d, err := doc.ParseMarkdown(strings.NewReader("# A\n\n### X\n\nx.\n\n## Y\n\ny.\n\n### Z\n\nz.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := New(d, timing.New(d, timing.DefaultConfig(), timing.NewFakeClock()), Options{})
+	m, _ = send(t, m, tea.WindowSizeMsg{Width: 40, Height: 10})
+	m.engine.Seek(1)
+	m, _ = typeKeys(t, m, "}")
+	if got := m.headingAt(m.engine.Pos()); got != "X" || !strings.Contains(message(m), "no next section at this level") {
+		t.Errorf("} from X reached %q, said %q: Y is one level up", got, message(m))
 	}
 }
 

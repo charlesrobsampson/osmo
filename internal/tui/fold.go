@@ -135,16 +135,26 @@ func (m *Model) foldsChanged() {
 	m.rebuildTree()
 }
 
-// foldedItem is the item the fold keys act on: the selected row while the tree
-// has the keys, else the section being read, or the collapsed one that holds it.
-func (m Model) foldedItem() int {
+// focusItem is the section the section keys act on: the selected row while the
+// tree has the keys, else the one being read.
+func (m Model) focusItem() int {
 	if m.treeShown() && m.tree.sel < len(m.treeRows) {
 		return m.treeRows[m.tree.sel]
 	}
-	if row := m.rowOf(currentItem(m.treeItems, m.engine.Pos())); row >= 0 {
+	if m.doc.HeadingCount() == 0 {
+		return -1
+	}
+	return currentItem(m.treeItems, m.engine.Pos())
+}
+
+// foldedItem is the section the fold keys act on: focusItem, or the collapsed
+// section that holds it when it is hidden.
+func (m Model) foldedItem() int {
+	i := m.focusItem()
+	if row := m.rowOf(i); row >= 0 && !m.treeShown() {
 		return m.treeRows[row]
 	}
-	return -1
+	return i
 }
 
 // foldAction does one of the fold actions; it says so when there is nothing

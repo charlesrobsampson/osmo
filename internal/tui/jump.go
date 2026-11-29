@@ -23,7 +23,7 @@ func (m *Model) jump(pos int) {
 }
 
 // sibling is heading i moved by n steps (backwards for a negative n) among the
-// headings with the same parent, skipping the deeper ones; fewer when the
+// headings with the same parent and level, skipping the deeper ones; fewer when the
 // group ends first. -1 when it cannot move at all.
 func (m Model) sibling(i, n int) int {
 	step := 1
@@ -36,7 +36,7 @@ func (m Model) sibling(i, n int) int {
 		if step > 0 && parent >= 0 && m.heading(j).Level <= m.heading(parent).Level {
 			break
 		}
-		if m.heading(j).Parent == parent {
+		if m.heading(j).Parent == parent && m.heading(j).Level == m.heading(i).Level {
 			found, n = j, n-1
 		}
 	}
@@ -58,14 +58,7 @@ func (m Model) parentLevel(dir int) func(i, n int) int {
 // is on while the tree has the keys, else from the one being read. It says why
 // when there is no such section.
 func (m *Model) goSection(pick func(i, count int) int, none string) {
-	i := -1
-	switch {
-	case m.doc.HeadingCount() == 0:
-	case m.treeShown() && m.tree.sel < len(m.treeRows):
-		i = m.treeRows[m.tree.sel]
-	default:
-		i = currentItem(m.treeItems, m.engine.Pos())
-	}
+	i := m.focusItem()
 	if i < 0 {
 		m.say("no section here")
 		return

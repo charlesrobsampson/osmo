@@ -144,7 +144,7 @@ when it ends. The keys come from the home keymap, a table in `internal/keys`.
 | g}, g{ | next, previous section at the parent's level: out of the current group, to the next one above |
 
 A count repeats the step: `3}` goes three siblings on. At an end the key does
-nothing and the status row says why (`no next sibling`, `no parent`, ...). These
+nothing and the status row says why (`no parent: this is a top section`, `no next section at this level`, `no previous section at the parent's level`, ...). Siblings share a parent and a level, so a section that skips a level (`#`, then `###`, then `##`) has the `##` as a sibling of no one. These
 work from the reader, which they move, and from the tree while it has the keys,
 where they move the selection from the section it is on and the reader stays
 until you press enter.
@@ -416,9 +416,10 @@ sub-sections leave the tree, so a section with a hundred of them takes one row
 and scrolling the tree passes over them. The keys act on the section under the
 selection while the tree has the keys, and on the section being read when the
 reader has them. Folding changes only the tree: the reader reads every word in
-every mode, and the counts and percent do not change. A jump, a search or
-reading that lands inside a collapsed section expands it, so the `*` is always
-on screen; collapsing a section whose sub-section holds the selection moves the
+every mode, and the counts and percent do not change. A jump, a search or a
+mark that lands inside a collapsed section from outside it opens the sections
+above, so the `*` is on screen; reading on, or jumping, inside the section that
+is already collapsed leaves it collapsed, and the `*` stays on its row; collapsing a section whose sub-section holds the selection moves the
 selection to the section. The collapsed sections are saved with the position,
 as marks are, by the position of the heading's first word: editing the document
 above a collapsed section can move or lose its fold.
