@@ -85,6 +85,8 @@ type Options struct {
 	Key	string
 	Store	Store
 
+	Log	*slog.Logger
+
 	Clock	Clock
 
 	Clipboard	func(text string) error

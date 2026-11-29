@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -136,5 +137,19 @@ func TestFeedingFromCommandsWhileReading(t *testing.T) {
 	}
 	if h.r.Pos() > h.r.doc.WordCount() {
 		t.Fatalf("position %d past the %d words", h.r.Pos(), h.r.doc.WordCount())
+	}
+}
+
+func TestGrowingLogHasCountsNotText(t *testing.T) {
+	var out strings.Builder
+	log := slog.New(slog.NewTextHandler(&out, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	r, err := NewGrowing(Options{ID: "g", Log: log})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Append("secret words here ")
+	got := out.String()
+	if !strings.Contains(got, "words=3") || !strings.Contains(got, "open=true") || strings.Contains(got, "secret") {
+		t.Fatalf("log line %q: want counts and no text", got)
 	}
 }

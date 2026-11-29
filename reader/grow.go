@@ -57,6 +57,10 @@ func (m *Model) Close() tea.Cmd {
 
 func (m *Model) refresh() tea.Cmd {
 	m.doc = m.grow.Snapshot()
+	if m.opts.Log != nil {
+		m.opts.Log.Debug("growing document", "id", m.opts.ID, "words", m.doc.WordCount(),
+			"behind", m.doc.WordCount()-m.in.Pos()-1, "open", m.doc.Open())
+	}
 	next, cmd := m.in.Update(tui.GrowMsg{Doc: m.doc})
 	m.in = next.(tui.Model)
 	return tea.Batch(cmd, m.reports())
