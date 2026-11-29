@@ -97,3 +97,6 @@ func typeKeys(t *testing.T, m Model, keys string) (Model, tea.Cmd) {
 	}
 	return m, cmd
 }
+
+// bKey is the key that opens the block the reader is at.
+var bKey = tea.KeyPressMsg{Code: 'b', Text: "b"}

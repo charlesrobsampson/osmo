@@ -12,7 +12,7 @@ import (
 // stopsText has three blocks between words; every stop is at a block.
 const stopsText = "# One\n\nalpha beta.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\ngamma delta.\n\n```go\nx := 1\n```\n\nepsilon zeta.\n\n```sh\nls\n```\n"
 
-func TestReaderStopsAtEveryBlockWithPanes(t *testing.T) {
+func TestPageReaderStopsAtEveryBlockWithPanes(t *testing.T) {
 	trees := []struct {
 		name        string
 		open, focus bool
@@ -25,15 +25,19 @@ func TestReaderStopsAtEveryBlockWithPanes(t *testing.T) {
 		name string
 		keys []string // what the reader presses at a stop to get past it
 	}{
-		{"space space", []string{"space", "space"}},
-		{"space enter then play", []string{"space", "enter", "space"}},
-		{"space esc space space", []string{"space", "esc", "space", "space"}},
+		{"space", []string{"space"}},
+		{"enter then play", []string{"enter", "space"}},
+		{"b esc space", []string{"b", "esc", "space"}},
+		{"b space", []string{"b", "space"}},
 	}
 	for _, tr := range trees {
 		for _, p := range panes {
 			for _, st := range steps {
 				t.Run(fmt.Sprintf("%s/%s/%s", tr.name, p.name, st.name), func(t *testing.T) {
-					m := resize(t, newBlockTest(t, stopsText), 70, 14)
+					if tr.focus && st.keys[0] == "enter" {
+						t.Skip("enter belongs to the tree while it has the keys; b opens the block first")
+					}
+					m := resize(t, newPageTest(t, stopsText), 70, 14)
 					m.treeOpen, m.treeFocus, m.stats, m.keysOpen = tr.open, tr.focus, p.stats, p.keys
 					m = resize(t, m, 70, 14)
 					stops := 0
@@ -53,6 +57,8 @@ func TestReaderStopsAtEveryBlockWithPanes(t *testing.T) {
 							switch k {
 							case "space":
 								msg = space
+							case "b":
+								msg = bKey
 							case "enter":
 								msg = enter
 							case "esc":
@@ -81,7 +87,7 @@ func TestReaderStopsAtEveryBlockWithPanes(t *testing.T) {
 	}
 }
 
-func TestHoldReadingStopsAtEveryBlock(t *testing.T) {
+func TestHoldReadingStopsAtEveryBlockInPage(t *testing.T) {
 	trees := []struct {
 		name string
 		open bool
@@ -94,7 +100,7 @@ func TestHoldReadingStopsAtEveryBlock(t *testing.T) {
 		for _, tr := range trees {
 			for _, p := range panes {
 				t.Run(fmt.Sprintf("protocol=%v/%s/%s", protocol, tr.name, p.name), func(t *testing.T) {
-					m := resize(t, newBlockTest(t, stopsText), 70, 14)
+					m := resize(t, newPageTest(t, stopsText), 70, 14)
 					m.treeOpen, m.stats, m.keysOpen = tr.open, p.stats, p.keys
 					m = resize(t, m, 70, 14)
 					clk := m.clock.(*timing.FakeClock)

@@ -66,6 +66,12 @@ takes the place of the progress row. It starts paused. Files ending in `.md` or 
 `.json` and `.jsonc` as JSON (below), `.epub` as an EPUB book (below), any other file as plain text. The reader needs
 a terminal.
 
+Markdown's inline HTML keeps its usual handling (`<br>` is a space, `<kbd>`
+and the other tags Markdown allows give their text, comments give nothing). A
+tag CommonMark reads as raw HTML but that is not one of those, such as
+`<request>` or `<id>`, is the writer's own text and is read as it is, angle
+brackets included.
+
 ### EPUB books
 
 `osmo book.epub` reads an EPUB book as a tree of chapters. The chapters come in
@@ -177,22 +183,37 @@ Markdown document with headings. Copying does not pause or move the reader.
 
 ## Tables and code
 
-The reader stops before a table or a code block; space or enter opens it (with the
-tree focused only space does, as enter belongs to the tree). A table
+How a block shows depends on the read mode (r changes it).
+
+- **Pivot and ticker** never show a block in pieces. In its place the reader
+  shows a placeholder, `[table · 9 rows · b to view]`, `[code · go · 14 lines · b to view]`,
+  `[diagram · b to view]` or `[image · b to view]` (`-` for `·` without color), for one
+  word's time, and carries on. `b` or enter on it opens the block whole.
+- **Page and scroll** draw the block inline, whole, where it is in the text.
+  When the reading position reaches it playback pauses, as at the end of a
+  section, and space carries on past it (enter passes it and stays paused).
+  A block wider or longer than the pane shows what fits and a `… b to view`
+  line; table cells are never wrapped there, a long one is cut with `…`.
+  `b` opens it full screen.
+
+An opened block fills the reader's area, scrolls both ways, and esc goes back
+to where reading was. With the tree focused enter belongs to the tree. A table
 opens as a text grid: columns fit their widest cell (up to 24 cells; a longer cell
 wraps onto more lines, so all of it shows), alignment follows the `:--`, `--:` and `:-:` of the delimiter row, and the
 header stays on top. Code opens with line numbers and, for Go, Python, JavaScript and
 TypeScript, shell, JSON, YAML, C and C++, Rust, Java and SQL, color for keywords,
 strings, numbers and comments; other languages are shown uncolored. Long lines are cut,
-not wrapped.
+not wrapped. Set `blocks.<kind>` to `skip` to pass a kind without a placeholder, a
+drawing or a pause.
 
 | Key | Does |
 |---|---|
+| b | open the block the reader is at, full screen (`B` in the vim preset, where `b` is the previous heading) |
 | j, k | scroll down or up a row |
 | h, l | scroll left or right: a column in a table, eight cells in code |
 | space | carry on reading after the block |
 | enter | close the block and rest on the next word, paused |
-| esc | close it and stay paused |
+| esc | close it and go back to where reading was |
 
 Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
 
@@ -207,6 +228,8 @@ Without color the grid is ASCII (`|`, `-`, `+`) and cut text ends in `~`.
 - **ticker** is one line: three words either side of the current word, which keeps the pivot column, so the eye does not move when you change mode. The guide mark pivot draws above the word stays above it (given three rows or more).
 - **scroll** is the ticker turned vertical: one word per row, three words above and three below the current word, which stays on the same row as in pivot and every pivot letter on the pivot column. The current word is flanked by em dashes (`— word —`), in color and in plain text, and the others are not marked. The words move up as you read. On a short pane fewer words show, down to the current word alone; rows before the first or after the last word are blank. The text and sections are not shown, peek does that.
 - **page** is the text wrapped into lines: the current paragraph's neighbourhood with the current line on the word row and the current word marked. The text moves up a line at a time as you read.
+
+Tables, code and diagrams are drawn whole in page and scroll, between the text where they are, and the reader pauses when it reaches one; pivot and ticker show a placeholder instead (see Tables and code).
 
 Both keys say the new mode on the message row until the next key. Changing mode never moves the reading position or stops play. With color the current word is highlighted; without color (a terminal without it, Termux) it is wrapped in `[ ]` in ticker and page, the same marker peek uses, and between dashes in scroll. Peek, when open, is drawn in place of any mode. The mode is not saved: each run starts in pivot.
 
@@ -423,8 +446,9 @@ used. The pivot letter is then marked only by the guide marks above and below it
 
 ## Images and diagrams
 
-An image in Markdown is a block: the reader stops before it, and space or enter
-opens it. What happens then depends on the terminal:
+An image in Markdown is a block, shown as the others are (see Tables and code):
+a placeholder in pivot and ticker, a line in the text in page and scroll. `b`
+opens it, and what happens then depends on the terminal:
 
 - Where the terminal draws images (kitty, ghostty, WezTerm; detected from the
   environment, and asked of the terminal when it can be), a PNG, JPEG or GIF is

@@ -42,6 +42,19 @@ func TestHomePresetIsTheHomeKeymap(t *testing.T) {
 	}
 }
 
+func TestBlockViewIsBInHomeAndCapitalBInVim(t *testing.T) {
+	if got := Home()["b"]; got != BlockView {
+		t.Errorf("home b does %q, want %q", got, BlockView)
+	}
+	km, err := FromConfig("vim", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if km["b"] != HeadingPrev || km["B"] != BlockView {
+		t.Errorf("vim b does %q and B %q, want heading_prev and block_view", km["b"], km["B"])
+	}
+}
+
 func TestVimPreset(t *testing.T) {
 	km, err := FromConfig("vim", nil)
 	if err != nil {
@@ -49,7 +62,7 @@ func TestVimPreset(t *testing.T) {
 	}
 	for seq, want := range map[string]Action{
 		"g g": Top, "G": Bottom, "j": HoldForward, "k": HoldBack, "w": HeadingNext, "b": HeadingPrev,
-		"(": SentencePrev, ")": SentenceNext, "Z Z": Quit, "q": Quit, "/": Search,
+		"(": SentencePrev, ")": SentenceNext, "Z Z": Quit, "q": Quit, "/": Search, "B": BlockView,
 	} {
 		if km[seq] != want {
 			t.Errorf("vim[%q] = %q, want %q", seq, km[seq], want)

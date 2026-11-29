@@ -3,6 +3,7 @@ package doc
 import (
 	"io"
 	"strings"
+	"unicode"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -21,7 +22,9 @@ var mdParser = goldmark.New(goldmark.WithExtensions(extension.Table)).Parser()
 //
 // Paragraphs, list items and headings give words (a heading's title is part of the
 // word stream and is its own paragraph and sentence). Inline markup gives its text
-// only: a link gives its label, a code span its text, raw HTML nothing. Tables,
+// only: a link gives its label and a code span its text. Raw inline HTML that
+// Markdown allows (<br>, <kbd>) gives no text of its own, a space for <br>; any
+// other tag (<request>) is the writer's own text, brackets included. Tables,
 // fenced and indented code, fenced diagrams and images are Blocks with no words.
 // An image inside a paragraph ends that paragraph, so a block is never inside a run
 // of words. A YAML front matter block at the very start is dropped. Input is cleaned
@@ -206,9 +209,12 @@ func (b *mdBuilder) inline(n ast.Node) {
 		case *ast.RawHTML:
 			if c.Segments.Len() > 0 {
 				seg := c.Segments.At(0)
-				tag := strings.ToLower(string(b.src[seg.Start:seg.Stop]))
-				if strings.HasPrefix(tag, "<br") {
+				tag := string(b.src[seg.Start:seg.Stop])
+				switch name := htmlTagName(tag); {
+				case name == "br":
 					b.cur.WriteByte(' ')
+				case name != "" && !knownInlineTags[name]:
+					b.cur.WriteString(tag)
 				}
 			}
 		default: // emphasis, links, autolinks: their children are the text
@@ -282,4 +288,26 @@ func resolveRefs(v []byte) []byte {
 		return v
 	}
 	return util.ResolveNumericReferences(util.ResolveEntityNames(v))
+}
+
+// knownInlineTags are the inline HTML tags Markdown allows; any other tag
+// CommonMark reads as raw HTML (<request>, <id>) is the writer's own text.
+var knownInlineTags = map[string]bool{
+	"br": true, "wbr": true, "kbd": true, "b": true, "i": true, "u": true, "s": true,
+	"em": true, "strong": true, "code": true, "span": true, "a": true, "abbr": true,
+	"mark": true, "small": true, "del": true, "ins": true, "q": true, "cite": true,
+	"var": true, "samp": true, "sub": true, "sup": true, "img": true, "dfn": true,
+	"bdo": true, "bdi": true, "time": true, "ruby": true, "rt": true, "rp": true,
+	"data": true, "font": true, "tt": true, "big": true, "strike": true,
+}
+
+// htmlTagName is the lowercase name of an opening or closing tag, or "" for a
+// comment, declaration or processing instruction, which are never shown.
+func htmlTagName(tag string) string {
+	tag = strings.TrimPrefix(strings.TrimPrefix(tag, "<"), "/")
+	end := strings.IndexFunc(tag, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' })
+	if end <= 0 {
+		return ""
+	}
+	return strings.ToLower(tag[:end])
 }

@@ -12,21 +12,36 @@ import "strings"
 // Context style, so the words line up like the ticker's. cur is flanked by
 // focusMark, in color and in plain text alike; context words are never marked.
 func Scroll(before []string, cur string, after []string, row, rows, width int, s Style) []string {
+	context := Style{Word: s.Context, Pivot: s.Context}
+	flat := func(words []string) []string {
+		out := make([]string, len(words))
+		for i, w := range words {
+			out[i] = Pivot(w, width, context)
+		}
+		return out
+	}
+	return ScrollRows(flat(before), cur, flat(after), row, rows, width, s)
+}
+
+// ScrollRows is Scroll for context already drawn a row each, so a caller can
+// put the rows of a block between the words. before is in reading order, the
+// nearest to cur last; cur is drawn, and the rows around it are padded to width.
+func ScrollRows(before []string, cur string, after []string, row, rows, width int, s Style) []string {
 	out := make([]string, max(rows, 0))
 	if rows <= 0 {
 		return out
 	}
 	row = min(max(row, 0), rows-1)
-	context := Style{Word: s.Context, Pivot: s.Context}
 	blank := strings.Repeat(" ", max(width, 0))
+	pad := func(l string) string { return l + strings.Repeat(" ", max(width-cond.StringWidth(l), 0)) }
 	for r := range out {
 		switch i := r - row; {
 		case i == 0:
 			out[r] = focus(cur, width, s)
 		case i < 0 && -i <= len(before):
-			out[r] = Pivot(before[len(before)+i], width, context)
+			out[r] = pad(before[len(before)+i])
 		case i > 0 && i <= len(after):
-			out[r] = Pivot(after[i-1], width, context)
+			out[r] = pad(after[i-1])
 		default:
 			out[r] = blank
 		}

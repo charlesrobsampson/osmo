@@ -16,7 +16,7 @@ func mdText() *rapid.Generator[string] {
 		" ", "  ", "\n", "\n\n", "\r\n", "\t", " ", " ", "word", "Word.", "e.g.", "U.S.", "—",
 		"#", "## ", "### ", "# ", "\n# ", "\n## ", "\n###### ", "\n=====\n", "\n-----\n", "---\n", "\n---\n", "...\n",
 		"*", "**", "_", "`", "``", "\n```\n", "\n```mermaid\n", "\n```dot\n", "\n~~~plantuml\n", "\n    ",
-		"[", "]", "(", ")", "![", "](x.png)", "![a](b.png \"t\")", "[l](u)", "<https://a.b>", "<b>", "<br>", "&amp;", "\\",
+		"[", "]", "(", ")", "![", "](x.png)", "![a](b.png \"t\")", "[l](u)", "<https://a.b>", "<b>", "<br>", "<request>", "</id>", "<!-- c -->", "&amp;", "\\",
 		"| a | b |\n|---|---|\n| 1 | 2 |\n", "\n| a |\n|:-:|\n", "|", "\n- ", "\n1. ", "\n> ", "\n  - ", "\xff",
 	}
 	piece := rapid.OneOf(rapid.SampledFrom(pieces), rapid.String())
@@ -164,3 +164,15 @@ func TestPropPlainWordsMatchText(t *testing.T) {
 		}
 	})
 }
+
+func TestMarkdownUnknownTagsKeepTheirText(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		name := rapid.StringMatching(`x[a-z]{2,8}`).Draw(t, "name")
+		d := parseMDProp(t, "before <"+name+"> after")
+		if got := paragraphsText(d); got != "before <"+name+"> after" {
+			t.Fatalf("got %q", got)
+		}
+	})
+}
+
+func paragraphsText(d *Document) string { return strings.Join(paragraphs(d), "\n") }

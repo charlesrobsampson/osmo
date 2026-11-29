@@ -42,10 +42,17 @@ type View struct {
 	Width, Height int
 	Row, Col      int
 	Unicode       bool // box-drawing borders and an ellipsis; off, ASCII only
+	NoWrap        bool // a table cell too wide for its column is cut, never wrapped
 }
 
 // Max is the last Row and Col that still fill the window.
-type Max struct{ Row, Col int }
+//
+// Cut says text is hidden that scrolling cannot bring in: a table cell cut
+// to its column because the view says not to wrap.
+type Max struct {
+	Row, Col int
+	Cut      bool
+}
 
 func (v View) marker() string {
 	if v.Unicode {

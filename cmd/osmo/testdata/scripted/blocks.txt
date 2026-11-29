@@ -63,9 +63,9 @@ b.md
 
 
 
-                                  [table 3x3]
+                          [table - 2 rows - b to view]
 
-                            space or enter opens it
+
 
 
 
@@ -115,9 +115,9 @@ b.md
 
 
 
-                                [code go 1 line]
+                        [code - go - 1 line - b to view]
 
-                            space or enter opens it
+
 
 
 
@@ -245,9 +245,9 @@ b.md
 
 
 
-                                [code go 1 line]
+                        [code - go - 1 line - b to view]
 
-                            space or enter opens it
+
 
 
 
@@ -297,9 +297,9 @@ b.md
 
 
 
-                                  [table 3x3]
+                          [table - 2 rows - b to view]
 
-                            space or enter opens it
+
 
 
 

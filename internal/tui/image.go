@@ -152,7 +152,7 @@ func (m Model) syncImage() (Model, tea.Cmd) {
 		return m, nil
 	}
 	var raw string
-	if !st.open || st.passed != im.at {
+	if !st.open || st.openAt != im.at {
 		if im.sent {
 			raw = block.Delete(im.id)
 		}

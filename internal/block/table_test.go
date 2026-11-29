@@ -90,10 +90,10 @@ func TestTableMax(t *testing.T) {
 		view View
 		want Max
 	}{
-		{"fits", View{Width: 40, Height: 30}, Max{0, 0}},
-		{"tall", View{Width: 40, Height: 10}, Max{12, 0}},
-		{"wide", View{Width: 10, Height: 30}, Max{0, 2}},
-		{"two columns fit by narrowing", View{Width: 14, Height: 30}, Max{12, 0}},
+		{"fits", View{Width: 40, Height: 30}, Max{Row: 0, Col: 0}},
+		{"tall", View{Width: 40, Height: 10}, Max{Row: 12, Col: 0}},
+		{"wide", View{Width: 10, Height: 30}, Max{Row: 0, Col: 2}},
+		{"two columns fit by narrowing", View{Width: 14, Height: 30}, Max{Row: 12, Col: 0}},
 	}
 	long := "| a |\n|---|\n| " + strings.Repeat("word ", 20) + " |\n| 2 |"
 	if _, got := ParseTable(long).Lines(View{Width: 40, Height: 4}); got.Row != 3 {
@@ -182,6 +182,35 @@ func TestTableScrollsOnlyBelowMinimumColumns(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		if !strings.Contains(strings.ReplaceAll(seen, "\n", ""), fmt.Sprintf("r%dxx", i)) {
 			t.Errorf("column %d is never readable:\n%s", i, seen)
+		}
+	}
+}
+
+func TestTableNoWrapCutsCells(t *testing.T) {
+	raw := "| name | note |\n|---|---|\n| a | " + strings.Repeat("word ", 12) + "|\n| b | short |"
+	wrapped, _ := ParseTable(raw).Lines(View{Width: 40, Height: 20})
+	cut, limit := ParseTable(raw).Lines(View{Width: 40, Height: 20, NoWrap: true})
+	if len(cut) != 4 || len(wrapped) <= len(cut) {
+		t.Fatalf("NoWrap gave %d lines and wrapping %d, want 4 and more:\n%s", len(cut), len(wrapped), render(cut))
+	}
+	if limit.Row != 0 || !strings.Contains(render(cut), "~") {
+		t.Errorf("limit %+v, want no rows to scroll and a cut cell ending in ~:\n%s", limit, render(cut))
+	}
+}
+
+func TestTableNoWrapSaysACellWasCut(t *testing.T) {
+	raw := "| a | b |\n|---|---|\n| 1 | " + strings.Repeat("long ", 10) + "|"
+	for _, tc := range []struct {
+		name string
+		view View
+		want bool
+	}{
+		{"cut", View{Width: 30, Height: 9, NoWrap: true}, true},
+		{"wrapped is whole", View{Width: 30, Height: 9}, false},
+		{"capped at 24 cells", View{Width: 80, Height: 9, NoWrap: true}, true},
+	} {
+		if _, limit := ParseTable(raw).Lines(tc.view); limit.Cut != tc.want {
+			t.Errorf("%s: Cut = %v, want %v", tc.name, limit.Cut, tc.want)
 		}
 	}
 }

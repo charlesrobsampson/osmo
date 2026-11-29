@@ -25,7 +25,7 @@ func themeScreens(t *testing.T, theme Theme) string {
 		}
 		m, _ = send(t, m, press('r'))
 	}
-	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Color: true, Theme: theme}), 40, 10), space)
+	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Color: true, Theme: theme}), 40, 10), bKey)
 	b.WriteString("code\n")
 	for _, l := range screenLines(code) {
 		fmt.Fprintf(&b, "|%s|\n", strings.ReplaceAll(l, "\x1b", "ESC"))
@@ -82,6 +82,6 @@ func TestThemeNeverColorsPlainText(t *testing.T) {
 
 func themeScreensPlain(t *testing.T) string {
 	m := titled(t, 40, 10, Options{Title: "essay.md", Theme: customTheme})
-	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Theme: customTheme}), 40, 10), space)
+	code := key(t, resize(t, newBlockTest(t, themeCode, Options{Theme: customTheme}), 40, 10), bKey)
 	return m.Render() + code.Render()
 }

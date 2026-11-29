@@ -26,7 +26,7 @@ func longCode() string {
 }
 
 func TestOpenTableIsAGrid(t *testing.T) {
-	m := key(t, newBlockTest(t, wideTable), space)
+	m := key(t, newBlockTest(t, wideTable), bKey)
 	got := m.Render()
 	for _, want := range []string{"name ", " | ", "-+-", "日本語", "果物", "  3"} {
 		if !strings.Contains(got, want) {
@@ -58,7 +58,7 @@ func TestOpenTableScrolls(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newBlockTest(t, tc.text)
 			m = resize(t, m, 30, 10)
-			m = key(t, m, space)
+			m = key(t, m, bKey)
 			for _, r := range tc.keys {
 				m, _ = send(t, m, press(r))
 			}
@@ -75,7 +75,7 @@ func TestOpenTableScrolls(t *testing.T) {
 
 func TestOpenCodeShowsNumbersAndCutsLongLines(t *testing.T) {
 	m := resize(t, newBlockTest(t, longCode()), 30, 10)
-	m = key(t, m, space)
+	m = key(t, m, bKey)
 	got := m.Render()
 	if !strings.Contains(got, "1 | func main() {") || !strings.Contains(got, "3 | }") {
 		t.Fatalf("line numbers:\n%s", got)
@@ -106,11 +106,11 @@ func TestHLKeepJumpingSentencesWhenNothingIsOpen(t *testing.T) {
 func TestOpenBlockLabelSaysWhatScrolls(t *testing.T) {
 	wide := "| " + strings.Repeat(strings.Repeat("x", 20)+" | ", 11) + "z |\n|" + strings.Repeat("---|", 12) + "\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n"
 	m := resize(t, newBlockTest(t, wide), 70, 10)
-	if got := key(t, m, space).Render(); !strings.Contains(got, "hjkl") {
+	if got := key(t, m, bKey).Render(); !strings.Contains(got, "hjkl") {
 		t.Errorf("a table wider than the screen should say how to scroll:\n%s", got)
 	}
 	m = resize(t, newBlockTest(t, "| a |\n|---|\n| 1 |\n"), 60, 10)
-	if got := key(t, m, space).Render(); strings.Contains(got, "hjkl") {
+	if got := key(t, m, bKey).Render(); strings.Contains(got, "hjkl") {
 		t.Errorf("a table that fits has nothing to scroll:\n%s", got)
 	}
 }
@@ -118,7 +118,7 @@ func TestOpenBlockLabelSaysWhatScrolls(t *testing.T) {
 func TestOpenBlockColors(t *testing.T) {
 	m := newBlockTest(t, "```go\nreturn 1 // x\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", Options{Color: true})
 	m = resize(t, m, 40, 10)
-	m = key(t, m, space)
+	m = key(t, m, bKey)
 	got := m.Render()
 	if !strings.Contains(got, "\x1b[") || stripSGR(got) == got {
 		t.Fatalf("color on should style the code:\n%q", got)
@@ -131,7 +131,7 @@ func TestOpenBlockColors(t *testing.T) {
 			t.Errorf("line of %d cells: %q", w, l)
 		}
 	}
-	m = key(t, key(t, m, space), space)
+	m = key(t, key(t, m, space), bKey)
 	if got := stripSGR(m.Render()); !strings.Contains(got, "a │ b") || !strings.Contains(got, "─┼─") {
 		t.Errorf("unicode table:\n%s", got)
 	}
@@ -139,7 +139,7 @@ func TestOpenBlockColors(t *testing.T) {
 
 func TestOpenBlockPlainIsASCIIAndUnstyled(t *testing.T) {
 	for _, src := range []string{longCode(), wideTable} {
-		m := key(t, resize(t, newBlockTest(t, src), 30, 10), space)
+		m := key(t, resize(t, newBlockTest(t, src), 30, 10), bKey)
 		got := m.Render()
 		if strings.Contains(got, "\x1b") {
 			t.Errorf("plain output has escapes:\n%q", got)
@@ -165,7 +165,7 @@ func TestOpenBlockGoldens(t *testing.T) {
 		{"table_narrow", wideTable, false, 12, 6},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			m := key(t, resize(t, newBlockTest(t, tc.src, Options{Color: tc.color}), tc.w, tc.h), space)
+			m := key(t, resize(t, newBlockTest(t, tc.src, Options{Color: tc.color}), tc.w, tc.h), bKey)
 			golden(t, "testdata/block_"+tc.name+".golden", m.Render()+"\n")
 		})
 	}
@@ -185,7 +185,7 @@ func TestScrollReachesTheEndBesideAPane(t *testing.T) {
 			m := newBlockTest(t, tc.src)
 			m = resize(t, m, 80, 12)
 			m.stats = true
-			m = key(t, m, space)
+			m = key(t, m, bKey)
 			if rows, width := m.readerSize(); width >= 80 {
 				t.Fatalf("the reader should be narrower than the screen, got %dx%d", width, rows)
 			}
@@ -209,11 +209,11 @@ func TestTableFitsBesideTreeAndInfo(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m := resize(t, newBlockTest(t, src, Options{Color: color}), 64, 14)
 			m.treeOpen, m.treeFocus, m.stats = true, true, true
-			m = key(t, resize(t, m, 64, 14), space)
+			m = atBlock(t, resize(t, m, 64, 14), 0)
 			if _, width := m.readerSize(); width >= 40 {
 				t.Fatalf("the reader should be narrow, got %d", width)
 			}
-			m = key(t, m, space)
+			m = key(t, m, bKey)
 			golden(t, "testdata/block_table_tree_info_"+name+".golden", m.Render()+"\n")
 		})
 	}
