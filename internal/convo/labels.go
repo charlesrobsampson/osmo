@@ -78,9 +78,12 @@ func (r *Recorder) Record(l Label) error {
 		return fmt.Errorf("encode label: %w", err)
 	}
 	if r.out == nil {
-		if r.out, err = r.open(); err != nil {
+		// Only on success: a failed open may answer a nil *os.File, which is not a nil r.out.
+		out, err := r.open()
+		if err != nil {
 			return fmt.Errorf("open labels: %w", err)
 		}
+		r.out = out
 	}
 	if _, err := r.out.Write(append(b, '\n')); err != nil {
 		return fmt.Errorf("write label: %w", err)

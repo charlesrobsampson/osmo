@@ -70,12 +70,6 @@ func with[V any](mp map[string]V, k string, v V) map[string]V {
 	return next
 }
 
-func without(mp map[string]bool, k string) map[string]bool {
-	next := maps.Clone(mp)
-	delete(next, k)
-	return next
-}
-
 func (m Model) labelTick() tea.Cmd {
 	if m.opts.Labeler == nil || m.opts.AssumeRightAfter <= 0 {
 		return nil
@@ -121,7 +115,8 @@ func (m *Model) label(v labelrec.Verdict) tea.Cmd {
 func (m Model) labeled(msg labeledMsg) Model {
 	st := ext[labelState](m, labelsExt)
 	if msg.source == labelrec.Assumed {
-		st.pending = without(st.pending, msg.key)
+		st.pending = maps.Clone(st.pending)
+		delete(st.pending, msg.key)
 	}
 	switch {
 	case msg.err != nil:

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -182,4 +183,29 @@ func TestOneValidLinePerLabel(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestAFileThatFailedToOpenIsOpenedAgain(t *testing.T) {
+	var s memorySink
+	failing := true
+	// os.OpenFile answers a nil *os.File with its error, which is not a nil io.WriteCloser.
+	open := func() (io.WriteCloser, error) {
+		if failing {
+			var none *os.File
+			return none, errors.New("permission denied")
+		}
+		return s.open()
+	}
+	r := NewRecorder(open, func() time.Time { return epoch }, true)
+	l := Label{Turn: 1, Verdict: Right, Source: Manual, Text: "t"}
+	if err := r.Record(l); err == nil {
+		t.Fatal("no error from a file that would not open")
+	}
+	failing = false
+	if err := r.Record(l); err != nil {
+		t.Fatalf("after the folder came back: %v", err)
+	}
+	if n := len(lines(t, &s)); n != 1 {
+		t.Errorf("%d lines, want 1", n)
+	}
 }
