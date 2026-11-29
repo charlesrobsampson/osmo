@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"pgregory.net/rapid"
+
 	"github.com/charlesrobsampson/osmo/doc"
 )
 
@@ -334,4 +336,116 @@ func BenchmarkGrow(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		e.Grow(d2)
 	}
+}
+
+func growing(t testing.TB, chunks ...string) (*doc.Growing, *doc.Document) {
+	t.Helper()
+	g := &doc.Growing{}
+	for _, c := range chunks {
+		g.Append(c)
+	}
+	return g, g.Snapshot()
+}
+
+func TestOpenDocumentStopsAtItsLastWord(t *testing.T) {
+	clk := NewFakeClock()
+	cfg := DefaultConfig()
+	cfg.WPM = 60
+	g, d := growing(t, "one two three ")
+	e := New(d, cfg, clk)
+
+	for want := 1; want <= 2; want++ {
+		res := runNext(context.Background(), e)
+		clk.WaitCreated(want)
+		clk.Advance(secs(1))
+		if r := <-res; r.pos != want || r.done || r.err != nil {
+			t.Fatalf("Next = %+v, want position %d", r, want)
+		}
+	}
+	// "three" is last, and nothing says it ends a sentence: it is shown for 1 s, not 3.
+	res := runNext(context.Background(), e)
+	clk.WaitCreated(3)
+	if got := clk.Pending(); len(got) != 1 || got[0] != secs(1) {
+		t.Fatalf("pending = %v, want [1s]", got)
+	}
+	clk.Advance(secs(1))
+	if r := <-res; r.pos != 2 || r.done || r.err != ErrAtHead {
+		t.Fatalf("Next = %+v, want ErrAtHead at position 2", r)
+	}
+	// Asking again does not wait again and does not move.
+	if pos, done, err := e.Next(context.Background()); pos != 2 || done || err != ErrAtHead {
+		t.Fatalf("Next again = %d %v %v, want ErrAtHead at 2", pos, done, err)
+	}
+
+	g.Append("four five ")
+	e.Grow(g.Snapshot())
+	res = runNext(context.Background(), e)
+	if r := <-res; r.pos != 3 || r.done || r.err != nil {
+		t.Fatalf("after words came Next = %+v, want position 3 at once", r)
+	}
+	if e.Pos() != 3 {
+		t.Fatalf("Pos = %d, want 3", e.Pos())
+	}
+}
+
+func TestClosingEndsTheWaitAtTheHead(t *testing.T) {
+	g, d := growing(t, "one two ")
+	e := New(d, DefaultConfig(), NewAutoClock())
+	e.Next(context.Background())
+	if _, _, err := e.Next(context.Background()); err != ErrAtHead {
+		t.Fatalf("err = %v, want ErrAtHead", err)
+	}
+	g.Close()
+	e.Grow(g.Snapshot())
+	if pos, done, err := e.Next(context.Background()); pos != 2 || !done || err != nil {
+		t.Fatalf("Next after close = %d %v %v, want done at 2", pos, done, err)
+	}
+}
+
+func TestOpenDocumentEndsASentenceByItsOwnText(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+		want time.Duration
+	}{
+		{"no punctuation", "one two ", secs(1)},
+		{"comma", "one two, ", secs(1.5)},
+		{"full stop", "one two. ", secs(2)},
+		{"full stop in a quote", "one \"two.\" ", secs(2)},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			_, d := growing(t, tt.text)
+			cfg := DefaultConfig()
+			cfg.WPM = 60
+			if got := New(d, cfg, NewAutoClock()).Delay(1); got != tt.want {
+				t.Fatalf("delay of the last word = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOpenDocumentPositionNeverRunsAheadOrBack(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		g := &doc.Growing{}
+		g.Append("a ")
+		e := New(g.Snapshot(), DefaultConfig(), NewAutoClock())
+		last := 0
+		for range rapid.IntRange(1, 40).Draw(t, "steps") {
+			switch rapid.IntRange(0, 2).Draw(t, "step") {
+			case 0:
+				g.Append(strings.Repeat("w ", rapid.IntRange(1, 4).Draw(t, "n")))
+				e.Grow(g.Snapshot())
+			default:
+				pos, done, err := e.Next(context.Background())
+				if done || (err != nil && err != ErrAtHead) {
+					t.Fatalf("Next = %d %v %v on an open document", pos, done, err)
+				}
+				if pos < last || pos >= e.Remaining(0).Words {
+					t.Fatalf("position %d after %d, with %d words", pos, last, e.Remaining(0).Words)
+				}
+				last = pos
+			}
+		}
+	})
 }
