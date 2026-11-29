@@ -72,6 +72,16 @@ to the surface is always a reviewed change to that file.
   It is the only mutable public type and is surface to keep stable: `convo` uses it,
   and so can a host that assembles its own sections. It is not safe for concurrent
   use.
+- `doc.Growing` is a document that gains words while it is read, for a host that shows
+  a turn as it is written. `Append` adds words to the last section (the append path is on `Growing`,
+  not on `Document`), `Section` starts a new level-1 section
+  and `Close` ends the turn; `Snapshot` returns an ordinary `Document`. A `Document` still
+  never changes, so it stays lock-free: a reader works on a snapshot and takes a later one
+  when words come. `Growing` is safe for one writer and any number of readers.
+  `Document.Open` is true for the snapshot of a growing document that is not closed, and
+  false for every other document. Until `Close`, a word counts only when white space
+  follows it, and the last sentence and paragraph may still be extended; after `Close` the
+  last snapshot is what `ParseText` makes of all the text, however it was cut into chunks.
 - `convo.Parse`, `Follower`, `Format`, `Turn`, `Problem`, `Result` (read through
   `Doc`, `Turns`, `TurnCount`, `Problems`, `Skipped`, `Adapter`) and `MaxInput`.
 - Speakers: `Turn.Speaker` is who spoke, in every mode (the name from the conversation,
@@ -148,6 +158,30 @@ r.Focus()
 - **Not in the component yet:** following a conversation and replying, the file explorer,
   capital marks across documents, `:set` and saving layouts (the command line answers that
   they are not available here).
+
+## Growing documents in a reader
+
+`reader.NewGrowing(opts)` makes a reader over a document that starts empty and open. The host
+feeds it with `Append(text)`, `Section(title)` and `Close()` (each returns a `tea.Cmd`, as `Seek`
+does), or from a command with `AppendMsg{ID, Text}`, `SectionMsg{ID, Title}` and
+`CloseMsg{ID}`, which a reader ignores unless the `ID` is its own. `examples/growing` is a
+host that does it.
+
+- The reader paces over the words that exist. At the last one it waits and shows a marker
+  (`…`, or `...` without color) and goes on at the same pace when words arrive. It never
+  runs ahead of what exists and never goes back. If words arrive faster than the pace it
+  lags behind them and skips nothing; the go-to-end key (`G`) jumps to the last word that
+  exists. Pivot, ticker, scroll and page all show the marker; a pane too short for it shows
+  it in the status line. The status line of an open document shows the words so far in
+  place of a percentage.
+- `Close` ends the wait: the reader shows the last word and stops like any document. It sends
+  no `DoneMsg` and never quits; the host decides what the end of a turn means.
+- `Options.Log` (nil is silent) hears the word count, how many words the reader has not
+  shown yet and whether the document is open, never any text.
+- A reader that was not made by `NewGrowing` ignores `Append`, `Section` and `Close`.
+- Each append takes a new snapshot and rebuilds the reader's timing tables, which is linear in
+  the words so far (about 30 ms at 50,000 words, around a millisecond at a few thousand):
+  give the reader a few words per message rather than one, for a very long turn.
 
 ## The user's own config and positions
 
@@ -240,7 +274,7 @@ any release, and a host should leave it nil.
 
 | | What | If it changes |
 |---|---|---|
-| Stable | The `Document` read methods and walks; the fields of `Word`, `Span`, `Heading` and `Block`; `Read`, `Load`, `Open`, `Parse*`, `Detect`, `FormatOf`; the errors that match with `errors.Is`; `Builder`; `convo.Parse`, `Follower`, speakers and `Turn`; `edit` and `edit/tea`; `reader.New`, `FromString`, `FromPath`, the `Model` methods (`Update`, `View`, `Render`, `SetSize`, `Focus`, `Blur`, `Focused`, `Pos`, `Seek`, `Heading`, `Needs`), the messages with their `ID`, `DirStore`, `UserOptions`, `UserStore`, `Options.Over`, and the rules in the embedding contract (the component never ends the program, never takes the terminal, and `New` never reads the home directory). | A break raises the minor version and the golden file shows it. |
+| Stable | The `Document` read methods and walks; the fields of `Word`, `Span`, `Heading` and `Block`; `Read`, `Load`, `Open`, `Parse*`, `Detect`, `FormatOf`; the errors that match with `errors.Is`; `Builder`; `Growing` and `Document.Open`; `convo.Parse`, `Follower`, speakers and `Turn`; `edit` and `edit/tea`; `reader.New`, `FromString`, `FromPath`, the `Model` methods (`Update`, `View`, `Render`, `SetSize`, `Focus`, `Blur`, `Focused`, `Pos`, `Seek`, `Heading`, `Needs`), `NewGrowing` with `Append`, `Section`, `Close`, `AppendMsg`, `SectionMsg` and `CloseMsg`, `Options.Log`, the messages with their `ID`, `DirStore`, `UserOptions`, `UserStore`, `Options.Over`, and the rules in the embedding contract (the component never ends the program, never takes the terminal, and `New` never reads the home directory). | A break raises the minor version and the golden file shows it. |
 | Grows | The fields of `Word` and the other value types; the fields of `Options`, `Theme` and `Pacing`; the actions a `Keys` override can name and the presets. A new field is not a break; a host that builds these values by position or compares them whole is. | A line in the release notes. |
 | May change | How text splits into words and sentences (store the text hash with a position); the wording of errors and of `Note`; the defaults of `EPUBLimits`; the shape of an agent transcript's records for an adapter other than `ClaudeCode`; what the keys do inside the reader. | Patch or minor release; no notice beyond the notes. |
 | No promise | `Options.OsmoProgramTune`, and everything under "What is not public". | Any release. |
