@@ -149,7 +149,7 @@ func TestTogglesShowAndHidePanes(t *testing.T) {
 	}{
 		{"i shows the stats", 'i', 'i', "speed 60 wpm"},
 		{"K shows the keys", 'K', 'K', "for all keys"},
-		{"t shows the tree", 't', 'o', ">*- One"},
+		{"t shows the tree", 't', 'o', ">*- - One"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -195,7 +195,7 @@ func TestTabClearsToggles(t *testing.T) {
 func TestPanesDropOnSmallScreens(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 40, 11), "cockpit")
 	got := m.Render()
-	for _, gone := range []string{"speed 60 wpm", ">*- One"} {
+	for _, gone := range []string{"speed 60 wpm", ">*- - One"} {
 		if strings.Contains(got, gone) {
 			t.Errorf("%q on a 40 column screen:\n%s", gone, got)
 		}
@@ -258,7 +258,7 @@ func TestSearchPromptTakesToggleKeys(t *testing.T) {
 
 func TestCockpitTreeLeavesHoldKeysToTheReader(t *testing.T) {
 	m := toPreset(t, newPresetModel(t, 80, 24), "cockpit")
-	if !strings.Contains(m.Render(), "*- One") {
+	if !strings.Contains(m.Render(), "*- - One") {
 		t.Fatalf("tree not shown:\n%s", m.Render())
 	}
 	if m.modal() {

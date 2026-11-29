@@ -53,10 +53,13 @@ type Model struct {
 	ext map[string]any // state of features that add no field here, see setExt
 
 	treeOpen  bool
-	treeFocus bool       // the tree has the keys; a tree a preset shows does not
-	tree      list       // the tree pane's list
-	treeItems []listItem // its items, from the document's headings or paragraphs
-	treeCur   int        // item last synced to, so a section change is noticed
+	treeFocus bool         // the tree has the keys; a tree a preset shows does not
+	tree      list         // the tree pane's list
+	treeItems []listItem   // its items, from the document's headings or paragraphs
+	treeCur   int          // item last synced to, so a section change is noticed
+	treeSeen  int          // item last checked for being inside a collapsed section
+	treeRows  []int        // the item each row of the tree stands for: collapsed sections hide theirs
+	folds     map[int]bool // the headings whose sections the tree shows collapsed
 
 	treeLabelCells int // cells of the longest item, for the column's width
 
@@ -98,9 +101,10 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
 	m.treeItems = treeItems(d)
-	m.treeLabelCells = widestLabel(m.treeItems)
-	m.tree = newList(m.treeItems)
-	m.treeCur = -2
+	m.tree = newList(nil)
+	m.treeCur, m.treeSeen = -2, -2
+	m.folds = foldsAt(d, opts.Marks.Folds)
+	m.rebuildTree()
 	if opts.Conversation != nil {
 		m = m.following(opts.Conversation, opts.Conversation.TurnCount())
 	}

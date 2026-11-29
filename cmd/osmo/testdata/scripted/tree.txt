@@ -29,9 +29,9 @@ Alpha
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
   [Tree]  Reader          #
->*- Alpha                 |
-  -- Beta                 |
-  -- Gamma                |
+>*- - Alpha               |
+  --   Beta               |
+  --   Gamma              |
                           |
                           |
                           |
@@ -55,9 +55,9 @@ Alpha
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
   [Tree]  Reader          #
- *- Alpha                 |
-> -- Beta                 |
-  -- Gamma                |
+ *- - Alpha               |
+> --   Beta               |
+  --   Gamma              |
                           |
                           |
                           |
@@ -81,9 +81,9 @@ Alpha
 alt=true mouse=1 keyboard={ReportEventTypes:true ReportAlternateKeys:false ReportAllKeysAsEscapeCodes:true ReportAssociatedText:true}
 a.md
   [Tree]  Reader          #
-  - Alpha                 |
->*-- Beta                 |
-  -- Gamma                |
+  - - Alpha               |
+>*--   Beta               |
+  --   Gamma              |
                           |
                           |
                           |

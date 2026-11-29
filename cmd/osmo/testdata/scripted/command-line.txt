@@ -177,7 +177,7 @@ core
 explore
   E explore
 
-follow
+fold
 Alpha
 450 wpm · 0% · 0:05 left
 ? or esc closes · 0%

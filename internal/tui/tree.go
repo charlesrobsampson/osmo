@@ -127,13 +127,22 @@ func (m *Model) closeTree() {
 // section changes the selection and window follow it.
 func (m *Model) syncTree() {
 	cur := currentItem(m.treeItems, m.engine.Pos())
+	if cur != m.treeSeen {
+		// Reading on inside a collapsed section keeps it collapsed; arriving
+		// in one from elsewhere opens it so the marker is on screen.
+		if row := m.rowOf(cur); row >= 0 && m.treeRows[row] != cur && row != m.rowOf(m.treeSeen) {
+			m.expandAbove(cur)
+		}
+		m.treeSeen = cur
+	}
 	if cur == m.treeCur {
 		return
 	}
 	m.treeCur = cur
-	m.tree = m.tree.Highlight(cur)
-	if cur >= 0 {
-		m.tree = m.tree.Center(cur)
+	row := m.rowOf(cur)
+	m.tree = m.tree.Highlight(row)
+	if row >= 0 {
+		m.tree = m.tree.Center(row)
 	}
 }
 
@@ -156,6 +165,11 @@ func (m Model) treeKey(name string) (Model, bool) {
 		m.tree = m.tree.Move(-max(m.matcher.Typed(), 1))
 	case "enter":
 		m.openTreeItem()
+	case "x":
+		if m.keymap["x"] != "" {
+			return m, false // the user's own binding of x wins
+		}
+		m.foldAction(keys.FoldToggle)
 	case "esc":
 		m.closeTree()
 	default:
