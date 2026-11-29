@@ -522,6 +522,7 @@ func TestConverseCommandThatCannotRunSaysWhy(t *testing.T) {
 			r := &streamRun{t: t, real: true}
 			stderr, code := r.run(append([]string{"--"}, tt.cmd...), func(d *driver, _ *pipeAgent) {
 				d.until("the reason", has(tt.want))
+				d.until("the end of the stream", has("ended")) // the reason is kept before the stream ends
 			})
 			if code != 0 {
 				t.Fatalf("code %d", code)
