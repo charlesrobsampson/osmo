@@ -15,15 +15,10 @@ import (
 // as the keys an action has: the same form a config file's bind uses.
 func presets() map[string]map[Action][]string {
 	return map[string]map[Action][]string{
-		"home": nil,
-		"vim": {
-			HeadingNext:  {"w"},
-			HeadingPrev:  {"b"},
-			BlockView:    {"B"},
-			SentencePrev: {"h", "("},
-			SentenceNext: {"l", ")"},
-			Quit:         {"q", "Z Z", "ctrl+c"},
-		},
+		"home":  nil,
+		"lefty": lefty(),
+		"thumb": thumb(),
+		"vim":   vim(),
 	}
 }
 

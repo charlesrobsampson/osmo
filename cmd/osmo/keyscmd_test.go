@@ -36,7 +36,7 @@ func TestKeysCommand(t *testing.T) {
 		{name: "prefix clash", config: `{"keys": {"bind": {"search": ["g"]}}}`,
 			wantCode: 1, wantErr: []string{`"g" (search) is the start of "g g" (top)`}},
 		{name: "unknown preset", config: `{"keys": {"preset": "emacs"}}`,
-			wantCode: 1, wantErr: []string{`unknown preset "emacs"`, "home, vim"}},
+			wantCode: 1, wantErr: []string{`unknown preset "emacs"`, "home, lefty, thumb, vim"}},
 		{name: "unknown action", config: `{"keys": {"bind": {"frob": ["x"]}}}`,
 			wantCode: 1, wantErr: []string{`unknown action "frob"`}},
 		{name: "config error names file and line", config: "{\n\"keys\": {\"bind\": {\"quit\": \"q\"}}}",
