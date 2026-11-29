@@ -74,7 +74,7 @@ func groupHead(group string) string {
 	case replyGroup:
 		return "Replying to a turn in a followed conversation."
 	case labelsGroup:
-		return "Labels on ? marks. Nothing is recorded without a key press, or assume_right_after."
+		return "Labels on ? marks. Nothing is kept unless you give one."
 	}
 	return "What the reader does when it comes to each kind of block."
 }
