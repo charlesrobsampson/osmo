@@ -22,6 +22,9 @@ func groupEntry(group string) string {
 	if group == replyGroup {
 		return "reply setting"
 	}
+	if group == labelsGroup {
+		return "label setting"
+	}
 	return "block kind"
 }
 
@@ -136,7 +139,7 @@ func readObject(dec *json.Decoder, text []byte, prefix string, cfg *Config) erro
 			}
 			continue
 		}
-		if key == blocksGroup || key == colorsGroup || key == replyGroup {
+		if key == blocksGroup || key == colorsGroup || key == replyGroup || key == labelsGroup {
 			if open, err := dec.Token(); err != nil {
 				return syntaxError(text, err, key)
 			} else if open != json.Delim('{') {

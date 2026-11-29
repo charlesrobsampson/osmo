@@ -42,7 +42,7 @@ func TestMatcherSequences(t *testing.T) {
 	step("g", Pending, "")
 	step("g", Match, Top)
 	step("g", Pending, "")
-	step("x", NoMatch, "")   // g then x: reset, x is unbound
+	step("v", NoMatch, "")   // g then v: reset, v is unbound
 	step("G", Match, Bottom) // nothing left pending
 	step("g", Pending, "")
 	step("q", Match, Quit) // the broken prefix is dropped, q is retried alone
@@ -68,7 +68,7 @@ func TestMatcherFromData(t *testing.T) {
 
 func TestMatcherNamedKeysAreNotPrefixes(t *testing.T) {
 	m := NewMatcher(Home())
-	for _, k := range []string{"c", "x", "Q", "p", "v"} {
+	for _, k := range []string{"Q", "p", "v", "V"} {
 		if res, _ := m.Feed(k); res != NoMatch {
 			t.Errorf("Feed(%q) = %v, want NoMatch", k, res)
 		}

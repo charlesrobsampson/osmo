@@ -168,9 +168,9 @@ func (m Model) treeKey(name string) (Model, bool) {
 		m.tree = m.tree.Move(-max(m.matcher.Typed(), 1))
 	case "enter":
 		m.openTreeItem()
-	case "x":
-		if m.keymap["x"] != "" {
-			return m, false // the user's own binding of x wins
+	case "-":
+		if m.keymap["-"] != "" {
+			return m, false // the user's own binding wins
 		}
 		m.foldAction(keys.FoldToggle)
 	case "esc":

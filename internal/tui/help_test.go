@@ -36,10 +36,10 @@ func TestHelpFollowsTheKeymap(t *testing.T) {
 	m := newPresetModel(t, 100, 140)
 	km := keys.Home()
 	delete(km, "d")
-	km["x"] = keys.Peek
+	km["u"] = keys.Peek
 	m, _ = send(t, m.WithKeymap(km), press('?'))
 	got := m.Render()
-	if !strings.Contains(got, "x peek") || !strings.Contains(got, "x next level") || strings.Contains(got, "d next level") {
+	if !strings.Contains(got, "u peek") || !strings.Contains(got, "u next level") || strings.Contains(got, "d next level") {
 		t.Errorf("rebinding not shown:\n%s", got)
 	}
 }

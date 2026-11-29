@@ -152,7 +152,7 @@ func TestStartAtHeading(t *testing.T) {
 func TestTwoReadersShareNothing(t *testing.T) {
 	clk := newClock()
 	a := sized(t, Options{ID: "a", Clock: clk, WPM: 60}, guide)
-	b := sized(t, Options{ID: "b", Clock: clk, WPM: 60, Keys: map[string][]string{"quit": {"x"}}}, guide)
+	b := sized(t, Options{ID: "b", Clock: clk, WPM: 60, Keys: map[string][]string{"quit": {"u"}}}, guide)
 	a.Focus()
 	b.Focus()
 	ha, hb := newHost(t, a), newHost(t, b)
@@ -186,9 +186,9 @@ func TestTwoReadersShareNothing(t *testing.T) {
 	if len(hb.got(DoneMsg{})) != 0 {
 		t.Error("q quit reader b, which rebound quit to x")
 	}
-	hb.press("x")
+	hb.press("u")
 	if len(hb.got(DoneMsg{})) != 1 {
-		t.Error("x did not quit reader b")
+		t.Error("u did not quit reader b")
 	}
 	if ha2 := sized(t, Options{}, guide); ha2.in.Pos() != 0 {
 		t.Error("a new reader did not start fresh")

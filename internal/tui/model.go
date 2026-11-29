@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"strings"
@@ -25,6 +26,7 @@ type saveTickMsg struct{ owner *timing.Engine }
 type advanceMsg struct {
 	owner *timing.Engine // the model that asked: a host hands every message to every model
 	gen   int
+	grows int
 	pos   int
 	done  bool
 	err   error
@@ -39,6 +41,9 @@ type Model struct {
 
 	width, height int
 	playing       bool
+	atHead        bool // playing, and every word that exists was shown: waiting for more
+	grows         int  // snapshots taken in so far; a wait that began before the last one may have missed words
+	headGrows     int  // grows when the wait for more words began
 	gen           int
 	cancel        context.CancelFunc
 
@@ -139,7 +144,7 @@ func (m Model) Init() tea.Cmd {
 	if m.opts.Save == nil && m.opts.SaveMarks == nil {
 		save = nil
 	}
-	return tea.Batch(save, m.waitFeed())
+	return tea.Batch(save, m.waitFeed(), m.labelTick())
 }
 
 func (m Model) saveTick() tea.Cmd {
@@ -179,6 +184,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		nm, draw := nm.syncImage()
 		if draw != nil {
 			cmd = tea.Batch(cmd, draw)
+		}
+		if nm.atHead && (nm.grows != nm.headGrows || nm.engine.Pos()+1 < nm.doc.WordCount() || !nm.doc.Open()) {
+			nm.atHead = false // a jump back, or words that came: no wait is running to carry on
+			cmd = tea.Batch(cmd, nm.wait())
 		}
 		return nm, cmd
 	}
@@ -224,6 +233,12 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.editorDone(msg)
 	case repliedMsg:
 		return m.replied(msg), nil
+	case GrowMsg:
+		return m.grown(msg)
+	case labeledMsg:
+		return m.labeled(msg), nil
+	case labelTickMsg:
+		return m.dueLabels()
 	case saveTickMsg:
 		m.save()
 		return m, m.saveTick()
@@ -231,6 +246,13 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.holdTick(msg)
 	case advanceMsg:
 		if !m.playing || msg.gen != m.gen {
+			return m, nil
+		}
+		if errors.Is(msg.err, timing.ErrAtHead) {
+			if msg.grows != m.grows || m.engine.Pos()+1 < m.doc.WordCount() || !m.doc.Open() {
+				return m, m.wait() // the words came while the answer was on its way
+			}
+			m.atHead, m.headGrows = true, m.grows
 			return m, nil
 		}
 		if msg.err != nil || msg.done {
@@ -256,6 +278,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // delay not yet spent, so resuming does not start the word over.
 func (m *Model) stop() {
 	m.playing = false
+	m.atHead = false
 	m.gen++
 	if m.cancel != nil {
 		m.cancel()
@@ -271,10 +294,10 @@ func (m *Model) wait() tea.Cmd {
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancel = cancel
 	m.gen++
-	gen, e := m.gen, m.engine
+	gen, grows, e := m.gen, m.grows, m.engine
 	return func() tea.Msg {
 		pos, done, err := e.Next(ctx)
-		return advanceMsg{owner: e, gen: gen, pos: pos, done: done, err: err}
+		return advanceMsg{owner: e, gen: gen, grows: grows, pos: pos, done: done, err: err}
 	}
 }
 
@@ -334,6 +357,10 @@ func ownerOf(msg tea.Msg) (*timing.Engine, bool) {
 	case blockBeatMsg:
 		return msg.owner, true
 	case saveTickMsg:
+		return msg.owner, true
+	case labeledMsg:
+		return msg.owner, true
+	case labelTickMsg:
 		return msg.owner, true
 	case copiedMsg:
 		return msg.owner, true

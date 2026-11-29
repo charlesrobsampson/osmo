@@ -285,20 +285,20 @@ func TestQueryShowsTheValue(t *testing.T) {
 func TestMap(t *testing.T) {
 	m, _ := cmdModel(t, Options{})
 
-	m, _ = command(t, m, "map quit x")
+	m, _ = command(t, m, "map quit u")
 	if _, cmd := send(t, m, press('q')); cmd != nil {
-		t.Error("q still quits after quit was moved to x")
+		t.Error("q still quits after quit was moved to u")
 	}
-	_, cmd := send(t, m, press('x'))
+	_, cmd := send(t, m, press('u'))
 	if cmd == nil {
-		t.Fatal("x does not quit")
+		t.Fatal("u does not quit")
 	}
 	if _, ok := cmd().(tea.QuitMsg); !ok {
-		t.Error("x did not return the quit message")
+		t.Error("u did not return the quit message")
 	}
 
 	m, _ = command(t, m, "map quit")
-	if got := message(m); !strings.Contains(got, "quit: x") {
+	if got := message(m); !strings.Contains(got, "quit: u") {
 		t.Errorf("status %q does not list the keys of quit", got)
 	}
 
@@ -437,7 +437,7 @@ func TestMessageClearsAtTheNextKey(t *testing.T) {
 	if message(m) == "" {
 		t.Fatal("no message")
 	}
-	m, _ = send(t, m, press('x'))
+	m, _ = send(t, m, press('u'))
 	if got := message(m); strings.Contains(got, "mode=") {
 		t.Errorf("message stayed: %q", got)
 	}
@@ -452,7 +452,7 @@ func TestWithoutSettings(t *testing.T) {
 	if m.engine.Config().WPM != timing.DefaultConfig().WPM {
 		t.Error("the speed changed")
 	}
-	m, _ = command(t, m, "map quit x")
+	m, _ = command(t, m, "map quit u")
 	if _, ok := m.keymap["x"]; ok {
 		// map needs no host: it works on the model's own keymap
 		return

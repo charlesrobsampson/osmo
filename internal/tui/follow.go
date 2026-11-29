@@ -171,6 +171,9 @@ func followNote(m Model) string {
 	if n := ext[replyState](m, replyExt).note; n != "" {
 		notes = append(notes, n)
 	}
+	if n := ext[labelState](m, labelsExt).note; n != "" {
+		notes = append(notes, sectionRow(n, m.width))
+	}
 	if st.file != "" {
 		notes = append(notes, "following "+st.file)
 	}

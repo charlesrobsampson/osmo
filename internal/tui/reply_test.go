@@ -241,7 +241,7 @@ func TestReplyPausesTheReader(t *testing.T) {
 }
 
 func TestReplyKeyCanBeRebound(t *testing.T) {
-	km, err := keys.FromConfig("home", map[string][]string{"reply": {"x"}})
+	km, err := keys.FromConfig("home", map[string][]string{"reply": {"u"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestReplyKeyCanBeRebound(t *testing.T) {
 	if len(r.editor.reqs) != 0 {
 		t.Error("the old key still replies")
 	}
-	r.m, _ = typeKeys(t, r.m, "x")
+	r.m, _ = typeKeys(t, r.m, "u")
 	if len(r.editor.reqs) != 1 {
 		t.Error("the new key does not reply")
 	}

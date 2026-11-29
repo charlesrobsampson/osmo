@@ -2,12 +2,20 @@ package timing
 
 import (
 	"context"
+	"errors"
 	"math"
 	"sync"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/doc"
 )
+
+// ErrAtHead is what Next returns when the last word of an open document has been
+// shown for its whole delay and there is no word after it yet. The position stays
+// on that word. Call Next again once Grow has brought more words: the next one
+// is then reached at once, and shown for its own delay. Once the document is
+// closed Next ends the text as usual.
+var ErrAtHead = errors.New("no more words yet")
 
 // Left is what remains of a text from some position.
 type Left struct {
@@ -203,6 +211,9 @@ func (e *Engine) Remaining(pos int) Left {
 // once the position is the end of the text; at the end Next returns at once
 // without moving.
 //
+// An open document has no end yet, so Next never moves past its last word: when
+// that word's delay is spent it returns ErrAtHead.
+//
 // If ctx is cancelled, Next returns ctx.Err() with the position unchanged and
 // remembers how much of the word's delay was spent, so a later Next carries on
 // from there.
@@ -215,8 +226,11 @@ func (e *Engine) Next(ctx context.Context) (pos int, done bool, err error) {
 	for {
 		n := e.doc.WordCount()
 		if e.pos >= n {
-			pos = e.pos
+			pos, open := e.pos, e.doc.Open()
 			e.mu.Unlock()
+			if open {
+				return pos, false, ErrAtHead
+			}
 			return pos, true, nil
 		}
 		full := e.delays[e.pos]
@@ -246,6 +260,12 @@ func (e *Engine) Next(ctx context.Context) (pos int, done bool, err error) {
 				return pos, false, nil
 			}
 			e.part = 0
+			if e.pos+1 >= n && e.doc.Open() {
+				e.frac = 0
+				pos = e.pos
+				e.mu.Unlock()
+				return pos, false, ErrAtHead
+			}
 			e.pos++
 			pos, done = e.pos, e.pos >= n
 			e.mu.Unlock()

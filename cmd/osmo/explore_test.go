@@ -145,9 +145,9 @@ func TestPickingAnotherFileSavesTheOldPlaceAndReadsIt(t *testing.T) {
 
 func TestUnsavedKeysSurviveTheRoundTrip(t *testing.T) {
 	r := newExploreRun(t, "a.md",
-		func(tea.Model) []tea.Msg { return append(line("map explore x"), ch('x')) },
+		func(tea.Model) []tea.Msg { return append(line("map explore u"), ch('u')) },
 		func(tea.Model) []tea.Msg { return []tea.Msg{esc} },
-		func(tea.Model) []tea.Msg { return []tea.Msg{ch('x')} },
+		func(tea.Model) []tea.Msg { return []tea.Msg{ch('u')} },
 	)
 	if len(r.screens) < 4 {
 		t.Fatalf("started %d screens, want the remapped key to leave twice", len(r.screens))
@@ -176,9 +176,9 @@ func TestExploreHasNoFolderForPipedText(t *testing.T) {
 
 func TestPickingTheOpenDocumentIsAWayBackToo(t *testing.T) {
 	r := newExploreRun(t, "a.md",
-		func(tea.Model) []tea.Msg { return append(line("map explore x"), ch('x')) },
+		func(tea.Model) []tea.Msg { return append(line("map explore u"), ch('u')) },
 		func(tea.Model) []tea.Msg { return []tea.Msg{enter} },
-		func(tea.Model) []tea.Msg { return []tea.Msg{ch('x')} },
+		func(tea.Model) []tea.Msg { return []tea.Msg{ch('u')} },
 	)
 	if len(r.screens) < 4 {
 		t.Fatalf("started %d screens: the remapped key was lost after enter on the open document", len(r.screens))

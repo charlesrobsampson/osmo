@@ -98,20 +98,20 @@ func TestReturnedSessionKeepsUnsavedChanges(t *testing.T) {
 	fs := newFileSettings()
 	opts := Options{Path: "/docs/a.md", Settings: fs, Explore: host.explore}
 	m := titled(t, 80, 10, opts)
-	m, _ = command(t, m, "map explore x")
+	m, _ = command(t, m, "map explore u")
 	m, _ = send(t, m, press('t'))
 	m, _ = command(t, m, "move tree right")
 	before := treeRows(m.Render())
-	m, _ = send(t, m, press('x'))
+	m, _ = send(t, m, press('u'))
 	if len(host.asked) != 1 {
-		t.Fatalf("x asked the host %d times, want 1", len(host.asked))
+		t.Fatalf("u asked the host %d times, want 1", len(host.asked))
 	}
 
 	back := titled(t, 80, 10, opts).WithSession(host.asked[0].Session)
 	if got := treeRows(back.Render()); got != before {
 		t.Errorf("the tree after the round trip is not where it was moved:\n%s\nwant:\n%s", got, before)
 	}
-	back, _ = send(t, back, press('x'))
+	back, _ = send(t, back, press('u'))
 	if len(host.asked) != 2 {
 		t.Error("the remapped key is gone after the round trip")
 	}
