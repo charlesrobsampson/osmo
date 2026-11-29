@@ -92,7 +92,7 @@ func TestLabelHoldsTheTurn(t *testing.T) {
 		t.Fatalf("recorded %d labels", len(book.got))
 	}
 	l := book.got[0]
-	if l.ID != "a1" || l.Turn != 1 || l.Source != labelrec.Manual || !strings.Contains(l.Text, "Shall I commit them?") || strings.Contains(l.Text, "Fix the build") {
+	if l.ID != "a1" || l.Turn != 1 || l.Source != labelrec.Manual || l.Text != "I changed two files. Shall I commit them?" {
 		t.Errorf("label %+v", l)
 	}
 }

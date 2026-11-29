@@ -121,7 +121,7 @@ func TestLabelFileEndToEnd(t *testing.T) {
 					t.Errorf("line %v", l)
 				}
 				text, _ := l["text"].(string)
-				if has := strings.Contains(text, "Shall I delete it?"); has != tt.text {
+				if has := strings.Contains(text, "Shall I delete it?"); has != tt.text || strings.Contains(text, "from:") {
 					t.Errorf("text %q, want it kept: %v", text, tt.text)
 				}
 			}

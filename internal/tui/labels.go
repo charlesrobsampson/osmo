@@ -3,6 +3,7 @@ package tui
 import (
 	"maps"
 	"strconv"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -66,7 +67,9 @@ func (m Model) labelTick() tea.Cmd {
 }
 
 func (m Model) record(i int, t convo.Turn, v labelrec.Verdict, src labelrec.Source) tea.Cmd {
-	l := labelrec.Label{Turn: i, ID: t.ID, Verdict: v, Source: src, Text: m.spanText(t.Words, true)}
+	// "from: name" is what osmo adds to say who spoke, not part of the turn.
+	text := strings.TrimPrefix(m.spanText(t.Words, true), "from: "+t.Speaker+"\n\n")
+	l := labelrec.Label{Turn: i, ID: t.ID, Verdict: v, Source: src, Text: text}
 	owner, labeler, key := m.engine, m.opts.Labeler, turnKey(i, t)
 	return func() tea.Msg {
 		return labeledMsg{owner: owner, key: key, verdict: v, source: src, err: labeler.Record(l)}
