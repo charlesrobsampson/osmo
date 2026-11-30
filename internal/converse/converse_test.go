@@ -339,3 +339,38 @@ func TestPipedAdapterShowsTheReplyBeforeTheAnswerToIt(t *testing.T) {
 		t.Errorf("conversation %q, want %q", got, want)
 	}
 }
+
+func TestPipedAdapterSaysWhenTheAgentDidNotGetTheReply(t *testing.T) {
+	agent := &stuckAgent{}
+	agent.out, agent.outW = io.Pipe()
+	agent.inR, agent.inW = io.Pipe() // nobody reads inR: a write blocks
+	clk := timing.NewFakeClock()
+	a, err := NewPiped("agent | convert", func(string) (Process, error) { return (*stuckProc)(agent), nil }, clk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	lines := make(chan string, 8)
+	go func() {
+		sc := bufio.NewScanner(a.Input().Reader)
+		for sc.Scan() {
+			if sc.Text() != "" {
+				lines <- sc.Text()
+			}
+		}
+	}()
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("hello") }()
+	clk.WaitCreated(1)
+	clk.Advance(SendTimeout)
+	if err := <-sent; err == nil || !strings.Contains(err.Error(), "not reading") {
+		t.Fatalf("Send returned %v, want the agent is not reading", err)
+	}
+	var got []string
+	for len(got) < 4 {
+		got = append(got, <-lines)
+	}
+	if want := []string{"=== user ===", "hello", "=== note ===", "The agent did not get that reply."}; !slices.Equal(got, want) {
+		t.Errorf("conversation %q, want %q", got, want)
+	}
+}

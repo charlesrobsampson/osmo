@@ -40,7 +40,7 @@ func agent(args []string, in io.Reader, out io.Writer) error {
 	if _, err := fmt.Fprintf(out, "say %s\nend\n", greeting); err != nil {
 		return err
 	}
-	sc := bufio.NewScanner(in)
+	sc := newScanner(in)
 	for sc.Scan() {
 		if _, err := fmt.Fprintf(out, "say You said: %s\nend\n", sc.Text()); err != nil {
 			return err
@@ -50,7 +50,7 @@ func agent(args []string, in io.Reader, out io.Writer) error {
 }
 
 func adapt(in io.Reader, out io.Writer) error {
-	sc := bufio.NewScanner(in)
+	sc := newScanner(in)
 	open := false
 	for sc.Scan() {
 		line := sc.Text()
@@ -74,4 +74,11 @@ func adapt(in io.Reader, out io.Writer) error {
 		}
 	}
 	return sc.Err()
+}
+
+// newScanner reads lines up to 10 MB, far past a pasted reply.
+func newScanner(r io.Reader) *bufio.Scanner {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(nil, 10<<20)
+	return sc
 }

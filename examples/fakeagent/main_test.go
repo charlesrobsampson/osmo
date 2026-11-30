@@ -45,6 +45,8 @@ func TestTheScriptedAgentThroughItsAdapterIsAConversation(t *testing.T) {
 			[]string{"=== agent ===", "Resuming s1."}},
 		{"a reply is answered in a new turn", nil, []string{"hello  there"},
 			[]string{"=== agent ===", "Hello from fakeagent.", "=== user ===", "hello there", "=== agent ===", "You said: hello there"}},
+		{"a reply of 200000 characters", nil, []string{strings.Repeat("x", 200000)},
+			[]string{"=== agent ===", "Hello from fakeagent.", "=== user ===", strings.Repeat("x", 200000), "=== agent ===", "You said: " + strings.Repeat("x", 200000)}},
 		{"two replies", nil, []string{"one", "two"},
 			[]string{"=== agent ===", "Hello from fakeagent.", "=== user ===", "one", "=== agent ===", "You said: one", "=== user ===", "two", "=== agent ===", "You said: two"}},
 	}
@@ -58,6 +60,7 @@ func TestTheScriptedAgentThroughItsAdapterIsAConversation(t *testing.T) {
 			shown := make(chan string, 64)
 			go func() {
 				sc := bufio.NewScanner(a.Input().Reader)
+				sc.Buffer(nil, 1<<20)
 				for sc.Scan() {
 					if sc.Text() != "" {
 						shown <- sc.Text()
