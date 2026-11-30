@@ -9,10 +9,10 @@ Prints what completes `prefix`, one candidate per line, plain text, no color. No
 | | |
 |---|---|
 | `--slash` | the slash commands and skills the agent said it has, as `/name`. Commands that only work in the agent's own terminal screen are left out |
-| `--file` | the files and folders of the current folder that start with `prefix`; a leading `@` is kept, folders end in `/`, hidden entries only for a prefix that starts with a dot, at most 200 |
+| `--file` | the files and folders of the current folder that start with `prefix`; a leading `@` is kept, folders end in `/`, hidden entries only for a prefix that starts with a dot, names with a space are left out (a mention would split at the space), at most 200 |
 | neither | `--slash` when the prefix starts with `/`, else `--file` |
 
-`osmo agent` records what the agent said in its `init` event (it comes with every turn) in `agent-session.json` in the state directory, replacing the last one. The commands you are offered are those of the newest session that ran, wherever it ran. Nothing in the file is ever the text of a conversation.
+`osmo agent` records what the agent said in its `init` event (it comes with every turn) in `agent-session.json` in the state directory, replacing the last one when the agent's commands or skills change. The commands you are offered are those of the newest session that ran, wherever it ran. Nothing in the file is ever the text of a conversation.
 
 ## Vim and Neovim
 

@@ -145,10 +145,14 @@ func (l *streamJSON) Interrupt() error {
 
 // initialized keeps what an init event says. The lock is held.
 func (l *streamJSON) initialized(e event) {
+	was := l.info
 	l.info = Info{SessionID: e.SessionID, Model: e.Model, PermissionMode: e.PermissionMode,
 		SlashCommands: e.SlashCommands, Skills: e.Skills, Tools: e.Tools, TerminalCommands: e.TerminalSlashCommands}
 	l.publish()
-	if l.onInfo != nil {
+	// Only when what the agent can do changed: the host may write a file, and
+	// init comes with every turn.
+	if l.onInfo != nil && !(slices.Equal(was.SlashCommands, l.info.SlashCommands) && slices.Equal(was.Skills, l.info.Skills) &&
+		slices.Equal(was.TerminalCommands, l.info.TerminalCommands)) {
 		l.onInfo(l.info)
 	}
 	l.notify(nil)

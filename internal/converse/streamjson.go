@@ -28,8 +28,8 @@ type StreamOptions struct {
 	Log *slog.Logger
 	// Thinking shows the agent's thinking from the start.
 	Thinking bool
-	// OnInfo is called with the agent's info each time it says it, with the
-	// conversation locked: it must be quick. Nil does nothing.
+	// OnInfo is called with the agent's info when what it can do (commands,
+	// skills) changes, with the conversation locked: it must be quick. Nil does nothing.
 	OnInfo func(Info)
 	// Preload is conversation text in the plain text form, shown before the
 	// agent speaks.
@@ -420,7 +420,7 @@ func (l *streamJSON) Send(text string) error {
 	}
 	l.mu.Lock()
 	open := l.ask
-	if name, _, _ := strings.Cut(strings.TrimPrefix(text, "/"), " "); strings.HasPrefix(text, "/") && (open == nil || interrupt) &&
+	if name := strings.TrimPrefix(strings.Fields(text)[0], "/"); strings.HasPrefix(text, "/") && (open == nil || interrupt) &&
 		slices.Contains(l.info.TerminalCommands, name) {
 		l.mu.Unlock()
 		return fmt.Errorf("/%s only works in the interactive Claude Code", name)

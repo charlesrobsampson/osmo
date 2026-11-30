@@ -3,6 +3,7 @@ package tui
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -214,7 +215,8 @@ func (m Model) complete(line string) (string, []string) {
 	common := candidates[0]
 	for _, c := range candidates[1:] {
 		for !strings.HasPrefix(c, common) {
-			common = common[:len(common)-1]
+			_, size := utf8.DecodeLastRuneInString(common)
+			common = common[:len(common)-size]
 		}
 	}
 	return line[:start] + common, candidates

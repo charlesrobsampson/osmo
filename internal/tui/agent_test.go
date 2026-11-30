@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -373,5 +374,29 @@ func TestReaderWithoutAnAgentKeepsItsStatusRow(t *testing.T) {
 	s := newFollow(t, followStart, Options{Reply: &memReplier{}})
 	if got := s.screen(); strings.Contains(got, "default") || strings.Contains(got, " · opus") {
 		t.Errorf("status row shows an agent:\n%s", got)
+	}
+}
+
+func TestTabCutsTheSharedStartAtACharacterNotAByte(t *testing.T) {
+	for _, tt := range []struct{ name, typed string }{{"commands", "/"}, {"paths", "@"}} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newAgentSession(t)
+			s.agent.info.SlashCommands = []string{"é1", "è2"}
+			s.m.opts.Files = func(string) []string { return []string{"@é1", "@è2"} }
+			s.key("I")
+			s.typed(tt.typed)
+			s.press(keyTabPress)
+			got := s.screen()
+			if strings.ContainsRune(got, '\uFFFD') || !strings.Contains(got, "reply> "+tt.typed+"_") || !strings.Contains(got, "é1  ") && !strings.Contains(got, "è2") {
+				t.Errorf("screen after Tab:\n%s", got)
+			}
+			s.typed("é1")
+			s.settle(s.press(keyEnterPress))
+			for _, sent := range s.rep.sent {
+				if !utf8.ValidString(sent) {
+					t.Errorf("sent invalid UTF-8: %q", sent)
+				}
+			}
+		})
 	}
 }

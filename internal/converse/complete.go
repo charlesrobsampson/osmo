@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 // MaxFileCandidates is the most files Files lists.
@@ -29,7 +30,7 @@ func Slash(info Info, prefix string) []string {
 // Files lists the files and folders in fsys that complete prefix, a path from
 // the folder fsys is rooted at with an optional leading @, which the
 // candidates keep. Folders end in a slash. Hidden entries only come up for a
-// prefix that starts with a dot. At most limit are listed.
+// prefix that starts with a dot, and names with a space are left out. At most limit are listed.
 func Files(fsys fs.FS, prefix string, limit int) []string {
 	at := ""
 	if strings.HasPrefix(prefix, "@") {
@@ -46,7 +47,8 @@ func Files(fsys fs.FS, prefix string, limit int) []string {
 	var out []string
 	for _, e := range entries {
 		name := e.Name()
-		if !strings.HasPrefix(name, base) || strings.HasPrefix(name, ".") && !strings.HasPrefix(base, ".") {
+		// A name with a space would read as two words in a mention.
+		if !strings.HasPrefix(name, base) || strings.HasPrefix(name, ".") && !strings.HasPrefix(base, ".") || strings.ContainsFunc(name, unicode.IsSpace) {
 			continue
 		}
 		if e.IsDir() {

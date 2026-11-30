@@ -203,6 +203,8 @@ func TestSendRefusesCommandsThatOnlyWorkInTheTerminalScreen(t *testing.T) {
 		refusal     string
 	}{
 		{"terminal only", "/doctor", "", "/doctor only works in the interactive Claude Code"},
+		{"newline after it", "/doctor\nplease", "", "/doctor only works in the interactive Claude Code"},
+		{"tab after it", "/doctor\targs", "", "/doctor only works in the interactive Claude Code"},
 		{"with words after it", "/color red now", "", "/color only works in the interactive Claude Code"},
 		{"interrupt then terminal only", "!/doctor", "", "/doctor only works in the interactive Claude Code"},
 		{"other slash command as typed", "/compact keep the plan", "/compact keep the plan", ""},
@@ -316,5 +318,19 @@ func TestAPermissionWithoutSuggestionsStaysAsItWas(t *testing.T) {
 	}
 	if err := c.adapter.Send("1"); err == nil {
 		t.Error("a number with nothing to pick = nil, want a refusal")
+	}
+}
+
+func TestOnInfoIsCalledOnlyWhenWhatTheAgentCanDoChanges(t *testing.T) {
+	var calls []Info
+	c := newClaude(t, StreamOptions{OnInfo: func(i Info) { calls = append(calls, i) }})
+	a := agentOf(t, c)
+	other := strings.Replace(initEvent, `"slash_commands":["compact","review"]`, `"slash_commands":["compact"]`, 1)
+	for _, line := range []string{initEvent, initEvent, strings.Replace(initEvent, `"model":"opus"`, `"model":"haiku"`, 1), other} {
+		c.emit(line)
+		waitUpdate(t, a)
+	}
+	if len(calls) != 2 {
+		t.Errorf("OnInfo called %d times, want 2 (the first init and the change of commands)", len(calls))
 	}
 }

@@ -32,14 +32,15 @@ func TestSlashListsWhatTheAgentHasExceptTerminalOnlyCommands(t *testing.T) {
 
 func TestFilesCompletesPathsFromTheRoot(t *testing.T) {
 	fsys := fstest.MapFS{
-		"main.go": {}, "README.md": {}, "src/app.go": {}, "src/app_test.go": {}, "src/util/u.go": {}, ".env": {}, ".git/HEAD": {},
+		"main.go": {}, "my file.txt": {}, "README.md": {}, "src/app.go": {}, "src/app_test.go": {}, "src/util/u.go": {}, ".env": {}, ".git/HEAD": {},
 	}
 	tests := []struct {
 		name, prefix string
 		limit        int
 		want         []string
 	}{
-		{"everything at the root, no hidden", "", 100, []string{"README.md", "main.go", "src/"}},
+		{"everything at the root, no hidden, no names with spaces", "", 100, []string{"README.md", "main.go", "src/"}},
+		{"a name with a space is not offered", "my", 100, nil},
 		{"a name start", "ma", 100, []string{"main.go"}},
 		{"a folder gets a slash", "sr", 100, []string{"src/"}},
 		{"inside a folder", "src/a", 100, []string{"src/app.go", "src/app_test.go"}},
