@@ -194,3 +194,40 @@ func TestAgentUpdatesEndWhenTheAdapterCloses(t *testing.T) {
 		t.Fatal("Updates stays open after Close")
 	}
 }
+
+func TestSendRefusesCommandsThatOnlyWorkInTheTerminalScreen(t *testing.T) {
+	tests := []struct {
+		name, reply string
+		sent        string // what the child is sent; "" for nothing
+		refusal     string
+	}{
+		{"terminal only", "/doctor", "", "/doctor only works in the interactive Claude Code, not sent"},
+		{"with words after it", "/color red now", "", "/color only works in the interactive Claude Code, not sent"},
+		{"interrupt then terminal only", "!/doctor", "", "/doctor only works in the interactive Claude Code, not sent"},
+		{"other slash command as typed", "/compact keep the plan", "/compact keep the plan", ""},
+		{"file mention as typed", "read @src/main.go please", "read @src/main.go please", ""},
+		{"a path is not a command", "/tmp/notes is a folder", "/tmp/notes is a folder", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newClaude(t, StreamOptions{})
+			a := agentOf(t, c)
+			c.emit(initEvent)
+			waitUpdate(t, a)
+			err := c.adapter.Send(tt.reply)
+			if tt.refusal != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.refusal) {
+					t.Errorf("Send(%q) = %v, want %q", tt.reply, err, tt.refusal)
+				}
+				c.nothingSent()
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := userContent(c.received()); got != tt.sent {
+				t.Errorf("the child was sent %q, want %q", got, tt.sent)
+			}
+		})
+	}
+}

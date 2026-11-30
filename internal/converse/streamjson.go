@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -402,6 +403,11 @@ func (l *streamJSON) Send(text string) error {
 	}
 	l.mu.Lock()
 	open := l.ask
+	if name, _, _ := strings.Cut(strings.TrimPrefix(text, "/"), " "); strings.HasPrefix(text, "/") && (open == nil || interrupt) &&
+		slices.Contains(l.info.TerminalCommands, name) {
+		l.mu.Unlock()
+		return fmt.Errorf("send reply: /%s only works in the interactive Claude Code, not sent", name)
+	}
 	var msgs []any
 	refused := ""
 	switch {
