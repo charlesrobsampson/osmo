@@ -45,6 +45,7 @@ type ask struct {
 	toolUseID string
 	input     json.RawMessage
 	questions []question // set for the question tool
+	suggested []json.RawMessage
 }
 
 type question struct {
@@ -275,7 +276,7 @@ func (l *streamJSON) request(e event, line []byte) error {
 		l.write(controlResponse(e.RequestID, "error", map[string]any{"error": "not supported by this host"}), true)
 		return l.raw(string(line))
 	}
-	a := &ask{id: e.RequestID, toolUseID: e.Request.ToolUseID, input: e.Request.Input}
+	a := &ask{id: e.RequestID, toolUseID: e.Request.ToolUseID, input: e.Request.Input, suggested: e.Request.Suggestions}
 	l.ask = a
 	if e.Request.ToolName == "AskUserQuestion" {
 		var in struct {
@@ -312,7 +313,18 @@ func (l *streamJSON) request(e event, line []byte) error {
 	if err := l.w.fenced("json", indent(e.Request.Input)); err != nil {
 		return err
 	}
-	return l.w.add("\nAllow? Reply y or n.\n")
+	if len(a.suggested) == 0 {
+		return l.w.add("\nAllow? Reply y or n.\n")
+	}
+	if err := l.w.add("\nAllow? Reply y or n, or a number:\n"); err != nil {
+		return err
+	}
+	for i, raw := range a.suggested {
+		if err := l.w.add(strconv.Itoa(i+1) + ": " + suggestionLabel(raw) + "\n"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // finished writes the footer of a turn of the agent, shows the tools that were
@@ -513,6 +525,13 @@ func (l *streamJSON) answer(a *ask, text string) (msg any, denied string, err er
 			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input}), "", nil
 		case "n", "no", "deny":
 			return controlResponse(a.id, "success", map[string]any{"behavior": "deny", "message": text}), a.toolUseID, nil
+		}
+		if n, err := strconv.Atoi(text); err == nil && n >= 1 && n <= len(a.suggested) {
+			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input,
+				"updatedPermissions": []json.RawMessage{a.suggested[n-1]}}), "", nil
+		}
+		if len(a.suggested) > 0 {
+			return nil, "", fmt.Errorf("answer the permission with y, n or a number from 1 to %d", len(a.suggested))
 		}
 		return nil, "", errors.New("answer the permission with y or n")
 	}

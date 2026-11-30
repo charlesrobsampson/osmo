@@ -1,6 +1,7 @@
 package converse
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -158,4 +159,43 @@ func (l *streamJSON) answered(e event) {
 		l.info.Model = p.model
 	}
 	l.notify(nil)
+}
+
+var suggestionWhere = map[string]string{
+	"session":         " for the session",
+	"projectSettings": " in this project",
+	"localSettings":   " in this folder only",
+	"userSettings":    " for every project",
+}
+
+// suggestionLabel says what accepting a permission suggestion does. A shape
+// that is not known is still offered, by its type.
+func suggestionLabel(raw json.RawMessage) string {
+	var s struct {
+		Type        string `json:"type"`
+		Mode        string `json:"mode"`
+		Destination string `json:"destination"`
+		Rules       []struct {
+			ToolName    string `json:"toolName"`
+			RuleContent string `json:"ruleContent"`
+		} `json:"rules"`
+	}
+	_ = json.Unmarshal(raw, &s)
+	switch s.Type {
+	case "setMode":
+		if s.Mode == "acceptEdits" {
+			return "accept edits" + suggestionWhere[s.Destination]
+		}
+		return "switch to " + s.Mode + " mode" + suggestionWhere[s.Destination]
+	case "addRules":
+		rules := make([]string, len(s.Rules))
+		for i, r := range s.Rules {
+			rules[i] = r.ToolName
+			if r.RuleContent != "" {
+				rules[i] += "(" + r.RuleContent + ")"
+			}
+		}
+		return "always allow " + strings.Join(rules, ", ") + suggestionWhere[s.Destination]
+	}
+	return "apply suggestion (" + s.Type + ")"
 }

@@ -1,6 +1,7 @@
 package converse
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -229,5 +230,91 @@ func TestSendRefusesCommandsThatOnlyWorkInTheTerminalScreen(t *testing.T) {
 				t.Errorf("the child was sent %q, want %q", got, tt.sent)
 			}
 		})
+	}
+}
+
+func canUseSuggesting(id, tool, input, suggestions string) string {
+	return strings.Replace(canUse(id, tool, input), `"tool_use_id"`, `"permission_suggestions":`+suggestions+`,"tool_use_id"`, 1)
+}
+
+const (
+	setModeSuggestion = `{"type":"setMode","mode":"acceptEdits","destination":"session"}`
+	addRuleSuggestion = `{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"ls:*"}],"behavior":"allow","destination":"projectSettings"}`
+)
+
+func TestPermissionSuggestionsAreOfferedAsNumberedAnswers(t *testing.T) {
+	sugg := `[` + setModeSuggestion + `,` + addRuleSuggestion + `,{"type":"future","x":1}]`
+	t.Run("turn", func(t *testing.T) {
+		c := newClaude(t, StreamOptions{})
+		c.emit(canUseSuggesting("r1", "Edit", `{"file_path":"a.go"}`, sugg))
+		got := c.seen.waitFor(t, "3: apply suggestion (future)\n")
+		want := "\nAllow? Reply y or n, or a number:\n" +
+			"1: accept edits for the session\n" +
+			"2: always allow Bash(ls:*) in this project\n" +
+			"3: apply suggestion (future)\n"
+		if !strings.HasSuffix(got, want) {
+			t.Errorf("permission turn ends:\n%s\nwant\n%s", got, want)
+		}
+	})
+	for _, tt := range []struct {
+		name, reply, wantBehavior, wantSuggestion string
+		refused                                   bool
+	}{
+		{"the first", "1", "allow", setModeSuggestion, false},
+		{"the second", "2", "allow", addRuleSuggestion, false},
+		{"plain yes", "y", "allow", "", false},
+		{"no", "no, not that", "deny", "", false},
+		{"past the last", "4", "", "", true},
+		{"zero", "0", "", "", true},
+		{"junk", "maybe", "", "", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newClaude(t, StreamOptions{})
+			c.emit(canUseSuggesting("r1", "Edit", `{"file_path":"a.go"}`, sugg))
+			c.seen.waitFor(t, "Allow?")
+			err := c.adapter.Send(tt.reply)
+			if tt.refused {
+				if err == nil {
+					t.Errorf("Send(%q) = nil, want a refusal", tt.reply)
+				}
+				c.nothingSent()
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, body := response(t, c.received())
+			if body["behavior"] != tt.wantBehavior {
+				t.Errorf("behavior = %v, want %s", body["behavior"], tt.wantBehavior)
+			}
+			perms, _ := body["updatedPermissions"].([]any)
+			switch {
+			case tt.wantSuggestion == "" && perms != nil:
+				t.Errorf("updatedPermissions = %v, want none", perms)
+			case tt.wantSuggestion != "":
+				got, _ := json.Marshal(perms)
+				var want any
+				json.Unmarshal([]byte(tt.wantSuggestion), &want)
+				wantJSON, _ := json.Marshal([]any{want})
+				if string(got) != string(wantJSON) {
+					t.Errorf("updatedPermissions = %s, want %s", got, wantJSON)
+				}
+				if _, ok := body["updatedInput"]; !ok {
+					t.Error("updatedInput missing")
+				}
+			}
+		})
+	}
+}
+
+func TestAPermissionWithoutSuggestionsStaysAsItWas(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	c.emit(canUse("r1", "Bash", `{"command":"ls"}`))
+	got := c.seen.waitFor(t, "Allow?")
+	if !strings.HasSuffix(got, "\nAllow? Reply y or n.\n") {
+		t.Errorf("permission turn ends:\n%s", got)
+	}
+	if err := c.adapter.Send("1"); err == nil {
+		t.Error("a number with nothing to pick = nil, want a refusal")
 	}
 }

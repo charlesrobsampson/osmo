@@ -44,6 +44,8 @@ type event struct {
 		ToolName  string          `json:"tool_name"`
 		ToolUseID string          `json:"tool_use_id"`
 		Input     json.RawMessage `json:"input"`
+		// Suggestions are kept raw: they go back untouched when chosen.
+		Suggestions []json.RawMessage `json:"permission_suggestions"`
 	} `json:"request"`
 	IsError           bool    `json:"is_error"`
 	DurationMS        float64 `json:"duration_ms"`
