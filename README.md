@@ -21,6 +21,8 @@ Every feature works without color. With `NO_COLOR` set, a dumb or unset `TERM`, 
 ```
 osmo [flags] [path or folder]
 osmo converse (--file path [--send command] | --lines command | [--resume path] -- command ...) [--speed]
+osmo agent <cli> [session|latest] [--speed] [-- words for the cli]
+osmo --follow <cli> [session|latest]
 
   -c           continue: resume the last document
   -L, --library  list the library folder from the config file instead of this directory
@@ -406,6 +408,20 @@ osmo converse -- claude -p --input-format stream-json --output-format stream-jso
 - The reply key is the one of follow mode: `a` opens your editor with the turn you are in as context. A draft that is changed and not empty is sent; a cancelled or empty one sends nothing. Without `--send` the status row says there is nothing to send with.
 - The status row says where the last reply stands: `reply pending` (sent, not in the conversation yet), `reply answering` (it is in the conversation, the answer is not) and `reply interrupted` (another reply went out before the answer, or the conversation ended first). The reply is the first turn after the send whose role differs from the turn you replied to, and the answer is the next turn by another role than the reply's, so this needs the two sides to have different roles; it goes away when the answer arrives. A send command that fails shows `reply not sent` and its error, and the reader goes on.
 - `--speed` starts in pivot mode, one word at a time at your speed. Without it the conversation opens in page mode. Either way the usual keys change the mode and play and pause, and a conversation that is still growing makes the reader wait at its last word.
+
+### Talking to an agent CLI
+
+`osmo agent` is `converse` with the command line already known. A profile says how to run a CLI, how to resume a session and where its transcripts are; Claude Code is built in.
+
+```
+osmo agent claude                 a new session
+osmo agent claude <sessionId>     continue a session of this folder's project
+osmo agent claude latest          continue the newest one
+osmo agent claude latest --speed -- --model haiku
+osmo --follow claude latest       only read it: no child is started
+```
+
+The session's transcript is shown first, then the agent's answers; everything else works as in `converse`. Words after `--` go to the CLI, and `--speed` starts in pivot mode. Sessions are looked up under `~/.claude/projects` for the folder you start osmo in, so run it from the folder the session was made in; a missing session says which folder was searched. `claude -p --resume` and an interactive Claude session cannot both write one session: close the interactive one first (when a resumed agent ends, osmo says so next to the child's exit status and error). Other CLIs are added in the config under `agent.profiles`; `osmo config check` checks them. `docs/agent.md` has the fields.
 
 ## Tree
 
@@ -843,6 +859,7 @@ and does not start; `osmo config check` reports the same errors; `--no-config` i
 
 - [docs/conversation-format.md](docs/conversation-format.md): the turn-marker and JSON-lines conversation formats that `--follow` and `converse` read.
 - [docs/stream-json.md](docs/stream-json.md): talking to an agent with `osmo converse -- command`.
+- [docs/agent.md](docs/agent.md): `osmo agent`, its profiles and how sessions are found.
 - [docs/formats.md](docs/formats.md): what each input format gives.
 - [docs/api.md](docs/api.md): using osmo as Go packages.
 
