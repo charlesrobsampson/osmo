@@ -63,6 +63,41 @@ Close an interactive Claude session before resuming it here: two writers would d
 
 The transcript is shown before the agent speaks only with `stream-json`. `osmo config check` names the line and key of a profile that does not make sense: no command, an unknown protocol, a `resume` without `{session}`, an `adapter` that does not go with the protocol.
 
+## A second profile: fakeagent
+
+`examples/fakeagent` is a scripted agent CLI. It is not Claude Code and its output is not stream-json, so it shows what a profile of another CLI looks like: the profile uses `protocol: adapter` and a small adapter command. It is a config example only; nothing about it is built in.
+
+```
+go build -o fakeagent ./examples/fakeagent    # put the binary on your PATH
+osmo agent fakeagent
+```
+
+```json
+{
+  "agent": {
+    "profiles": {
+      "fakeagent": {
+        "command": ["fakeagent"],
+        "protocol": "adapter",
+        "adapter": "fakeagent adapter"
+      }
+    }
+  }
+}
+```
+
+`fakeagent` writes `say <text>` for a line of speech and `end` when its turn is over, and answers every line it is sent. `fakeagent adapter` reads that and writes the conversation form (`conversation-format.md`): a turn of the role `agent` for each turn it writes. osmo adds the person's replies as turns of the role `user`.
+
+What the profile does not have is left out, and osmo shows less instead of failing:
+
+| Missing key | What you see |
+|---|---|
+| `resume` | `osmo agent fakeagent <id>` says the profile has no resume words and starts nothing |
+| `transcripts`, `format` | `latest` and `--follow fakeagent` say the profile has no transcripts; a new session needs neither |
+| a mode, model and command list (this CLI has no `init` event) | the status row shows no mode or model; `P`, `O` and `H` say `no agent here`; Tab completes nothing, `@path` included |
+
+A reply that starts with `/` is sent as typed, because without a list of commands osmo cannot tell it from any other reply.
+
 ## Native feel: completion, modes, model, interrupt
 
 What the agent can do comes from its `init` event, which Claude Code sends with every turn: `slash_commands`, `skills`, `tools`, `permissionMode`, `model`, and `terminal_slash_commands` (commands that only work in its own terminal screen, such as `/doctor`). osmo keeps the newest and shows it:
@@ -72,7 +107,7 @@ What the agent can do comes from its `init` event, which Claude Code sends with 
 - **Mode, `P`:** cycles `default`, `acceptEdits`, `plan` (`set_permission_mode`). `:mode plan` sets one; `:mode` alone shows it.
 - **Model, `O`:** opens the command line on `model `; type a name and Enter (`set_model`). `:model haiku` does the same; `:model` alone shows it. A refused change leaves the status row as it was and says why.
 - **Interrupt, `H`:** the same as a reply that starts with `!` and has nothing after it: an open request is denied, the partial text gets `[interrupted]`, the agent's turn ends with an error result. `:interrupt` is the same. With nothing running it says so.
-- The keys are in every preset (`lefty` has `F`, `ctrl+g`, `ctrl+r` and `ctrl+e` in their places) and can be rebound with the actions `reply_inline`, `cycle_mode`, `set_model` and `interrupt`. Without an agent (a file, a pipe, `--lines`) they say `no agent here`.
+- The keys are in every preset (`lefty` has `F`, `ctrl+g`, `ctrl+r` and `ctrl+e` in their places) and can be rebound with the actions `reply_inline`, `cycle_mode`, `set_model` and `interrupt`. Without an agent that reports its modes and model (a file, a pipe, `--lines`, or a profile without `stream-json`) they say `no agent here`.
 
 ### What is sent as typed
 
