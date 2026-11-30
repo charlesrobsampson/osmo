@@ -1,6 +1,7 @@
 package converse
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -171,11 +172,12 @@ func (l *streamJSON) answered(e event) {
 		l.notify(fmt.Errorf("the agent refused: %s", e.Response.Error))
 		return
 	}
+	// The agent's own words win: it answers a model alias with the full name.
 	if p.mode != "" {
-		l.info.PermissionMode = p.mode
+		l.info.PermissionMode = cmp.Or(e.Response.Body.Mode, p.mode)
 	}
 	if p.model != "" {
-		l.info.Model = p.model
+		l.info.Model = cmp.Or(e.Response.Body.Model, p.model)
 	}
 	l.publish()
 	l.notify(nil)

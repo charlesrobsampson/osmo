@@ -334,3 +334,17 @@ func TestOnInfoIsCalledOnlyWhenWhatTheAgentCanDoChanges(t *testing.T) {
 		t.Errorf("OnInfo called %d times, want 2 (the first init and the change of commands)", len(calls))
 	}
 }
+
+func TestAgentShowsTheNameTheAgentAnswersWith(t *testing.T) {
+	c := newClaude(t, StreamOptions{})
+	a := agentOf(t, c)
+	c.emit(initEvent)
+	waitUpdate(t, a)
+	a.SetModel("haiku")
+	id, _, _ := controlOut(t, c.received())
+	c.emit(controlAnswer(id, "success", `,"response":{"model":"claude-haiku-5-5"}`))
+	waitUpdate(t, a)
+	if got := a.Info().Model; got != "claude-haiku-5-5" {
+		t.Errorf("model = %q, want the full name the agent answered with", got)
+	}
+}

@@ -93,6 +93,6 @@ Allow? Reply y or n, or a number:
 
 ### Checked, and not
 
-Checked against `claude` 2.1.332: the content of `init` including `terminal_slash_commands`; `can_use_tool` with a `setMode` suggestion; allowing with `updatedInput`; `set_permission_mode` and `set_model` answered `success`; `interrupt` answered `success` and the turn ending with an `error_during_execution` result with the partial text kept; `/skill` and `@file` expanded by the agent; `--resume`.
+Checked against `claude` 2.1.332: the content of `init` including `terminal_slash_commands`; `can_use_tool` with a `setMode` suggestion; allowing with `updatedInput`; `set_permission_mode` (with `acceptEdits`) and `set_model` answered `success`, `set_model` with the full model name in its answer (osmo shows that name); `interrupt` answered `success` and the turn ending with an `error_during_execution` result with the partial text kept; `/skill` and `@file` expanded by the agent; `--resume`.
 
-**Not checked against a live agent** (the tests use scripted children written to these shapes): an `error` answer to a control request, deny answers, `updatedPermissions` in an allow answer, suggestion types other than `setMode`, `AskUserQuestion`, `/compact`, `@` paths outside the folder, resuming from another folder.
+**Not checked against a live agent** (the tests use scripted children written to these shapes): the `plan` mode, an `error` answer to a control request, deny answers, `updatedPermissions` in an allow answer, suggestion types other than `setMode`, `AskUserQuestion`, `/compact`, `@` paths outside the folder, resuming from another folder.

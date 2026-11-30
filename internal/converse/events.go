@@ -37,6 +37,11 @@ type event struct {
 		Subtype   string `json:"subtype"`
 		RequestID string `json:"request_id"`
 		Error     string `json:"error"`
+		// Body is what the agent says it did: the model's full name, the mode.
+		Body struct {
+			Mode  string `json:"mode"`
+			Model string `json:"model"`
+		} `json:"response"`
 	} `json:"response"`
 	RequestID string `json:"request_id"`
 	Request   struct {
