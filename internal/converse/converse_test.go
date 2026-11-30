@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -283,11 +284,8 @@ func TestPipedAdapterPassesTheConversationThrough(t *testing.T) {
 			t.Fatalf("got %q, want %q: the converted conversation is shown as it is", got, want)
 		}
 	}
-	go func() {
-		if err := a.Send("fix it"); err != nil {
-			t.Error(err)
-		}
-	}()
+	sent := make(chan error, 1)
+	go func() { sent <- a.Send("fix it") }()
 	for _, want := range []string{"", "=== user ===", "fix it"} {
 		if got := next(); got != want {
 			t.Fatalf("got %q, want %q", got, want)
@@ -296,5 +294,48 @@ func TestPipedAdapterPassesTheConversationThrough(t *testing.T) {
 	if got := <-agent.got; got != "fix it" {
 		t.Errorf("the command was sent %q", got)
 	}
+	if err := <-sent; err != nil {
+		t.Error(err)
+	}
 	a.Close()
+}
+
+// eagerProc answers a line the moment it is read, before the write of that
+// line has returned to the sender, as a program on pipes may.
+type eagerProc struct {
+	say *io.PipeWriter
+	out *io.PipeReader
+}
+
+func (p *eagerProc) Stdout() io.Reader { return p.out }
+func (p *eagerProc) Stdin() io.Writer  { return p }
+func (p *eagerProc) Write(b []byte) (int, error) {
+	_, err := io.WriteString(p.say, "=== agent ===\nAnswer.\n")
+	return len(b), err
+}
+func (p *eagerProc) Close() error { return p.say.Close() }
+
+func TestPipedAdapterShowsTheReplyBeforeTheAnswerToIt(t *testing.T) {
+	proc := &eagerProc{}
+	proc.out, proc.say = io.Pipe()
+	a, err := NewPiped("agent | convert", func(string) (Process, error) { return proc, nil }, timing.NewFakeClock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	go a.Send("fix it")
+	rd := bufio.NewReader(a.Input().Reader)
+	var got []string
+	for len(got) < 4 {
+		line, err := rd.ReadString('\n')
+		if err != nil {
+			t.Fatalf("stream: %v", err)
+		}
+		if line != "\n" {
+			got = append(got, strings.TrimRight(line, "\n"))
+		}
+	}
+	if want := []string{"=== user ===", "fix it", "=== agent ===", "Answer."}; !slices.Equal(got, want) {
+		t.Errorf("conversation %q, want %q", got, want)
+	}
 }

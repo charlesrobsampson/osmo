@@ -114,6 +114,14 @@ func (l *lines) Check() error { return nil }
 
 func (l *lines) Send(text string) error {
 	line := strings.Join(strings.Fields(text), " ")
+	// A converter's answer may be shown before the write of the reply returns,
+	// so in the piped form the reply is shown first; the error of a failed
+	// write is still the person's to see.
+	if l.raw {
+		if err := l.showReply(line); err != nil {
+			return err
+		}
+	}
 	// The lock is not held here: an agent that does not read must not stop what
 	// it says from being shown.
 	wrote := make(chan error, 1)
@@ -133,6 +141,13 @@ func (l *lines) Send(text string) error {
 	case <-l.done:
 		return errors.New("send reply: the conversation is closed")
 	}
+	if l.raw {
+		return nil
+	}
+	return l.showReply(line)
+}
+
+func (l *lines) showReply(line string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.agentOpen = false
