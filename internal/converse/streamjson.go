@@ -88,7 +88,8 @@ type streamJSON struct {
 	counts   map[string]int
 
 	info        Info
-	controls    map[string]pending // control requests of ours the agent has not answered
+	shown       atomic.Pointer[Info] // info as of the last change, for Info
+	controls    map[string]pending   // control requests of ours the agent has not answered
 	nextControl int
 	updates     chan Update
 	closed      bool // updates is closed

@@ -45,10 +45,19 @@ type Agent interface {
 // pending is a control request the agent has not answered yet.
 type pending struct{ mode, model string }
 
+// Info does not take the lock: the screen asks for it on every draw, and the
+// reader holds the lock while it waits for the screen to take what it wrote.
 func (l *streamJSON) Info() Info {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.info
+	if p := l.shown.Load(); p != nil {
+		return *p
+	}
+	return Info{}
+}
+
+// publish makes l.info what Info returns. The lock is held.
+func (l *streamJSON) publish() {
+	info := l.info
+	l.shown.Store(&info)
 }
 
 func (l *streamJSON) Updates() <-chan Update { return l.updates }
@@ -137,6 +146,7 @@ func (l *streamJSON) Interrupt() error {
 func (l *streamJSON) initialized(e event) {
 	l.info = Info{SessionID: e.SessionID, Model: e.Model, PermissionMode: e.PermissionMode,
 		SlashCommands: e.SlashCommands, Skills: e.Skills, Tools: e.Tools, TerminalCommands: e.TerminalSlashCommands}
+	l.publish()
 	if l.onInfo != nil {
 		l.onInfo(l.info)
 	}
@@ -161,6 +171,7 @@ func (l *streamJSON) answered(e event) {
 	if p.model != "" {
 		l.info.Model = p.model
 	}
+	l.publish()
 	l.notify(nil)
 }
 
