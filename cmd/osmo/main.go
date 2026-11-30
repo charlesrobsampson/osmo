@@ -32,6 +32,7 @@ const version = "0.0.0"
 // options holds the parsed command line.
 type options struct {
 	path     string   // document to read; empty means none given
+	session  string   // with --follow: the session of the agent profile that path names
 	resume   bool     // -c: continue the last document
 	follow   bool     // --follow: keep reading as the input grows
 	format   string   // --format: auto, text, jsonl or the name of an adapter
@@ -66,6 +67,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return code
 	}
 	if code, ok := runConverseCommand(args, stdout, stderr, env); ok {
+		return code
+	}
+	if code, ok := runAgentCommand(args, stdout, stderr, env); ok {
 		return code
 	}
 	opts, err := parseArgs(args, stderr)
@@ -110,6 +114,12 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		}
 		fmt.Fprintf(stderr, "osmo: --%v\n", err)
 		return 1
+	}
+	if opts.follow && opts.path != "" {
+		if err := followProfileSession(&opts, cfg, &env); err != nil {
+			fmt.Fprintf(stderr, "osmo: %v\n", err)
+			return 1
+		}
 	}
 	stdinData := env.stdinData != nil && env.stdinData()
 	src, err := selectInput(opts, stdinData)
@@ -430,6 +440,12 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	case 0:
 	case 1:
 		opts.path = fs.Arg(0)
+	case 2:
+		if opts.follow && !strings.HasPrefix(fs.Arg(1), "-") {
+			opts.path, opts.session = fs.Arg(0), fs.Arg(1)
+			break
+		}
+		fallthrough
 	default:
 		// The flag package stops at the first non-flag, so a flag after the
 		// path shows up here as an extra argument.
@@ -438,7 +454,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 				return opts, fmt.Errorf("%s: flags must come before the path", a)
 			}
 		}
-		return opts, errors.New("too many arguments: want at most one path")
+		return opts, errors.New("too many arguments: want at most one path (--follow also takes an agent profile and a session)")
 	}
 	if opts.resume && opts.path != "" {
 		return opts, errors.New("-c resumes the last document and cannot be combined with a path")
@@ -463,6 +479,7 @@ func usage(w io.Writer) {
        osmo colors          show the 256 colors with their numbers, and the ones in use
        osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
        osmo converse flags [-- command ...]  follow a conversation and send your replies to the other side
+       osmo agent cli [session|latest] [flags] [-- words ...]  talk to an agent CLI, such as claude, from its profile
 
 flags:
   -c           continue: resume the last document
@@ -485,6 +502,11 @@ osmo converse flags:
   --resume path   with a command: show this conversation (turn markers or JSON lines) before the agent speaks
   --speed         start in pivot mode, one word at a time; without it the conversation opens in page mode
   --no-config     ignore the config file
+
+osmo agent flags:
+  --speed         start in pivot mode, as for converse
+  --no-config     use only the built-in profile
+  osmo --follow cli [session|latest]  read a session of the profile without starting the agent
 
 osmo edit flags:
   --context file    show this text above the draft as comment lines

@@ -2,11 +2,14 @@ package converse
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/charlesrobsampson/osmo/doc/convo"
 )
 
 // maxPreload is the longest conversation file that is shown before the agent
@@ -59,4 +62,54 @@ func Preload(r io.Reader) (string, error) {
 		}
 	}
 	return out.String(), sc.Err()
+}
+
+// PreloadTranscript reads a tool's session file with its conversation adapter
+// as the plain text form that NewStreamJSON shows before the agent speaks: the
+// words of each side, and one line for each tool call. Tool results, thinking
+// and lines the adapter cannot read are left out.
+func PreloadTranscript(r io.Reader, a convo.Adapter) (string, error) {
+	data, err := io.ReadAll(io.LimitReader(r, maxPreload+1))
+	if err != nil {
+		return "", fmt.Errorf("read transcript: %w", err)
+	}
+	if len(data) > maxPreload {
+		return "", errors.New("transcript is longer than 64 MiB")
+	}
+	var out strings.Builder
+	var open, openID string
+	begin := func(role string) {
+		if out.Len() > 0 {
+			out.WriteString("\n")
+		}
+		out.WriteString("=== " + role + " ===\n")
+	}
+	sc := bufio.NewScanner(bytes.NewReader(data))
+	sc.Buffer(nil, maxPreload)
+	for sc.Scan() {
+		rec, err := a.Record(sc.Bytes())
+		if err != nil {
+			continue
+		}
+		for _, part := range rec.Parts {
+			switch {
+			case part.Kind == convo.PartToolCall:
+				begin("tool")
+				out.WriteString("`" + part.Name + "` " + textLine(part.Text) + "\n")
+				open, openID = "tool", ""
+			case part.Kind == convo.PartText && rec.Role != "":
+				if rec.Role != open || rec.ID == "" || rec.ID != openID {
+					begin(rec.Role)
+				}
+				open, openID = rec.Role, rec.ID
+				for _, line := range strings.Split(part.Text, "\n") {
+					out.WriteString(textLine(line) + "\n")
+				}
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return "", fmt.Errorf("read transcript: %w", err)
+	}
+	return out.String(), nil
 }

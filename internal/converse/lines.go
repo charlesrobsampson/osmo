@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -34,6 +35,10 @@ type lines struct {
 	done  chan struct{}
 	close sync.Once
 
+	endedWith atomic.Value // string: how the program ended, for the host to report after the screen is gone
+
+	raw bool // what the program writes is already the conversation
+
 	mu        sync.Mutex // orders what the agent says with the replies
 	agentOpen bool       // the last turn written is the agent's
 }
@@ -46,12 +51,23 @@ type lines struct {
 // after SendTimeout on the clock; the write is left to end when Close closes
 // the program's input.
 func NewLines(command string, start Start, clock timing.Clock) (Adapter, error) {
+	return newLines(command, start, clock, false)
+}
+
+// NewPiped is NewLines for a command that already writes the conversation in
+// the plain text form, such as an agent piped through a converter: what it
+// writes is shown as it is, and a reply is still one line on its input.
+func NewPiped(command string, start Start, clock timing.Clock) (Adapter, error) {
+	return newLines(command, start, clock, true)
+}
+
+func newLines(command string, start Start, clock timing.Clock, raw bool) (Adapter, error) {
 	proc, err := start(command)
 	if err != nil {
 		return nil, fmt.Errorf("start %s: %w", firstWord(command), err)
 	}
 	in, out := io.Pipe()
-	l := &lines{proc: proc, out: out, in: in, clock: clock, done: make(chan struct{})}
+	l := &lines{proc: proc, out: out, in: in, clock: clock, raw: raw, done: make(chan struct{})}
 	go l.read()
 	return l, nil
 }
@@ -62,19 +78,34 @@ func (l *lines) read() {
 	for sc.Scan() {
 		l.mu.Lock()
 		var err error
-		if !l.agentOpen {
-			_, err = io.WriteString(l.out, "\n=== agent ===\n")
-			l.agentOpen = true
-		}
-		if err == nil {
-			_, err = io.WriteString(l.out, textLine(sc.Text())+"\n")
+		switch {
+		case l.raw:
+			_, err = io.WriteString(l.out, sc.Text()+"\n")
+		default:
+			if !l.agentOpen {
+				_, err = io.WriteString(l.out, "\n=== agent ===\n")
+				l.agentOpen = true
+			}
+			if err == nil {
+				_, err = io.WriteString(l.out, textLine(sc.Text())+"\n")
+			}
 		}
 		l.mu.Unlock()
 		if err != nil {
 			return
 		}
 	}
+	if p, ok := l.proc.(interface{ Exit() string }); ok {
+		l.endedWith.Store(p.Exit())
+	}
 	l.out.CloseWithError(sc.Err()) // a nil error is a plain end
+}
+
+// Ended says how the program ended once it has, "" for a clean end or while it
+// runs.
+func (l *lines) Ended() string {
+	r, _ := l.endedWith.Load().(string)
+	return r
 }
 
 func (l *lines) Input() Input { return Input{Reader: l.in} }

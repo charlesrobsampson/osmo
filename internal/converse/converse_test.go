@@ -261,3 +261,40 @@ type stuckProc stuckAgent
 func (p *stuckProc) Stdout() io.Reader { return p.out }
 func (p *stuckProc) Stdin() io.Writer  { return p.inW }
 func (p *stuckProc) Close() error      { p.outW.Close(); return p.inW.Close() }
+
+func TestPipedAdapterPassesTheConversationThrough(t *testing.T) {
+	agent, start := newFakeAgent()
+	a, err := NewPiped("agent | convert", start, timing.NewFakeClock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rd := bufio.NewReader(a.Input().Reader)
+	next := func() string {
+		t.Helper()
+		line, err := rd.ReadString('\n')
+		if err != nil {
+			t.Fatalf("stream: %v", err)
+		}
+		return strings.TrimRight(line, "\n")
+	}
+	go io.WriteString(agent.say, "=== agent ===\nHello.\n=== footer ===\ndone\n")
+	for _, want := range []string{"=== agent ===", "Hello.", "=== footer ===", "done"} {
+		if got := next(); got != want {
+			t.Fatalf("got %q, want %q: the converted conversation is shown as it is", got, want)
+		}
+	}
+	go func() {
+		if err := a.Send("fix it"); err != nil {
+			t.Error(err)
+		}
+	}()
+	for _, want := range []string{"", "=== user ===", "fix it"} {
+		if got := next(); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	if got := <-agent.got; got != "fix it" {
+		t.Errorf("the command was sent %q", got)
+	}
+	a.Close()
+}

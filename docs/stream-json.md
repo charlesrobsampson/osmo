@@ -2,6 +2,8 @@
 
 `osmo converse [flags] -- <command> [args...]` starts the command with pipes and talks to it in the stream-json form of Claude Code: one JSON event per line on its standard output, one JSON message per line on its standard input, one long-lived process for the whole conversation (no `--resume` per reply). The arguments after `--` reach the command untouched: they are quoted and run as `exec 'cmd' 'arg' ...` by `sh -c`, so they are never split or expanded; like `--lines` this needs `sh`. `internal/converse` (`NewStreamJSON`) is the only place that knows this form; the reader sees the plain text conversation form (see `conversation-format.md`).
 
+`osmo agent claude` builds this command line itself, with `--permission-prompt-tool stdio` in place of `--permission-prompts host`; see `agent.md`.
+
 ## The command
 
 The command jybe passes is

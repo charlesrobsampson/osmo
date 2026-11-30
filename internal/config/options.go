@@ -65,6 +65,8 @@ type Config struct {
 
 	// Adapters is nil when the file has no adapters section; Mappings gives none then.
 	Adapters *Adapters
+	// Agent is nil when the file has no agent section; AgentProfiles gives none then.
+	Agent *Agent
 
 	Colors Colors
 
