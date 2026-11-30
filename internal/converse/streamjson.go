@@ -80,6 +80,12 @@ type streamJSON struct {
 	streamed bool // the text of the current message came as deltas
 	refused  map[string]bool
 	counts   map[string]int
+
+	info        Info
+	controls    map[string]pending // control requests of ours the agent has not answered
+	nextControl int
+	updates     chan Update
+	closed      bool // updates is closed
 }
 
 // NewStreamJSON talks to an agent in the stream-json form of Claude Code: one
@@ -98,7 +104,8 @@ func NewStreamJSON(command string, start Start, clock timing.Clock, opts StreamO
 	}
 	in, out := io.Pipe()
 	l := &streamJSON{proc: proc, out: out, in: in, clock: clock, log: opts.Log, done: make(chan struct{}),
-		thinking: opts.Thinking, preload: opts.Preload, refused: map[string]bool{}, counts: map[string]int{}}
+		thinking: opts.Thinking, preload: opts.Preload, refused: map[string]bool{}, counts: map[string]int{},
+		controls: map[string]pending{}, updates: make(chan Update, 8)}
 	if l.log == nil {
 		l.log = slog.New(slog.DiscardHandler)
 	}
@@ -238,7 +245,13 @@ func (l *streamJSON) handle(line []byte) error {
 		}
 	case "result":
 		return l.finished(e)
-	case "system", "rate_limit_event", "keep_alive", "control_response":
+	case "system":
+		if e.Subtype == "init" {
+			l.initialized(e)
+		}
+	case "control_response":
+		l.answered(e)
+	case "rate_limit_event", "keep_alive":
 	default:
 		l.counts["raw"]++
 		return l.raw(string(line))
@@ -572,6 +585,10 @@ func (l *streamJSON) Close() error {
 	l.wg.Wait()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.closed {
+		l.closed = true
+		close(l.updates)
+	}
 	for kind, n := range l.counts {
 		l.log.Debug("stream events", "kind", kind, "count", n)
 	}

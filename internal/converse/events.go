@@ -26,6 +26,18 @@ type event struct {
 	Message struct {
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
+	SessionID             string   `json:"session_id"`
+	Model                 string   `json:"model"`
+	PermissionMode        string   `json:"permissionMode"`
+	SlashCommands         []string `json:"slash_commands"`
+	Skills                []string `json:"skills"`
+	Tools                 []string `json:"tools"`
+	TerminalSlashCommands []string `json:"terminal_slash_commands"`
+	Response              struct {
+		Subtype   string `json:"subtype"`
+		RequestID string `json:"request_id"`
+		Error     string `json:"error"`
+	} `json:"response"`
 	RequestID string `json:"request_id"`
 	Request   struct {
 		Subtype   string          `json:"subtype"`
