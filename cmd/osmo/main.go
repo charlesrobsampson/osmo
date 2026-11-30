@@ -32,6 +32,7 @@ const version = "0.0.0"
 // options holds the parsed command line.
 type options struct {
 	path     string   // document to read; empty means none given
+	session  string   // with --follow: the session of the agent profile that path names
 	resume   bool     // -c: continue the last document
 	follow   bool     // --follow: keep reading as the input grows
 	format   string   // --format: auto, text, jsonl or the name of an adapter
@@ -113,6 +114,12 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		}
 		fmt.Fprintf(stderr, "osmo: --%v\n", err)
 		return 1
+	}
+	if opts.follow && opts.path != "" {
+		if err := followProfileSession(&opts, cfg, &env); err != nil {
+			fmt.Fprintf(stderr, "osmo: %v\n", err)
+			return 1
+		}
 	}
 	stdinData := env.stdinData != nil && env.stdinData()
 	src, err := selectInput(opts, stdinData)
@@ -433,6 +440,12 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	case 0:
 	case 1:
 		opts.path = fs.Arg(0)
+	case 2:
+		if opts.follow && !strings.HasPrefix(fs.Arg(1), "-") {
+			opts.path, opts.session = fs.Arg(0), fs.Arg(1)
+			break
+		}
+		fallthrough
 	default:
 		// The flag package stops at the first non-flag, so a flag after the
 		// path shows up here as an extra argument.

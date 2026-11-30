@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/charlesrobsampson/osmo/internal/timing"
 )
 
 func timeAgo(minutes int) time.Time { return time.Now().Add(-time.Duration(minutes) * time.Minute) }
@@ -233,5 +236,85 @@ func TestAgentSpeedStartsInPivotMode(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("code %d, stderr %q", code, stderr)
 		}
+	}
+}
+
+// followRun runs osmo --follow args in the home of sessionHome and returns the
+// reader's first screen.
+func followRun(t *testing.T, cwd string, args ...string) (screen, stderr string, code int) {
+	t.Helper()
+	home, _ := sessionHome(t)
+	f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": t.TempDir()}, true)
+	f.env.clock = timing.NewAutoClock()
+	f.env.home = func() (string, error) { return home, nil }
+	f.env.getwd = func() (string, error) { return cwd, nil }
+	var out, errb bytes.Buffer
+	code = runWith(append([]string{"--follow"}, args...), &out, &errb, f.env)
+	if f.started != nil {
+		screen = viewOf(t, f.started)
+	}
+	return screen, errb.String(), code
+}
+
+func TestFollowReadsASessionByProfileName(t *testing.T) {
+	tests := []struct {
+		args []string
+		file string // the session the reader is on, which is its title
+	}{
+		{[]string{"claude", "latest"}, "new-id.jsonl"},
+		{[]string{"claude", "old-id"}, "old-id.jsonl"},
+		{[]string{"claude"}, "new-id.jsonl"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			screen, stderr, code := followRun(t, "/work/app", tt.args...)
+			// The words of the session play one at a time; what shows at first is
+			// that it was read as a conversation, its first turn being the user's.
+			if code != 0 || !strings.HasPrefix(screen, tt.file) || !strings.Contains(screen, "from:") || !strings.Contains(screen, "user") {
+				t.Errorf("code %d, stderr %q, screen:\n%s", code, stderr, screen)
+			}
+		})
+	}
+}
+
+func TestFollowAProfileNeedsASessionOfThisProject(t *testing.T) {
+	tests := []struct {
+		name string
+		cwd  string
+		args []string
+		want string
+	}{
+		{"missing id", "/work/app", []string{"claude", "nope"}, "no session nope in"},
+		{"another project's id", "/work/app", []string{"claude", "far-id"}, "another folder's project"},
+		{"no session", "/work/empty", []string{"claude", "latest"}, "no session in"},
+		{"two words and no profile", "/work/app", []string{"notes.md", "latest"}, "notes.md is not an agent"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			screen, stderr, code := followRun(t, tt.cwd, tt.args...)
+			if code == 0 || screen != "" || !strings.Contains(stderr, tt.want) {
+				t.Errorf("code %d, stderr %q, want %q; screen %q", code, stderr, tt.want, screen)
+			}
+		})
+	}
+}
+
+func TestFollowAnExistingPathBeatsAProfileName(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.WriteFile("claude", []byte(convoText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	screen, stderr, code := followRun(t, "/work/app", "claude")
+	if code != 0 || !strings.HasPrefix(screen, "claude\n") || stderr != "" {
+		t.Errorf("code %d, stderr %q, screen:\n%s", code, stderr, screen)
+	}
+}
+
+func TestTwoWordsAreOnlyForFollowingAProfile(t *testing.T) {
+	f := newFakeEnv(nil, true)
+	var out, errb bytes.Buffer
+	if code := runWith([]string{"claude", "latest"}, &out, &errb, f.env); code != 2 || !strings.Contains(errb.String(), "too many arguments") {
+		t.Errorf("code %d, stderr %q", code, errb.String())
 	}
 }

@@ -180,3 +180,41 @@ func preloadSession(path, format string, cfg config.Config, env environment) (st
 	defer f.Close()
 	return converse.PreloadTranscript(f, opts.Adapters[i])
 }
+
+// followProfileSession turns osmo --follow <profile> [session] into following
+// that session's file, read in the profile's format unless --format says
+// otherwise. A path that exists is a path, whatever it is called.
+func followProfileSession(opts *options, cfg config.Config, env *environment) error {
+	if _, err := os.Stat(opts.path); err == nil {
+		return noSecondWord(opts)
+	}
+	i := slices.IndexFunc(agentProfiles(cfg), func(p converse.Profile) bool { return p.Name == opts.path })
+	if i < 0 {
+		return noSecondWord(opts)
+	}
+	profile := agentProfiles(cfg)[i]
+	where, err := agentHome(*env)
+	if err != nil {
+		return err
+	}
+	ref := opts.session
+	if ref == "" {
+		ref = "latest"
+	}
+	session, err := profile.FindSession(ref, where.dir, where.cwd)
+	if err != nil {
+		return err
+	}
+	opts.path, opts.session = session.Path, ""
+	if env.format == "" {
+		env.format = profile.Format
+	}
+	return nil
+}
+
+func noSecondWord(opts *options) error {
+	if opts.session != "" {
+		return fmt.Errorf("--follow takes one path: %s is not an agent profile, so %s has no meaning", opts.path, opts.session)
+	}
+	return nil
+}
