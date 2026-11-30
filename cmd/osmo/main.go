@@ -72,6 +72,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	if code, ok := runAgentCommand(args, stdout, stderr, env); ok {
 		return code
 	}
+	if code, ok := runCompleteCommand(args, stdout, stderr, env); ok {
+		return code
+	}
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -480,6 +483,7 @@ func usage(w io.Writer) {
        osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
        osmo converse flags [-- command ...]  follow a conversation and send your replies to the other side
        osmo agent cli [session|latest] [flags] [-- words ...]  talk to an agent CLI, such as claude, from its profile
+       osmo complete [--slash|--file] prefix  print the slash commands or files that complete a prefix, for your editor
 
 flags:
   -c           continue: resume the last document

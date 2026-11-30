@@ -28,6 +28,9 @@ type StreamOptions struct {
 	Log *slog.Logger
 	// Thinking shows the agent's thinking from the start.
 	Thinking bool
+	// OnInfo is called with the agent's info each time it says it, with the
+	// conversation locked: it must be quick. Nil does nothing.
+	OnInfo func(Info)
 	// Preload is conversation text in the plain text form, shown before the
 	// agent speaks.
 	Preload string
@@ -75,6 +78,7 @@ type streamJSON struct {
 	mu       sync.Mutex // guards what follows, and orders the turns written
 	w        turnWriter
 	preload  string
+	onInfo   func(Info)
 	thinking bool
 	inflight int      // messages sent whose result is not in; an interrupt leaves the interrupted turn's result to come
 	queue    []string // replies that wait for the agent to be done
@@ -106,7 +110,7 @@ func NewStreamJSON(command string, start Start, clock timing.Clock, opts StreamO
 	}
 	in, out := io.Pipe()
 	l := &streamJSON{proc: proc, out: out, in: in, clock: clock, log: opts.Log, done: make(chan struct{}),
-		thinking: opts.Thinking, preload: opts.Preload, refused: map[string]bool{}, counts: map[string]int{},
+		thinking: opts.Thinking, preload: opts.Preload, onInfo: opts.OnInfo, refused: map[string]bool{}, counts: map[string]int{},
 		controls: map[string]pending{}, updates: make(chan Update, 8)}
 	if l.log == nil {
 		l.log = slog.New(slog.DiscardHandler)

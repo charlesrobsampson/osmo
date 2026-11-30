@@ -137,6 +137,9 @@ func (l *streamJSON) Interrupt() error {
 func (l *streamJSON) initialized(e event) {
 	l.info = Info{SessionID: e.SessionID, Model: e.Model, PermissionMode: e.PermissionMode,
 		SlashCommands: e.SlashCommands, Skills: e.Skills, Tools: e.Tools, TerminalCommands: e.TerminalSlashCommands}
+	if l.onInfo != nil {
+		l.onInfo(l.info)
+	}
 	l.notify(nil)
 }
 

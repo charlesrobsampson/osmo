@@ -121,7 +121,8 @@ func runAgent(words, extra []string, speed bool, cfg config.Config, stderr io.Wr
 	var adapter converse.Adapter
 	switch profile.Protocol {
 	case converse.ProtocolStreamJSON:
-		opts := converse.StreamOptions{Log: env.followLog(), Thinking: cfg.FollowShow == "all"}
+		log := env.followLog()
+		opts := converse.StreamOptions{Log: log, Thinking: cfg.FollowShow == "all", OnInfo: env.saveSessionInfo(log)}
 		if session.Path != "" {
 			if opts.Preload, err = preloadSession(session.Path, profile.Format, cfg, env); err != nil {
 				return 0, err
