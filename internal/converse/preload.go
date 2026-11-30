@@ -2,6 +2,7 @@ package converse
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -68,6 +69,13 @@ func Preload(r io.Reader) (string, error) {
 // words of each side, and one line for each tool call. Tool results, thinking
 // and lines the adapter cannot read are left out.
 func PreloadTranscript(r io.Reader, a convo.Adapter) (string, error) {
+	data, err := io.ReadAll(io.LimitReader(r, maxPreload+1))
+	if err != nil {
+		return "", fmt.Errorf("read transcript: %w", err)
+	}
+	if len(data) > maxPreload {
+		return "", errors.New("transcript is longer than 64 MiB")
+	}
 	var out strings.Builder
 	var open, openID string
 	begin := func(role string) {
@@ -76,7 +84,7 @@ func PreloadTranscript(r io.Reader, a convo.Adapter) (string, error) {
 		}
 		out.WriteString("=== " + role + " ===\n")
 	}
-	sc := bufio.NewScanner(io.LimitReader(r, maxPreload+1))
+	sc := bufio.NewScanner(bytes.NewReader(data))
 	sc.Buffer(nil, maxPreload)
 	for sc.Scan() {
 		rec, err := a.Record(sc.Bytes())

@@ -454,7 +454,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 				return opts, fmt.Errorf("%s: flags must come before the path", a)
 			}
 		}
-		return opts, errors.New("too many arguments: want at most one path")
+		return opts, errors.New("too many arguments: want at most one path (--follow also takes an agent profile and a session)")
 	}
 	if opts.resume && opts.path != "" {
 		return opts, errors.New("-c resumes the last document and cannot be combined with a path")

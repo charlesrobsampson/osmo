@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -33,6 +34,8 @@ type lines struct {
 	clock timing.Clock
 	done  chan struct{}
 	close sync.Once
+
+	endedWith atomic.Value // string: how the program ended, for the host to report after the screen is gone
 
 	raw bool // what the program writes is already the conversation
 
@@ -92,7 +95,17 @@ func (l *lines) read() {
 			return
 		}
 	}
+	if p, ok := l.proc.(interface{ Exit() string }); ok {
+		l.endedWith.Store(p.Exit())
+	}
 	l.out.CloseWithError(sc.Err()) // a nil error is a plain end
+}
+
+// Ended says how the program ended once it has, "" for a clean end or while it
+// runs.
+func (l *lines) Ended() string {
+	r, _ := l.endedWith.Load().(string)
+	return r
 }
 
 func (l *lines) Input() Input { return Input{Reader: l.in} }

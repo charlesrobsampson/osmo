@@ -188,11 +188,12 @@ func followProfileSession(opts *options, cfg config.Config, env *environment) er
 	if _, err := os.Stat(opts.path); err == nil {
 		return noSecondWord(opts)
 	}
-	i := slices.IndexFunc(agentProfiles(cfg), func(p converse.Profile) bool { return p.Name == opts.path })
+	profiles := agentProfiles(cfg)
+	i := slices.IndexFunc(profiles, func(p converse.Profile) bool { return p.Name == opts.path })
 	if i < 0 {
 		return noSecondWord(opts)
 	}
-	profile := agentProfiles(cfg)[i]
+	profile := profiles[i]
 	where, err := agentHome(*env)
 	if err != nil {
 		return err

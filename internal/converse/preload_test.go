@@ -1,6 +1,7 @@
 package converse
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -29,5 +30,24 @@ func TestPreloadTranscript(t *testing.T) {
 func TestPreloadTranscriptEmpty(t *testing.T) {
 	if got, err := PreloadTranscript(strings.NewReader(""), convo.ClaudeCode()); err != nil || got != "" {
 		t.Errorf("got %q, %v; want nothing", got, err)
+	}
+}
+
+// repeating is an endless reader of one line.
+type repeating struct{ line string }
+
+func (r repeating) Read(p []byte) (int, error) {
+	n := 0
+	for n < len(p) {
+		n += copy(p[n:], r.line[n%len(r.line):])
+	}
+	return len(p), nil
+}
+
+func TestPreloadTranscriptRefusesOneThatIsTooLong(t *testing.T) {
+	line := `{"type":"user","uuid":"u","sessionId":"s","message":{"role":"user","content":"x"}}` + "\n"
+	_, err := PreloadTranscript(io.LimitReader(repeating{line}, maxPreload+10), convo.ClaudeCode())
+	if err == nil || !strings.Contains(err.Error(), "64 MiB") {
+		t.Errorf("error %v; want it to say the transcript is too long, not show part of it", err)
 	}
 }

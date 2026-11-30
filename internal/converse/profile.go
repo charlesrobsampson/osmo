@@ -97,9 +97,22 @@ type Session struct {
 
 const sessionExt = ".jsonl"
 
-// projectFolder is how Claude Code names the folder of a working directory.
-func projectFolder(cwd string) string {
-	return strings.NewReplacer("/", "-", ".", "-").Replace(cwd)
+// projectFolders are the names a project's folder may have for a working
+// directory: with every / and . turned into - (what was seen), and with every
+// character that is not a letter or digit turned into - (what Claude Code is
+// believed to do, which differs for _, spaces and the like).
+func projectFolders(cwd string) []string {
+	seen := strings.NewReplacer("/", "-", ".", "-").Replace(cwd)
+	all := strings.Map(func(r rune) rune {
+		if r < 0x80 && (r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return r
+		}
+		return '-'
+	}, cwd)
+	if all == seen {
+		return []string{seen}
+	}
+	return []string{seen, all}
 }
 
 // FindSession finds a session of the project of cwd by id, or the newest one
@@ -111,7 +124,19 @@ func (p Profile) FindSession(ref, home, cwd string) (Session, error) {
 	if ref == "" || strings.ContainsAny(ref, `/\`) || ref == "." || ref == ".." {
 		return Session{}, fmt.Errorf("%q is not a session id", ref)
 	}
-	template := strings.NewReplacer("{home}", home, "{project}", projectFolder(cwd)).Replace(p.Transcripts)
+	// The folder is the first name that exists; when none does, the error names the first.
+	projects := filepath.Dir(strings.NewReplacer("{home}", home, "{project}", "x").Replace(p.Transcripts))
+	template := ""
+	for _, folder := range projectFolders(cwd) {
+		dir := strings.NewReplacer("{home}", home, "{project}", folder).Replace(p.Transcripts)
+		if template == "" {
+			template = dir
+		}
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			template = dir
+			break
+		}
+	}
 	entries, err := os.ReadDir(template)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return Session{}, fmt.Errorf("read %s: %w", template, err)
@@ -121,9 +146,11 @@ func (p Profile) FindSession(ref, home, cwd string) (Session, error) {
 		if _, err := os.Stat(path); err == nil {
 			return Session{ID: ref, Path: path}, nil
 		}
-		others, _ := filepath.Glob(filepath.Join(filepath.Dir(template), "*", ref+sessionExt))
-		if len(others) > 0 {
-			return Session{}, fmt.Errorf("session %s is in another folder's project (%s); run osmo from that folder", ref, filepath.Base(filepath.Dir(others[0])))
+		siblings, _ := os.ReadDir(projects)
+		for _, e := range siblings {
+			if _, err := os.Stat(filepath.Join(projects, e.Name(), ref+sessionExt)); err == nil {
+				return Session{}, fmt.Errorf("session %s is in another folder's project (%s); run osmo from that folder", ref, e.Name())
+			}
 		}
 		return Session{}, fmt.Errorf("no session %s in %s", ref, template)
 	}

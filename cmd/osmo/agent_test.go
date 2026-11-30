@@ -194,6 +194,26 @@ func TestAgentSaysWhatToTryWhenAResumeFails(t *testing.T) {
 	}
 }
 
+func TestAgentSaysWhatToTryWhenAResumedLinesProfileFails(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "dead"), []byte("#!/bin/sh\necho 'session locked' >&2\nexit 3\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	const profile = `{"agent": {"profiles": {"dead": {"command": ["dead"], "resume": ["--resume", "{session}"], "protocol": "lines"}}}}`
+	for _, tt := range []struct {
+		args     []string
+		wantHint bool
+	}{{[]string{"dead", "abc"}, true}, {[]string{"dead"}, false}} {
+		home, cwd := sessionHome(t)
+		r := &streamRun{t: t, sub: "agent", home: home, cwd: cwd, real: true, config: profile}
+		stderr, code := r.run(tt.args, func(d *driver, _ *pipeAgent) { d.until("the end", has("ended")) })
+		if code != 0 || !strings.Contains(stderr, "the agent ended: exit status 3: session locked") || strings.Contains(stderr, "close it first") != tt.wantHint {
+			t.Errorf("%v: code %d, stderr %q", tt.args, code, stderr)
+		}
+	}
+}
+
 func TestAgentCommandThatDoesNotExistIsRefused(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	home, cwd := sessionHome(t)
@@ -314,7 +334,7 @@ func TestFollowAnExistingPathBeatsAProfileName(t *testing.T) {
 func TestTwoWordsAreOnlyForFollowingAProfile(t *testing.T) {
 	f := newFakeEnv(nil, true)
 	var out, errb bytes.Buffer
-	if code := runWith([]string{"claude", "latest"}, &out, &errb, f.env); code != 2 || !strings.Contains(errb.String(), "too many arguments") {
+	if code := runWith([]string{"claude", "latest"}, &out, &errb, f.env); code != 2 || !strings.Contains(errb.String(), "too many arguments") || !strings.Contains(errb.String(), "--follow") {
 		t.Errorf("code %d, stderr %q", code, errb.String())
 	}
 }

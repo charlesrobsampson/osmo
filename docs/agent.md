@@ -25,9 +25,9 @@ claude -p --input-format stream-json --output-format stream-json --verbose \
 
 `--permission-prompt-tool stdio` is what makes the child ask osmo about each tool use (`can_use_tool`); `--permission-prompts host` alone only denies them. The session's transcript is shown first, then the agent's answers.
 
-Sessions are the files `~/.claude/projects/<folder>/<id>.jsonl`, where `<folder>` is the working directory with every `/` and `.` turned into `-`. `claude -p --resume` keeps the session id and the history, but it was only checked from the folder the session was made in, so osmo looks in the project of the folder it is started in and, when there is nothing, names the folder it searched (and says when the id exists in another folder's project).
+Sessions are the files `~/.claude/projects/<folder>/<id>.jsonl`, where `<folder>` is the working directory with every `/` and `.` turned into `-`. `claude -p --resume` keeps the session id and the history, but it was only checked from the folder the session was made in, so osmo looks in the project of the folder it is started in (the folder name with `/` and `.` as `-`, which was checked; or, when that folder does not exist, with every character that is not a letter or digit as `-`, which is how Claude Code is believed to name it for paths with `_`, spaces or non-ASCII letters but was not checked) and, when there is nothing, names the folder it searched (and says when the id exists in another folder's project).
 
-Close an interactive Claude session before resuming it here: two writers would diverge. osmo does not know the child's wording for this; when an agent that was started on a session ends, it prints the child's exit status and first line of error, and then says to check for an open session.
+Close an interactive Claude session before resuming it here: two writers would diverge. osmo does not know the child's wording for this; when an agent that was started on a session ends (with a `stream-json` or `lines` profile), it prints the child's exit status and first line of error, and then says to check for an open session.
 
 ## Profiles in the config
 

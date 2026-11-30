@@ -136,3 +136,43 @@ func TestFindSessionNeedsTranscripts(t *testing.T) {
 		t.Errorf("error = %v; want it to say the profile has no transcripts", err)
 	}
 }
+
+func TestFindSessionAcceptsEitherNamingOfTheFolder(t *testing.T) {
+	tests := []struct {
+		name   string
+		cwd    string
+		folder string // the project folder the session is in
+	}{
+		{"dots and slashes", "/work/app.v2", "-work-app-v2"},
+		{"an underscore", "/work/my_proj", "-work-my-proj"},
+		{"a space", "/work/My Project", "-work-My-Project"},
+		{"non-ASCII", "/work/café", "-work-caf-"},
+		{"underscore kept when that is what exists", "/work/my_proj", "-work-my_proj"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			dir := filepath.Join(home, ".claude", "projects", tt.folder)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "s1.jsonl"), []byte("{}\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			s, err := Claude().FindSession("latest", home, tt.cwd)
+			if err != nil || s.ID != "s1" {
+				t.Errorf("FindSession = %+v, %v", s, err)
+			}
+		})
+	}
+}
+
+func TestFindSessionTakesNoPatterns(t *testing.T) {
+	home, cwd := project(t)
+	for _, ref := range []string{"*", "[", "e*"} {
+		_, err := Claude().FindSession(ref, home, cwd)
+		if err == nil || strings.Contains(err.Error(), "another folder") || !strings.Contains(err.Error(), "no session") {
+			t.Errorf("ref %q: error %v; want no session", ref, err)
+		}
+	}
+}
