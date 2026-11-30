@@ -15,6 +15,6 @@ const (
 )
 
 func init() {
-	Register(Feature{Name: "reply", Bindings: []Binding{{"a", Reply}}})
-	Register(Feature{Name: "agent", Bindings: []Binding{{"I", ReplyInline}, {"P", CycleMode}, {"O", SetModel}, {"H", Interrupt}}})
+	Register(Feature{Name: "reply", Bindings: []Binding{{"a", Reply}, {"I", ReplyInline}}})
+	Register(Feature{Name: "steer", Bindings: []Binding{{"P", CycleMode}, {"O", SetModel}, {"H", Interrupt}}})
 }

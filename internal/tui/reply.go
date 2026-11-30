@@ -106,6 +106,9 @@ func (m *Model) startReply() tea.Cmd {
 				quote = strings.Join(lines[:replyQuoteLines], "\n") + "\n…"
 			}
 		}
+		if h, ok := m.opts.Reply.(interface{ Hint() string }); ok && h.Hint() != "" {
+			quote += "\n\n" + h.Hint()
+		}
 		m.stop()
 		m.endHold()
 		st.editing = true

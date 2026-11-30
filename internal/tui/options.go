@@ -9,6 +9,7 @@ import (
 	"github.com/charlesrobsampson/osmo/edit"
 	"github.com/charlesrobsampson/osmo/internal/block"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/layout"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -115,7 +116,12 @@ type Options struct {
 	// editor on a request; nil runs the person's own editor.
 	Reply    Replier
 	ReplyWhy string
-	Edit     func(edit.Request) tea.Cmd
+	// Agent is the agent on the other side of the conversation, when it can be
+	// steered; nil for files, pipes and agents that cannot. Files lists the
+	// files that complete an @ path in the inline reply; nil offers none.
+	Agent converse.Agent
+	Files func(prefix string) []string
+	Edit  func(edit.Request) tea.Cmd
 
 	// Labeler keeps the labels the person gives to a turn marked ?: nil turns
 	// the label keys off. AssumeRightAfter, when positive, records a marked turn

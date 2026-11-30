@@ -374,9 +374,10 @@ type streamRun struct {
 	real    bool   // start the command for real instead of the scripted child
 	state   string // the state directory, for the log
 	env     map[string]string
-	sub     string // the subcommand; converse when empty
-	home    string // the home directory of the run, when it has one
-	cwd     string // the current folder of the run
+	sub     string       // the subcommand; converse when empty
+	home    string       // the home directory of the run, when it has one
+	cwd     string       // the current folder of the run
+	request edit.Request // what the editor was asked to open
 }
 
 func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent)) (stderr string, code int) {
@@ -406,7 +407,8 @@ func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent))
 	for k, v := range r.env {
 		f.env.getenv = envWith(f.env.getenv, k, v)
 	}
-	f.env.edit = func(edit.Request) tea.Cmd {
+	f.env.edit = func(req edit.Request) tea.Cmd {
+		r.request = req
 		return func() tea.Msg { return edittea.DoneMsg{Result: edit.Result{Text: r.typed}} }
 	}
 	f.env.start = func(m tea.Model, _ io.Reader) error {

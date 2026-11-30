@@ -19,6 +19,7 @@ import (
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -386,6 +387,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
 			if env.converse != nil {
 				o.Reply = converseReplier{adapter: env.converse.adapter, track: converseTracker(env.converse.adapter), log: env.followLog(), clock: env.agentClock()}
+				if agent, ok := env.converse.adapter.(converse.Agent); ok {
+					o.Agent, o.Files = agent, env.fileCandidates
+				}
 			} else {
 				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 			}

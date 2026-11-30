@@ -91,19 +91,33 @@ func runCompleteCommand(args []string, stdout, stderr io.Writer, env environment
 		}
 		candidates = converse.Slash(info, word)
 	} else {
-		if env.getwd == nil {
-			fmt.Fprintln(stderr, "osmo: complete: no current folder")
+		var err error
+		if candidates, err = env.files(word); err != nil {
+			fmt.Fprintf(stderr, "osmo: complete: %v\n", err)
 			return 1, true
 		}
-		cwd, err := env.getwd()
-		if err != nil {
-			fmt.Fprintf(stderr, "osmo: complete: current folder: %v\n", err)
-			return 1, true
-		}
-		candidates = converse.Files(os.DirFS(cwd), word, converse.MaxFileCandidates)
 	}
 	for _, c := range candidates {
 		fmt.Fprintln(stdout, c)
 	}
 	return 0, true
+}
+
+// files lists the files of the current folder that complete word.
+func (env environment) files(word string) ([]string, error) {
+	if env.getwd == nil {
+		return nil, errors.New("no current folder")
+	}
+	cwd, err := env.getwd()
+	if err != nil {
+		return nil, fmt.Errorf("current folder: %w", err)
+	}
+	return converse.Files(os.DirFS(cwd), word, converse.MaxFileCandidates), nil
+}
+
+// fileCandidates is the file lister of the reader's inline reply; a folder
+// that cannot be read offers nothing.
+func (env environment) fileCandidates(word string) []string {
+	files, _ := env.files(word)
+	return files
 }
