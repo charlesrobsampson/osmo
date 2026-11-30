@@ -98,6 +98,7 @@ func (l *streamJSON) control(subtype string, fields map[string]any, p pending) e
 	l.nextControl++
 	id := "osmo-" + strconv.Itoa(l.nextControl)
 	l.controls[id] = p
+	l.counts["sent "+subtype]++
 	l.mu.Unlock()
 	req := map[string]any{"subtype": subtype}
 	for k, v := range fields {
@@ -162,6 +163,7 @@ func (l *streamJSON) answered(e event) {
 	}
 	delete(l.controls, e.Response.RequestID)
 	if e.Response.Subtype == "error" {
+		l.counts["control refused"]++
 		l.notify(fmt.Errorf("the agent refused: %s", e.Response.Error))
 		return
 	}
