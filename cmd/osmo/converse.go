@@ -109,7 +109,7 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 	case *file != "":
 		adapter, src = converse.NewFile(*file, *send, env.runSend()), source{kind: followFile, path: *file}
 	case len(command) > 0:
-		if !commandExists(command[0], stderr, env) {
+		if !commandExists("converse", command[0], stderr, env) {
 			return 1, true
 		}
 		opts := converse.StreamOptions{Log: env.followLog(), Thinking: cfg.FollowShow == "all"}
@@ -127,13 +127,13 @@ func runConverseCommand(args []string, stdout, stderr io.Writer, env environment
 		fmt.Fprintf(stderr, "osmo: converse: %v\n", err)
 		return 1, true
 	}
-	return openConversation(adapter, src, cfg, *speed, stderr, env), true
+	return openConversation("converse", "", adapter, src, cfg, *speed, stderr, env), true
 }
 
 // commandExists says, for a command a person gave, whether it can be run, and
 // otherwise prints why. A host that starts agents itself knows its own
 // commands.
-func commandExists(name string, stderr io.Writer, env environment) bool {
+func commandExists(who, name string, stderr io.Writer, env environment) bool {
 	if env.agent != nil {
 		return true
 	}
@@ -142,15 +142,17 @@ func commandExists(name string, stderr io.Writer, env environment) bool {
 		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
 			reason = "not found"
 		}
-		fmt.Fprintf(stderr, "osmo: converse: %s: %s\n", name, reason)
+		fmt.Fprintf(stderr, "osmo: %s: %s: %s\n", who, name, reason)
 		return false
 	}
 	return true
 }
 
 // openConversation opens the reader on a conversation with adapter on the
-// other side, and closes the adapter when the reader ends.
-func openConversation(adapter converse.Adapter, src source, cfg config.Config, speed bool, stderr io.Writer, env environment) int {
+// other side, and closes the adapter when the reader ends. who names the
+// command in what it prints; hint, when the agent ended badly, is added after
+// the reason.
+func openConversation(who, hint string, adapter converse.Adapter, src source, cfg config.Config, speed bool, stderr io.Writer, env environment) int {
 	defer adapter.Close()
 	env.converse = &converseSpec{adapter: adapter, speed: speed}
 	if err := openReader(src, cfg, env); err != nil {
@@ -158,7 +160,10 @@ func openConversation(adapter converse.Adapter, src source, cfg config.Config, s
 		return 1
 	}
 	if e, ok := adapter.(interface{ Ended() string }); ok && e.Ended() != "" {
-		fmt.Fprintf(stderr, "osmo: converse: the agent ended: %s\n", e.Ended())
+		fmt.Fprintf(stderr, "osmo: %s: the agent ended: %s\n", who, e.Ended())
+		if hint != "" {
+			fmt.Fprintf(stderr, "osmo: %s: %s\n", who, hint)
+		}
 	}
 	return 0
 }

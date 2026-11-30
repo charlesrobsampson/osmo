@@ -68,6 +68,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 	if code, ok := runConverseCommand(args, stdout, stderr, env); ok {
 		return code
 	}
+	if code, ok := runAgentCommand(args, stdout, stderr, env); ok {
+		return code
+	}
 	opts, err := parseArgs(args, stderr)
 	switch {
 	case errors.Is(err, flag.ErrHelp):

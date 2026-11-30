@@ -374,6 +374,9 @@ type streamRun struct {
 	real    bool   // start the command for real instead of the scripted child
 	state   string // the state directory, for the log
 	env     map[string]string
+	sub     string // the subcommand; converse when empty
+	home    string // the home directory of the run, when it has one
+	cwd     string // the current folder of the run
 }
 
 func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent)) (stderr string, code int) {
@@ -396,6 +399,10 @@ func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent))
 	if r.state != "" {
 		f.env.store = &state.Store{Dir: r.state}
 	}
+	if r.home != "" {
+		f.env.home = func() (string, error) { return r.home, nil }
+		f.env.getwd = func() (string, error) { return r.cwd, nil }
+	}
 	for k, v := range r.env {
 		f.env.getenv = envWith(f.env.getenv, k, v)
 	}
@@ -410,7 +417,10 @@ func (r *streamRun) run(args []string, script func(d *driver, agent *pipeAgent))
 		return nil
 	}
 	var out, errb bytes.Buffer
-	code = runWith(append([]string{"converse"}, args...), &out, &errb, f.env)
+	if r.sub == "" {
+		r.sub = "converse"
+	}
+	code = runWith(append([]string{r.sub}, args...), &out, &errb, f.env)
 	return errb.String(), code
 }
 
