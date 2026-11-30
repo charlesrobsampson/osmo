@@ -57,21 +57,37 @@ type repliedMsg struct {
 	roles []string // the roles of the conversation's turns when the reply went out
 }
 
+// cannotReply says why a reply cannot be started, or "" when it can.
+func (m Model) cannotReply() string {
+	switch {
+	case ext[replyState](m, replyExt).editing:
+		return "a reply is already open"
+	case m.opts.Conversation == nil:
+		return "reply needs a followed conversation: osmo --follow file"
+	case m.opts.Reply == nil:
+		return "cannot reply here: " + m.opts.ReplyWhy
+	}
+	if err := m.opts.Reply.Check(); err != nil {
+		return "cannot reply here: " + err.Error()
+	}
+	return ""
+}
+
+// sendReply hands a reply to the replier in a command, so a slow send never
+// holds the screen.
+func (m Model) sendReply(text string) tea.Cmd {
+	reply, roles := m.opts.Reply, turnRoles(ext[followState](m, followExt).turns)
+	return func() tea.Msg {
+		id, err := reply.Append(text)
+		return repliedMsg{id: id, err: err, roles: roles}
+	}
+}
+
 func (m *Model) startReply() tea.Cmd {
 	st := ext[replyState](*m, replyExt)
-	var cannot error
-	if m.opts.Reply != nil && !st.editing {
-		cannot = m.opts.Reply.Check()
-	}
-	switch {
-	case st.editing:
-		st.note = "a reply is already open"
-	case m.opts.Conversation == nil:
-		st.note = "reply needs a followed conversation: osmo --follow file"
-	case m.opts.Reply == nil:
-		st.note = "cannot reply here: " + m.opts.ReplyWhy
-	case cannot != nil:
-		st.note = "cannot reply here: " + cannot.Error()
+	switch why := m.cannotReply(); {
+	case why != "":
+		st.note = why
 	default:
 		fol := ext[followState](*m, followExt)
 		pos := m.engine.Pos()
@@ -117,11 +133,7 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 		st.note = "reply cancelled"
 	default:
 		setExt(&m, replyExt, st)
-		reply, text, roles := m.opts.Reply, msg.Result.Text, turnRoles(ext[followState](m, followExt).turns)
-		return m, func() tea.Msg {
-			id, err := reply.Append(text)
-			return repliedMsg{id: id, err: err, roles: roles}
-		}
+		return m, m.sendReply(msg.Result.Text)
 	}
 	setExt(&m, replyExt, st)
 	return m, nil
