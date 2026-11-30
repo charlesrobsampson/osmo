@@ -423,7 +423,7 @@ func (l *streamJSON) Send(text string) error {
 	if name, _, _ := strings.Cut(strings.TrimPrefix(text, "/"), " "); strings.HasPrefix(text, "/") && (open == nil || interrupt) &&
 		slices.Contains(l.info.TerminalCommands, name) {
 		l.mu.Unlock()
-		return fmt.Errorf("send reply: /%s only works in the interactive Claude Code, not sent", name)
+		return fmt.Errorf("/%s only works in the interactive Claude Code", name)
 	}
 	var msgs []any
 	refused := ""

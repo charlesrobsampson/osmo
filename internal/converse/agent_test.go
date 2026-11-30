@@ -202,9 +202,9 @@ func TestSendRefusesCommandsThatOnlyWorkInTheTerminalScreen(t *testing.T) {
 		sent        string // what the child is sent; "" for nothing
 		refusal     string
 	}{
-		{"terminal only", "/doctor", "", "/doctor only works in the interactive Claude Code, not sent"},
-		{"with words after it", "/color red now", "", "/color only works in the interactive Claude Code, not sent"},
-		{"interrupt then terminal only", "!/doctor", "", "/doctor only works in the interactive Claude Code, not sent"},
+		{"terminal only", "/doctor", "", "/doctor only works in the interactive Claude Code"},
+		{"with words after it", "/color red now", "", "/color only works in the interactive Claude Code"},
+		{"interrupt then terminal only", "!/doctor", "", "/doctor only works in the interactive Claude Code"},
 		{"other slash command as typed", "/compact keep the plan", "/compact keep the plan", ""},
 		{"file mention as typed", "read @src/main.go please", "read @src/main.go please", ""},
 		{"a path is not a command", "/tmp/notes is a folder", "/tmp/notes is a folder", ""},

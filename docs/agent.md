@@ -76,7 +76,7 @@ What the agent can do comes from its `init` event, which Claude Code sends with 
 
 ### What is sent as typed
 
-A reply that starts with `/command` or mentions `@file` goes to the agent as it is: Claude Code expands both itself. `/compact` is sent like any other command. osmo refuses, and sends nothing, a reply whose first word is one of the agent's `terminal_slash_commands`: `/doctor only works in the interactive Claude Code, not sent`.
+A reply that starts with `/command` or mentions `@file` goes to the agent as it is: Claude Code expands both itself. `/compact` is sent like any other command. osmo refuses, and sends nothing, a reply whose first word is one of the agent's `terminal_slash_commands`: the reply key says `/doctor only works in the interactive Claude Code`.
 
 Shell lines (`!ls` in the interactive screen) are not supported: a reply that starts with `!` means interrupt in osmo (see `stream-json.md`).
 
