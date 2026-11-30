@@ -407,17 +407,9 @@ func (l *streamJSON) Send(text string) error {
 		return nil
 	}
 	if interrupt {
-		if open != nil {
-			msgs = append(msgs, controlResponse(open.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
-			refused = open.toolUseID
-		}
-		if l.inflight > 0 {
-			if l.w.open == "agent" || l.w.open == "thinking" {
-				_ = l.w.endLine()
-				_ = l.w.add("[interrupted]\n")
-			}
-			msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
-		}
+		var more []any
+		more, refused = l.interruptLocked(open)
+		msgs = append(msgs, more...)
 	}
 	sentUser := false
 	if open != nil && !interrupt {
@@ -468,6 +460,24 @@ func (l *streamJSON) Send(text string) error {
 		l.queued.Store(0)
 	}
 	return nil
+}
+
+// interruptLocked ends the turn in progress on the screen and returns the
+// messages that stop the agent, and the tool use that was denied, if any. The
+// lock is held.
+func (l *streamJSON) interruptLocked(open *ask) (msgs []any, refused string) {
+	if open != nil {
+		msgs = append(msgs, controlResponse(open.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
+		refused = open.toolUseID
+	}
+	if l.inflight > 0 {
+		if l.w.open == "agent" || l.w.open == "thinking" {
+			_ = l.w.endLine()
+			_ = l.w.add("[interrupted]\n")
+		}
+		msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
+	}
+	return msgs, refused
 }
 
 // Queued is how many replies wait for the agent to be done with the one it is
