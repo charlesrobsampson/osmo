@@ -62,3 +62,37 @@ Close an interactive Claude session before resuming it here: two writers would d
 | `format` | a conversation format that reads the session files: `claude-code` or an adapter in the config's `adapters` |
 
 The transcript is shown before the agent speaks only with `stream-json`. `osmo config check` names the line and key of a profile that does not make sense: no command, an unknown protocol, a `resume` without `{session}`, an `adapter` that does not go with the protocol.
+
+## Native feel: completion, modes, model, interrupt
+
+What the agent can do comes from its `init` event, which Claude Code sends with every turn: `slash_commands`, `skills`, `tools`, `permissionMode`, `model`, and `terminal_slash_commands` (commands that only work in its own terminal screen, such as `/doctor`). osmo keeps the newest and shows it:
+
+- **Status row:** the permission mode and model, `acceptEdits · opus`, before the other messages. They change when the agent has agreed to a change, not when you ask, so the row is always what the agent is using.
+- **Short reply, `I`:** a one-line prompt in the status row. Enter sends, Esc cancels, up and down recall earlier replies, Tab completes the word: a `/command` at the start of the reply from the agent's commands and skills, or an `@path` from the files of the folder osmo was started in (a file or folder whose name has a space is not offered, because the agent would read `@my file.txt` as the mention `@my` and a word). One candidate completes (a folder keeps the cursor inside it); several complete what they share and the status heading lists them. A longer reply is still `a`, which opens your editor; its header lists the commands (`osmo complete` does the same from inside the editor, see `complete.md`).
+- **Mode, `P`:** cycles `default`, `acceptEdits`, `plan` (`set_permission_mode`). `:mode plan` sets one; `:mode` alone shows it.
+- **Model, `O`:** opens the command line on `model `; type a name and Enter (`set_model`). `:model haiku` does the same; `:model` alone shows it. A refused change leaves the status row as it was and says why.
+- **Interrupt, `H`:** the same as a reply that starts with `!` and has nothing after it: an open request is denied, the partial text gets `[interrupted]`, the agent's turn ends with an error result. `:interrupt` is the same. With nothing running it says so.
+- The keys are in every preset (`lefty` has `F`, `ctrl+g`, `ctrl+r` and `ctrl+e` in their places) and can be rebound with the actions `reply_inline`, `cycle_mode`, `set_model` and `interrupt`. Without an agent (a file, a pipe, `--lines`) they say `no agent here`.
+
+### What is sent as typed
+
+A reply that starts with `/command` or mentions `@file` goes to the agent as it is: Claude Code expands both itself. `/compact` is sent like any other command. osmo refuses, and sends nothing, a reply whose first word is one of the agent's `terminal_slash_commands`: the reply key says `/doctor only works in the interactive Claude Code`.
+
+Shell lines (`!ls` in the interactive screen) are not supported: a reply that starts with `!` means interrupt in osmo (see `stream-json.md`).
+
+### Permission suggestions
+
+When the agent offers `permission_suggestions` with a request, the permission turn lists them:
+
+```
+Allow? Reply y or n, or a number:
+1: accept edits for the session
+```
+
+`y` and `n` work as before; a number allows and sends that suggestion back as `updatedPermissions` (accept edits for the session, always allow a rule in this project, and so on). A suggestion osmo does not know is listed as `apply suggestion (<type>)` and sent back untouched.
+
+### Checked, and not
+
+Checked against `claude` 2.1.332: the content of `init` including `terminal_slash_commands`; `can_use_tool` with a `setMode` suggestion; allowing with `updatedInput`; `set_permission_mode` (with `acceptEdits`) and `set_model` answered `success`, `set_model` with the full model name in its answer (osmo shows that name); `interrupt` answered `success` and the turn ending with an `error_during_execution` result with the partial text kept; `/skill` and `@file` expanded by the agent; `--resume`.
+
+**Not checked against a live agent** (the tests use scripted children written to these shapes): the `plan` mode, an `error` answer to a control request, deny answers, `updatedPermissions` in an allow answer, suggestion types other than `setMode`, `AskUserQuestion`, `/compact`, `@` paths outside the folder, resuming from another folder.

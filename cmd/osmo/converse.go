@@ -23,6 +23,9 @@ import (
 // stuck command ends instead of holding the reply forever.
 const sendTimeout = 30 * time.Second
 
+// maxHintCommands is how many slash commands the editor's header lists.
+const maxHintCommands = 20
+
 // agentGrace is how long an agent has to end after being told to when osmo
 // converse stops, before it is killed.
 const agentGrace = 2 * time.Second
@@ -43,6 +46,25 @@ type converseReplier struct {
 }
 
 func (r converseReplier) Check() error { return r.adapter.Check() }
+
+// Hint is added under the turn in the editor: what the person can type that the
+// agent understands.
+func (r converseReplier) Hint() string {
+	a, ok := r.adapter.(converse.Agent)
+	if !ok {
+		return ""
+	}
+	names := converse.Slash(a.Info(), "")
+	if len(names) == 0 {
+		return ""
+	}
+	more := ""
+	if len(names) > maxHintCommands {
+		more = fmt.Sprintf(" (and %d more)", len(names)-maxHintCommands)
+		names = names[:maxHintCommands]
+	}
+	return "Commands: " + strings.Join(names, " ") + more + "\n@path mentions a file; osmo complete lists commands and files for your editor."
+}
 
 func (r converseReplier) Tracker() *converse.Tracker { return r.track }
 

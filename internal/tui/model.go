@@ -143,7 +143,7 @@ func (m Model) Init() tea.Cmd {
 	if m.opts.Save == nil && m.opts.SaveMarks == nil {
 		save = nil
 	}
-	return tea.Batch(save, m.waitFeed(), m.labelTick())
+	return tea.Batch(save, m.waitFeed(), m.waitAgent(), m.labelTick())
 }
 
 func (m Model) saveTick() tea.Cmd {
@@ -209,6 +209,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if c := ext[cmdState](m, cmdExt); c.open {
 			c.line += text
 			setExt(&m, cmdExt, c)
+		} else if a := ext[agentState](m, agentExt); a.prompting {
+			a.line += text
+			setExt(&m, agentExt, a)
 		} else if m.search.prompting {
 			m.setQuery(m.search.query + text)
 		}
@@ -232,6 +235,10 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.editorDone(msg)
 	case repliedMsg:
 		return m.replied(msg), nil
+	case agentUpdateMsg:
+		return m.agentUpdated(msg)
+	case agentDoneMsg:
+		return m.agentDone(msg), nil
 	case GrowMsg:
 		return m.grown(msg)
 	case labeledMsg:

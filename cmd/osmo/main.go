@@ -19,6 +19,7 @@ import (
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
@@ -70,6 +71,9 @@ func runWith(args []string, stdout, stderr io.Writer, env environment) int {
 		return code
 	}
 	if code, ok := runAgentCommand(args, stdout, stderr, env); ok {
+		return code
+	}
+	if code, ok := runCompleteCommand(args, stdout, stderr, env); ok {
 		return code
 	}
 	opts, err := parseArgs(args, stderr)
@@ -383,6 +387,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
 			if env.converse != nil {
 				o.Reply = converseReplier{adapter: env.converse.adapter, track: converseTracker(env.converse.adapter), log: env.followLog(), clock: env.agentClock()}
+				if agent, ok := env.converse.adapter.(converse.Agent); ok {
+					o.Agent, o.Files = agent, env.fileCandidates
+				}
 			} else {
 				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 			}
@@ -480,6 +487,7 @@ func usage(w io.Writer) {
        osmo edit [flags] [file]  edit a file, or write a new text, in your own editor
        osmo converse flags [-- command ...]  follow a conversation and send your replies to the other side
        osmo agent cli [session|latest] [flags] [-- words ...]  talk to an agent CLI, such as claude, from its profile
+       osmo complete [--slash|--file] prefix  print the slash commands or files that complete a prefix, for your editor
 
 flags:
   -c           continue: resume the last document

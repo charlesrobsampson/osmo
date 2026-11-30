@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/charlesrobsampson/osmo/internal/converse"
 )
 
 // commandSpec is one word of the command line: what runs it and what :help commands
@@ -60,6 +62,15 @@ func commands() []commandSpec {
 		{"wqa", ":wqa [-l] [-c] [-k] [-s] [--all]", "the same as :wq",
 			":wqa",
 			func(m *Model, a []string) (tea.Cmd, string) { return m.saveAndQuit("wq", a) }},
+		{"mode", ":mode [default|acceptEdits|plan]", "with osmo agent: switch the agent's permission mode\nalone: show the mode",
+			":mode plan",
+			(*Model).modeCommand},
+		{"model", ":model [name]", "with osmo agent: switch the agent's model\nalone: show the model",
+			":model sonnet",
+			(*Model).modelCommand},
+		{"interrupt", ":interrupt", "with osmo agent: stop what the agent is doing",
+			":interrupt",
+			func(m *Model, _ []string) (tea.Cmd, string) { return m.steer(converse.Agent.Interrupt), "" }},
 		{"explore", ":explore", "leave the document for the file explorer, on its folder\nesc or the quit key there comes back to the same word",
 			":explore",
 			func(m *Model, _ []string) (tea.Cmd, string) { return m.explore() }},

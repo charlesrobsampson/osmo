@@ -47,7 +47,9 @@ The shapes below that could not be recorded from a live session (`control_reques
 | `control_request` of any other kind | answered at once with an error response so the child never waits, and kept as `raw` |
 | `control_cancel_request` | forgets the open request |
 | `result` | `denied` turns for denials osmo did not answer itself, then a `footer` turn |
-| `system`, `rate_limit_event`, `keep_alive`, `control_response`, `user` echoes | ignored |
+| `system` `init` | kept as the agent's info (mode, model, commands, skills, tools), see `agent.md` |
+| `control_response` | the answer to a `set_permission_mode` or `set_model` request of osmo's: the mode or model changes on `success` and the status row says the reason on `error`. An answer to anything else is ignored |
+| other `system`, `rate_limit_event`, `keep_alive`, `user` echoes | ignored |
 | anything else, and any line that is not JSON | a `raw` turn holding the line; never fatal |
 
 Events with a `parent_tool_use_id` (a sub-agent's deltas) are not shown as text.
@@ -72,11 +74,12 @@ A line of speech or output that would read as a turn marker gets one leading spa
 
 The reply key sends the person's text. What it does depends on where the agent is:
 
-- **A permission is open**: `y`, `yes`, `allow` or `ok` as the first word allows (the tool's own input goes back as `updatedInput`); `n`, `no` or `deny` denies, and the whole reply is the message the agent sees (`no, use rm -i`). Anything else is refused with a message and the request stays open. The agent stays blocked until it is answered.
+- **A permission is open**: `y`, `yes`, `allow` or `ok` as the first word allows (the tool's own input goes back as `updatedInput`); a number picks one of the `permission_suggestions` the request came with (allow, with the suggestion as `updatedPermissions`); `n`, `no` or `deny` denies, and the whole reply is the message the agent sees (`no, use rm -i`). Anything else is refused with a message and the request stays open. The agent stays blocked until it is answered.
 - **A question is open**: one line per question; a number picks that option, any other text is the answer. The answers go back in `updatedInput.answers`, keyed by question text, with the original `questions`.
 - **The agent is answering**: the reply is queued and not yet in the conversation (the status row says `reply pending`). One queued reply is sent after each `result`.
 - **Otherwise**: sent as a user message, and shown as a `user` turn.
-- **`!` first** interrupts: an open request is denied with `interrupt`, the partial `agent` or `thinking` text gets a last line `[interrupted]`, the child gets an `interrupt` control request, the queue is dropped, and the rest of the reply is sent at once. A bare `!` is refused.
+- **`/command` that only works in the agent's terminal screen** (the `terminal_slash_commands` of its `init`) is refused and not sent.
+- **`!` first** interrupts (the interrupt key and `:interrupt` do the same with no text after it): an open request is denied with `interrupt`, the partial `agent` or `thinking` text gets a last line `[interrupted]`, the child gets an `interrupt` control request, the queue is dropped, and the rest of the reply is sent at once. A bare `!` is refused.
 - A reply, an answer or an interrupt changes nothing until it has been written to the child: if the write fails or times out the request stays open and the reply key says so, so the same answer can be tried again.
 - Results are counted: every message sent expects one `result`. After `!` the interrupted turn is expected to end with a `result` of its own before the new message's, and a queued reply is only released when none is outstanding. This is how the SDK behaves as far as is known; it is not verified live, and an agent that ends an interrupted turn without a `result` leaves later replies queued until another `!`.
 - While replies are queued the status row says `reply pending`.

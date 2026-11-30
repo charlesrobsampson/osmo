@@ -26,12 +26,31 @@ type event struct {
 	Message struct {
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
+	SessionID             string   `json:"session_id"`
+	Model                 string   `json:"model"`
+	PermissionMode        string   `json:"permissionMode"`
+	SlashCommands         []string `json:"slash_commands"`
+	Skills                []string `json:"skills"`
+	Tools                 []string `json:"tools"`
+	TerminalSlashCommands []string `json:"terminal_slash_commands"`
+	Response              struct {
+		Subtype   string `json:"subtype"`
+		RequestID string `json:"request_id"`
+		Error     string `json:"error"`
+		// Body is what the agent says it did: the model's full name, the mode.
+		Body struct {
+			Mode  string `json:"mode"`
+			Model string `json:"model"`
+		} `json:"response"`
+	} `json:"response"`
 	RequestID string `json:"request_id"`
 	Request   struct {
 		Subtype   string          `json:"subtype"`
 		ToolName  string          `json:"tool_name"`
 		ToolUseID string          `json:"tool_use_id"`
 		Input     json.RawMessage `json:"input"`
+		// Suggestions are kept raw: they go back untouched when chosen.
+		Suggestions []json.RawMessage `json:"permission_suggestions"`
 	} `json:"request"`
 	IsError           bool    `json:"is_error"`
 	DurationMS        float64 `json:"duration_ms"`

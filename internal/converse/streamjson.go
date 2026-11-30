@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,6 +28,9 @@ type StreamOptions struct {
 	Log *slog.Logger
 	// Thinking shows the agent's thinking from the start.
 	Thinking bool
+	// OnInfo is called with the agent's info when what it can do (commands,
+	// skills) changes, with the conversation locked: it must be quick. Nil does nothing.
+	OnInfo func(Info)
 	// Preload is conversation text in the plain text form, shown before the
 	// agent speaks.
 	Preload string
@@ -44,6 +48,7 @@ type ask struct {
 	toolUseID string
 	input     json.RawMessage
 	questions []question // set for the question tool
+	suggested []json.RawMessage
 }
 
 type question struct {
@@ -73,6 +78,7 @@ type streamJSON struct {
 	mu       sync.Mutex // guards what follows, and orders the turns written
 	w        turnWriter
 	preload  string
+	onInfo   func(Info)
 	thinking bool
 	inflight int      // messages sent whose result is not in; an interrupt leaves the interrupted turn's result to come
 	queue    []string // replies that wait for the agent to be done
@@ -80,6 +86,13 @@ type streamJSON struct {
 	streamed bool // the text of the current message came as deltas
 	refused  map[string]bool
 	counts   map[string]int
+
+	info        Info
+	shown       atomic.Pointer[Info] // info as of the last change, for Info
+	controls    map[string]pending   // control requests of ours the agent has not answered
+	nextControl int
+	updates     chan Update
+	closed      bool // updates is closed
 }
 
 // NewStreamJSON talks to an agent in the stream-json form of Claude Code: one
@@ -98,7 +111,8 @@ func NewStreamJSON(command string, start Start, clock timing.Clock, opts StreamO
 	}
 	in, out := io.Pipe()
 	l := &streamJSON{proc: proc, out: out, in: in, clock: clock, log: opts.Log, done: make(chan struct{}),
-		thinking: opts.Thinking, preload: opts.Preload, refused: map[string]bool{}, counts: map[string]int{}}
+		thinking: opts.Thinking, preload: opts.Preload, onInfo: opts.OnInfo, refused: map[string]bool{}, counts: map[string]int{},
+		controls: map[string]pending{}, updates: make(chan Update, 8)}
 	if l.log == nil {
 		l.log = slog.New(slog.DiscardHandler)
 	}
@@ -238,7 +252,13 @@ func (l *streamJSON) handle(line []byte) error {
 		}
 	case "result":
 		return l.finished(e)
-	case "system", "rate_limit_event", "keep_alive", "control_response":
+	case "system":
+		if e.Subtype == "init" {
+			l.initialized(e)
+		}
+	case "control_response":
+		l.answered(e)
+	case "rate_limit_event", "keep_alive":
 	default:
 		l.counts["raw"]++
 		return l.raw(string(line))
@@ -261,7 +281,7 @@ func (l *streamJSON) request(e event, line []byte) error {
 		l.write(controlResponse(e.RequestID, "error", map[string]any{"error": "not supported by this host"}), true)
 		return l.raw(string(line))
 	}
-	a := &ask{id: e.RequestID, toolUseID: e.Request.ToolUseID, input: e.Request.Input}
+	a := &ask{id: e.RequestID, toolUseID: e.Request.ToolUseID, input: e.Request.Input, suggested: e.Request.Suggestions}
 	l.ask = a
 	if e.Request.ToolName == "AskUserQuestion" {
 		var in struct {
@@ -298,7 +318,18 @@ func (l *streamJSON) request(e event, line []byte) error {
 	if err := l.w.fenced("json", indent(e.Request.Input)); err != nil {
 		return err
 	}
-	return l.w.add("\nAllow? Reply y or n.\n")
+	if len(a.suggested) == 0 {
+		return l.w.add("\nAllow? Reply y or n.\n")
+	}
+	if err := l.w.add("\nAllow? Reply y or n, or a number:\n"); err != nil {
+		return err
+	}
+	for i, raw := range a.suggested {
+		if err := l.w.add(strconv.Itoa(i+1) + ": " + suggestionLabel(raw) + "\n"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // finished writes the footer of a turn of the agent, shows the tools that were
@@ -389,6 +420,11 @@ func (l *streamJSON) Send(text string) error {
 	}
 	l.mu.Lock()
 	open := l.ask
+	if name := strings.TrimPrefix(strings.Fields(text)[0], "/"); strings.HasPrefix(text, "/") && (open == nil || interrupt) &&
+		slices.Contains(l.info.TerminalCommands, name) {
+		l.mu.Unlock()
+		return fmt.Errorf("/%s only works in the interactive Claude Code", name)
+	}
 	var msgs []any
 	refused := ""
 	switch {
@@ -407,17 +443,9 @@ func (l *streamJSON) Send(text string) error {
 		return nil
 	}
 	if interrupt {
-		if open != nil {
-			msgs = append(msgs, controlResponse(open.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
-			refused = open.toolUseID
-		}
-		if l.inflight > 0 {
-			if l.w.open == "agent" || l.w.open == "thinking" {
-				_ = l.w.endLine()
-				_ = l.w.add("[interrupted]\n")
-			}
-			msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
-		}
+		var more []any
+		more, refused = l.interruptLocked(open)
+		msgs = append(msgs, more...)
 	}
 	sentUser := false
 	if open != nil && !interrupt {
@@ -470,6 +498,24 @@ func (l *streamJSON) Send(text string) error {
 	return nil
 }
 
+// interruptLocked ends the turn in progress on the screen and returns the
+// messages that stop the agent, and the tool use that was denied, if any. The
+// lock is held.
+func (l *streamJSON) interruptLocked(open *ask) (msgs []any, refused string) {
+	if open != nil {
+		msgs = append(msgs, controlResponse(open.id, "success", map[string]any{"behavior": "deny", "message": "interrupted by the user", "interrupt": true}))
+		refused = open.toolUseID
+	}
+	if l.inflight > 0 {
+		if l.w.open == "agent" || l.w.open == "thinking" {
+			_ = l.w.endLine()
+			_ = l.w.add("[interrupted]\n")
+		}
+		msgs = append(msgs, map[string]any{"type": "control_request", "request_id": "osmo-interrupt", "request": map[string]any{"subtype": "interrupt"}})
+	}
+	return msgs, refused
+}
+
 // Queued is how many replies wait for the agent to be done with the one it is
 // answering.
 func (l *streamJSON) Queued() int { return int(l.queued.Load()) }
@@ -484,6 +530,13 @@ func (l *streamJSON) answer(a *ask, text string) (msg any, denied string, err er
 			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input}), "", nil
 		case "n", "no", "deny":
 			return controlResponse(a.id, "success", map[string]any{"behavior": "deny", "message": text}), a.toolUseID, nil
+		}
+		if n, err := strconv.Atoi(text); err == nil && n >= 1 && n <= len(a.suggested) {
+			return controlResponse(a.id, "success", map[string]any{"behavior": "allow", "updatedInput": a.input,
+				"updatedPermissions": []json.RawMessage{a.suggested[n-1]}}), "", nil
+		}
+		if len(a.suggested) > 0 {
+			return nil, "", fmt.Errorf("answer the permission with y, n or a number from 1 to %d", len(a.suggested))
 		}
 		return nil, "", errors.New("answer the permission with y or n")
 	}
@@ -562,6 +615,10 @@ func (l *streamJSON) Close() error {
 	l.wg.Wait()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.closed {
+		l.closed = true
+		close(l.updates)
+	}
 	for kind, n := range l.counts {
 		l.log.Debug("stream events", "kind", kind, "count", n)
 	}
