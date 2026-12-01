@@ -176,6 +176,7 @@ func commandExists(who, name string, stderr io.Writer, env environment) bool {
 // the reason.
 func openConversation(who, hint string, adapter converse.Adapter, src source, cfg config.Config, speed bool, stderr io.Writer, env environment) int {
 	defer adapter.Close()
+	defer closeOnHangup(func() { adapter.Close() }, func() { os.Exit(129) })()
 	env.converse = &converseSpec{adapter: adapter, speed: speed}
 	if err := openReader(src, cfg, env); err != nil {
 		fmt.Fprintf(stderr, "osmo: %v\n", err)
@@ -273,6 +274,7 @@ func (env environment) startAgent() converse.Start {
 	}
 	return func(command string) (converse.Process, error) {
 		cmd := exec.Command("sh", "-c", command)
+		ownGroup(cmd)
 		errs := &firstBytes{}
 		cmd.Stderr = errs // kept for the reason it ended, never drawn: the screen is the reader's
 		out, err := cmd.StdoutPipe()
@@ -335,15 +337,18 @@ func (p *agentProcess) Exit() string {
 // period, then waits for it, so nothing is left running.
 func (p *agentProcess) Close() error {
 	p.in.Close()
-	_ = p.cmd.Process.Signal(os.Interrupt)
+	_ = signalGroup(p.cmd, os.Interrupt)
 	ended := make(chan struct{})
 	go func() { p.wait(); close(ended) }()
 	select {
 	case <-ended:
 	case <-time.After(p.grace):
-		_ = p.cmd.Process.Kill()
+		_ = signalGroup(p.cmd, os.Kill)
 		<-ended
 	}
+	// Whatever the agent started and left running (a shell ignores SIGINT in a
+	// background job) would otherwise outlive the conversation.
+	_ = signalGroup(p.cmd, os.Kill)
 	return nil
 }
 

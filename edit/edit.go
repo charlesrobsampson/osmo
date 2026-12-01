@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -47,7 +49,11 @@ type Request struct {
 	Ext       string // extension of the draft file, which the editor uses to highlight it; default ".md"
 	Placement Placement
 	Editor    string // command line of the editor; default $VISUAL, then $EDITOR, then vi
-	Title     string // name of the tmux pane or window
+	// NoFallback makes an unset $VISUAL and $EDITOR an error (ErrNoEditor)
+	// instead of starting vi, for a host that would rather tell the person than
+	// open an editor they did not choose.
+	NoFallback bool
+	Title      string // name of the tmux pane or window
 
 	Getenv func(string) string // where the environment comes from; nil is os.Getenv
 	Poll   time.Duration       // how often the file is checked for a save; default 200ms
@@ -76,6 +82,9 @@ type Result struct {
 var (
 	// ErrNoEditor means no editor command was found to run.
 	ErrNoEditor = errors.New("no editor found: set $VISUAL or $EDITOR")
+	// ErrEditorDetaches means the editor is a window-based one that returns at
+	// once unless told to wait, so the draft would be read before it is written.
+	ErrEditorDetaches = errors.New("editor returns before the draft is written")
 	// ErrContextWithPath means Context was given while editing a file in place.
 	ErrContextWithPath = errors.New("context cannot be shown when editing a file in place")
 )
@@ -113,6 +122,9 @@ func (r Request) editor() string {
 		if v := r.getenv(name); v != "" {
 			return v
 		}
+	}
+	if r.NoFallback {
+		return ""
 	}
 	return "vi"
 }
@@ -169,4 +181,35 @@ func stripHeader(content string, head []string) string {
 		n++
 	}
 	return strings.Join(lines[n:], "")
+}
+
+// problem is an error whose text says what is wrong and what to do, and that
+// is also one of the package's errors.
+type problem struct {
+	msg  string
+	kind error
+}
+
+func (p *problem) Error() string { return p.msg }
+func (p *problem) Unwrap() error { return p.kind }
+
+// detaching names the editors that start a window and return at once, with the
+// flag that makes each wait. All of them take -w.
+var detaching = map[string]bool{"code": true, "code-insiders": true, "codium": true, "cursor": true, "windsurf": true, "subl": true, "mate": true, "zed": true, "gedit": true}
+
+// checkEditor says whether the editor command line can run here, before
+// anything is written: it is set, it is on PATH, and it waits for the draft.
+func checkEditor(editor string) error {
+	fields := strings.Fields(editor)
+	if len(fields) == 0 {
+		return ErrNoEditor
+	}
+	if _, err := exec.LookPath(fields[0]); err != nil {
+		return &problem{fmt.Sprintf("no editor found: %q is not on PATH, set $VISUAL or $EDITOR", fields[0]), ErrNoEditor}
+	}
+	name := filepath.Base(fields[0])
+	if detaching[name] && !slices.ContainsFunc(fields[1:], func(f string) bool { return f == "-w" || f == "--wait" }) {
+		return &problem{fmt.Sprintf("%q returns at once: set $VISUAL to %q", name, name+" --wait"), ErrEditorDetaches}
+	}
+	return nil
 }

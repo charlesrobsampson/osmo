@@ -15,6 +15,9 @@ import (
 type DoneMsg struct {
 	Result edit.Result
 	Err    error
+	// Exit is the editor's non-zero exit status, 0 when it ended cleanly; -1
+	// when the status is unknown. Result.Cancelled is also true then.
+	Exit int
 }
 
 // SavedMsg arrives each time the editor saves the draft while it is open.
@@ -47,14 +50,14 @@ func Cmd(req edit.Request) tea.Cmd {
 			return tea.ExecProcess(p.Command(), func(runErr error) tea.Msg {
 				defer p.Close()
 				res, err := p.Finish(runErr)
-				return DoneMsg{Result: res, Err: err}
+				return DoneMsg{Result: res, Err: err, Exit: p.ExitCode()}
 			})()
 		}
 		done := make(chan DoneMsg, 1)
 		go func() {
 			defer p.Close()
 			res, err := p.Run(context.Background())
-			done <- DoneMsg{Result: res, Err: err}
+			done <- DoneMsg{Result: res, Err: err, Exit: p.ExitCode()}
 		}()
 		return listen(saved, done)()
 	}

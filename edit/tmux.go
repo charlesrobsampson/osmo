@@ -138,8 +138,15 @@ func (t *tmuxServer) run(ctx context.Context, p *Prepared) error {
 		}
 	}
 	b, err := os.ReadFile(status)
-	if err != nil || strings.TrimSpace(string(b)) != "0" {
-		return errExitStatus
+	if err != nil {
+		return exitStatus(-1)
+	}
+	code, err := strconv.Atoi(strings.TrimSpace(string(b)))
+	switch {
+	case err != nil:
+		return exitStatus(-1)
+	case code != 0:
+		return exitStatus(code)
 	}
 	return nil
 }

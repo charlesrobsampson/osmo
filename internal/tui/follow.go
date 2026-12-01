@@ -203,15 +203,14 @@ func (m Model) latestTurn() (int, bool) {
 func followNote(m Model) string {
 	st := ext[followState](m, followExt)
 	var notes []string
+	// First, so that on a narrow row the answer to a key is what stays visible.
+	if n := ext[replyState](m, replyExt).note; n != "" {
+		notes = append(notes, n)
+	}
 	if n := agentStatus(m); n != "" {
 		notes = append(notes, n)
 	}
 	if n := ext[agentState](m, agentExt).note; n != "" {
-		notes = append(notes, n)
-	}
-	// The first message of any feature wins the row, and this one is nearly always
-	// there in a conversation, so the answer to a reply key is said here too.
-	if n := ext[replyState](m, replyExt).note; n != "" {
 		notes = append(notes, n)
 	}
 	if t := replyTracker(m); t != nil {

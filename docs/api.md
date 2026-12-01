@@ -337,7 +337,8 @@ res, err := edit.Run(ctx, edit.Request{
 | `Comment` | Comment prefix for the context. Default from `Ext`, else `# `. |
 | `Ext` | Extension of the draft file, so the editor highlights it. Default `.md`. |
 | `Placement` | `Beside` (default), `Below`, `Window` or `Replace`. Only inside tmux; `Replace` and everything outside tmux hand the terminal to the editor. |
-| `Editor` | Editor command line, which may carry arguments. Default `$VISUAL`, then `$EDITOR`, then `vi`. |
+| `Editor` | Editor command line, which may carry arguments. Default `$VISUAL`, then `$EDITOR`, then `vi` (with `NoFallback`, no `vi`: `ErrNoEditor`). `Prepare` refuses, before writing the draft, an editor that is not set, not on `PATH` (`ErrNoEditor`), or a window editor such as `code` or `subl` without `--wait`/`-w` (`ErrEditorDetaches`). |
+| `NoFallback` | An unset `$VISUAL` and `$EDITOR` is `ErrNoEditor` instead of `vi`. `Prepared.ExitCode` and `DoneMsg.Exit` give the editor's exit status. |
 | `Title` | Name of the tmux pane or window. |
 | `Getenv` | Where `VISUAL`, `EDITOR`, `TMUX` and `TMUX_PANE` come from. Default `os.Getenv`. |
 | `Poll` | How often the file is checked for a save. Default 200ms. |

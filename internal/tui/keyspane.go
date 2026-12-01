@@ -17,9 +17,10 @@ type keyGroup struct {
 }
 
 // keyEntry is one action: the text on screen and the key it sorts by, the
-// shortest of its keys.
+// shortest of its keys. The full help adds note, which says when the key works;
+// the narrow keys pane has no room for it.
 type keyEntry struct {
-	sortKey, text string
+	sortKey, text, note string
 }
 
 // keyGroups lists the active keymap by feature, one entry per action even on
@@ -41,7 +42,13 @@ func (m Model) keyGroups() []keyGroup {
 	}
 	for act, seqs := range seqsOf {
 		sortSeqs(seqs)
-		entry := keyEntry{seqs[0], strings.Join(seqs, " or ") + " " + strings.ReplaceAll(string(act), "_", " ")}
+		entry := keyEntry{sortKey: seqs[0], text: strings.Join(seqs, " or ") + " " + strings.ReplaceAll(string(act), "_", " ")}
+		switch act {
+		case keys.Reply:
+			entry.note = "opens your editor: needs $VISUAL or $EDITOR"
+		case keys.ReplyInline:
+			entry.note = "one line in place: works with any agent"
+		}
 		name, ok := groupOf[act]
 		if !ok {
 			name = otherGroup
