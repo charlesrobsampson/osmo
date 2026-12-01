@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -364,5 +365,74 @@ func TestReplyNotSentShowsNoState(t *testing.T) {
 	}
 	if got := s.screen(); len(rep.sent) != 0 || strings.Contains(got, "reply pending") {
 		t.Errorf("sent %q, screen:\n%s", rep.sent, got)
+	}
+}
+
+// agentReply is a reply session with an agent, so I is there to fall back on.
+func newAgentReply(t *testing.T, withAgent bool) *replySession {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "talk")
+	if err := os.WriteFile(file, []byte(followStart), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := &replySession{file: file, editor: &fakeEditor{}, rep: &fileReplier{path: file, role: "user"}}
+	opts := Options{Reply: r.rep, Edit: r.editor.open}
+	if withAgent {
+		opts.Agent = newMemAgent()
+	}
+	r.followSession = newFollow(t, followStart, opts)
+	r.m, _ = send(t, r.m, tea.WindowSizeMsg{Width: 100, Height: 12})
+	return r
+}
+
+func TestReplyEditorProblemsNameTheFixAndKeepTheSession(t *testing.T) {
+	tests := []struct {
+		name      string
+		answer    edittea.DoneMsg
+		agent     bool
+		want      string
+		notWanted string
+	}{
+		{"no editor, agent", edittea.DoneMsg{Err: edit.ErrNoEditor}, true, "no editor found: set $VISUAL or $EDITOR, or use I to reply in place", ""},
+		{"no editor, no agent", edittea.DoneMsg{Err: edit.ErrNoEditor}, false, "no editor found: set $VISUAL or $EDITOR", "use I"},
+		{"detaches", edittea.DoneMsg{Err: fmt.Errorf("%w", edit.ErrEditorDetaches)}, true, "use I to reply in place", ""},
+		{"exit status", edittea.DoneMsg{Result: edit.Result{Cancelled: true, Text: "half"}, Exit: 3}, true, "editor exited with status 3: reply not sent", "reply cancelled"},
+		{"stopped", edittea.DoneMsg{Result: edit.Result{Cancelled: true}, Exit: -1}, true, "editor was stopped: reply not sent", "reply cancelled"},
+		{"other failure", edittea.DoneMsg{Err: errors.New("run editor: boom")}, true, "reply: run editor: boom", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newAgentReply(t, tt.agent)
+			r.reply(tt.answer)
+			screen := r.screen()
+			if !strings.Contains(screen, tt.want) || (tt.notWanted != "" && strings.Contains(screen, tt.notWanted)) {
+				t.Errorf("status row should say %q and not %q:\n%s", tt.want, tt.notWanted, screen)
+			}
+			if r.disk() != followStart || r.rep.calls != 0 {
+				t.Errorf("something was written: %q", r.disk())
+			}
+			r.reply(edittea.DoneMsg{Result: edit.Result{Text: "now"}})
+			if !strings.Contains(r.disk(), "now") {
+				t.Error("the session did not stay open for the next reply")
+			}
+		})
+	}
+}
+
+func TestReplyAsksForNoFallbackEditor(t *testing.T) {
+	r := newAgentReply(t, true)
+	r.reply(edittea.DoneMsg{Result: edit.Result{Cancelled: true}})
+	if len(r.editor.reqs) != 1 || !r.editor.reqs[0].NoFallback {
+		t.Errorf("requests: %+v, want one with NoFallback so an unset VISUAL does not open vi", r.editor.reqs)
+	}
+}
+
+func TestKeysHelpSaysWhenAAndIWork(t *testing.T) {
+	r := newAgentReply(t, true)
+	got := strings.Join(r.m.helpLines(), "\n")
+	for _, want := range []string{"a reply (opens your editor: needs $VISUAL or $EDITOR)", "I reply inline (one line in place: works with any agent)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("keys help lacks %q:\n%s", want, got)
+		}
 	}
 }

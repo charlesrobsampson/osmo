@@ -205,11 +205,11 @@ func checkEditor(editor string) error {
 		return ErrNoEditor
 	}
 	if _, err := exec.LookPath(fields[0]); err != nil {
-		return &problem{fmt.Sprintf("editor %q is not on PATH: set $VISUAL or $EDITOR to one that is", fields[0]), ErrNoEditor}
+		return &problem{fmt.Sprintf("no editor found: %q is not on PATH, set $VISUAL or $EDITOR", fields[0]), ErrNoEditor}
 	}
 	name := filepath.Base(fields[0])
 	if detaching[name] && !slices.ContainsFunc(fields[1:], func(f string) bool { return f == "-w" || f == "--wait" }) {
-		return &problem{fmt.Sprintf("editor %q returns before you have written anything: set $VISUAL to %q", name, name+" --wait"), ErrEditorDetaches}
+		return &problem{fmt.Sprintf("%q returns at once: set $VISUAL to %q", name, name+" --wait"), ErrEditorDetaches}
 	}
 	return nil
 }

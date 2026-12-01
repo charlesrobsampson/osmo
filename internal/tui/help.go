@@ -40,6 +40,9 @@ func (m Model) helpLines() []string {
 	for _, g := range m.keyGroups() {
 		lines = append(lines, g.name)
 		for _, e := range g.entries {
+			if e.note != "" {
+				e.text += " (" + e.note + ")"
+			}
 			lines = append(lines, "  "+e.text)
 		}
 		lines = append(lines, "")

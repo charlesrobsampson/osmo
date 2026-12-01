@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -117,7 +119,8 @@ func (m *Model) startReply() tea.Cmd {
 		if open == nil {
 			open = edittea.Cmd
 		}
-		return open(edit.Request{Context: quote, Comment: "# ", Title: "osmo reply"})
+		// NoFallback: a person with no editor set is told, not dropped into vi.
+		return open(edit.Request{Context: quote, Comment: "# ", Title: "osmo reply", NoFallback: true})
 	}
 	setExt(m, replyExt, st)
 	return nil
@@ -130,8 +133,17 @@ func (m Model) editorDone(msg edittea.DoneMsg) (Model, tea.Cmd) {
 	}
 	st.editing = false
 	switch {
+	case errors.Is(msg.Err, edit.ErrNoEditor) || errors.Is(msg.Err, edit.ErrEditorDetaches):
+		st.note = msg.Err.Error()
+		if m.opts.Agent != nil {
+			st.note += ", or use I to reply in place"
+		}
 	case msg.Err != nil:
 		st.note = "reply: " + msg.Err.Error()
+	case msg.Exit == -1:
+		st.note = "editor was stopped: reply not sent"
+	case msg.Exit != 0:
+		st.note = fmt.Sprintf("editor exited with status %d: reply not sent", msg.Exit)
 	case msg.Result.Cancelled || strings.TrimSpace(msg.Result.Text) == "":
 		st.note = "reply cancelled"
 	default:

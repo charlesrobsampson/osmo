@@ -31,6 +31,7 @@ func Prepare(req Request) (*Prepared, error) {
 		return nil, ErrContextWithPath
 	}
 	if err := checkEditor(req.editor()); err != nil {
+		req.logger().Debug("edit refused", "reason", err)
 		return nil, err
 	}
 	p := &Prepared{req: req}
