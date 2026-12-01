@@ -273,6 +273,7 @@ func (env environment) startAgent() converse.Start {
 	}
 	return func(command string) (converse.Process, error) {
 		cmd := exec.Command("sh", "-c", command)
+		ownGroup(cmd)
 		errs := &firstBytes{}
 		cmd.Stderr = errs // kept for the reason it ended, never drawn: the screen is the reader's
 		out, err := cmd.StdoutPipe()
