@@ -90,10 +90,9 @@ func merge(from, to Config, parts Part) Config {
 	return out
 }
 
-// tempDir is a directory that lives as long as the test's process; rapid
-// tests have no TempDir, and the files are a few bytes.
+// tempDir is a directory under rapidRoot, which TestMain removes.
 func tempDir(t *rapid.T) string {
-	dir, err := os.MkdirTemp("", "osmo-save-")
+	dir, err := os.MkdirTemp(rapidRoot, "case-")
 	if err != nil {
 		t.Fatal(err)
 	}
