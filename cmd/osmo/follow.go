@@ -209,6 +209,7 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 			return nil, nil, errors.New("no standard input")
 		}
 		f.source = newReaderSource(stream, f.done)
+		f.follower.Receive(clock.Now)
 		return f.follower.Result(), f, nil
 	}
 	if src.kind == followFolder {
@@ -232,6 +233,8 @@ func openFollow(src source, cfg config.Config, env environment) (*convo.Result, 
 			return nil, nil, fmt.Errorf("read %s: %w", src.path, err)
 		}
 	}
+	// What the file holds now was said earlier, at a time osmo does not know.
+	f.follower.Receive(clock.Now)
 	return f.follower.Result(), f, nil
 }
 

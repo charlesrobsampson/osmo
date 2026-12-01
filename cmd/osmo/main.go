@@ -385,6 +385,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 		if following != nil {
 			o.Conversation, o.Feed = conversation, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
+			o.Timestamps = cfg.FollowTimestamps == "on"
 			if env.converse != nil {
 				o.Reply = converseReplier{adapter: env.converse.adapter, track: converseTracker(env.converse.adapter), log: env.followLog(), clock: env.agentClock()}
 				if agent, ok := env.converse.adapter.(converse.Agent); ok {
