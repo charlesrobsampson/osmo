@@ -243,6 +243,7 @@ func (m Model) blockBody(b doc.Block, rows, width int) ([]string, block.Max) {
 // blockDraw draws b in the view. padded fills each row to the view's width.
 // Max says how far it can scroll, so a block that does not fit has a Row or Col.
 func (m Model) blockDraw(b doc.Block, view block.View, padded bool) ([]string, block.Max) {
+	view.Width, view.Height = max(view.Width, 0), max(view.Height, 0) // a tiny pane leaves the block negative rows
 	var drawn []block.Line
 	var limit block.Max
 	switch b.Kind {
@@ -259,7 +260,7 @@ func (m Model) blockDraw(b doc.Block, view block.View, padded bool) ([]string, b
 		}
 	}
 	out := make([]string, 0, len(drawn))
-	for _, line := range drawn[:min(len(drawn), max(view.Height, 0))] {
+	for _, line := range drawn[:min(len(drawn), view.Height)] {
 		var sb strings.Builder
 		for _, span := range line {
 			if style, ok := m.opts.Theme.blockStyle(span.Class); ok && m.opts.Color {
