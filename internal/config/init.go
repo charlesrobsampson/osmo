@@ -156,7 +156,7 @@ func initFile(path, text string, fsys files) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("init config %s: %w", path, err)
 	}
-	tmp, err := os.CreateTemp(dir, ".config-*")
+	tmp, err := os.CreateTemp(dir, ".osmo-save-*.tmp")
 	if err != nil {
 		return fmt.Errorf("init config %s: %w", path, err)
 	}
