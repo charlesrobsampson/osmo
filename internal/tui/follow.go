@@ -69,6 +69,13 @@ func (m Model) timesShown() bool {
 	return m.opts.Timestamps != ext[followState](m, followExt).flipped
 }
 
+func zoneOf(zone *time.Location, now time.Time) *time.Location {
+	if zone != nil {
+		return zone
+	}
+	return now.Location()
+}
+
 func sameDay(a, b time.Time) bool {
 	ay, am, ad := a.Date()
 	by, bm, bd := b.Date()
@@ -103,7 +110,7 @@ func (m Model) following(res *convo.Result, base int) Model {
 		if t.Time.IsZero() {
 			continue
 		}
-		at := t.Time.In(now.Location())
+		at := t.Time.In(zoneOf(m.opts.Location, now))
 		layout := "15:04"
 		switch {
 		case at.Year() != now.Year():

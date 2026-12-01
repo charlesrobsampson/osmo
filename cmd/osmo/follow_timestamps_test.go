@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -41,6 +42,7 @@ func TestFollowShowsTurnTimesAsConfigured(t *testing.T) {
 			}
 			f := newFakeEnv(map[string]string{"TERM": "xterm", "NO_COLOR": "1", "XDG_CONFIG_HOME": dir}, true)
 			f.env.clock = timing.NewAutoClock()
+			f.env.zone = time.UTC
 			var out, errb bytes.Buffer
 			if code := runWith([]string{"--follow", write(t, "talk", timedThread)}, &out, &errb, f.env); code != 0 {
 				t.Fatalf("code %d, stderr %q", code, errb.String())
