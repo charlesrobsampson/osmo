@@ -349,3 +349,37 @@ func BenchmarkRenderBesideALargeCodeBlock(b *testing.B) {
 		})
 	}
 }
+
+func TestBlocksSurviveTinyPanes(t *testing.T) {
+	src := blockText + "\n" + jybeText() + "\n" + tallCode()
+	keysAfter := []tea.Msg{bKey, press('j'), press('j'), press('j'), press('k'), press('l'), press('h'), escape}
+	for _, mode := range []string{"pivot", "ticker", "scroll", "page"} {
+		for _, color := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s color %v", mode, color), func(t *testing.T) {
+				for w := 0; w <= 3; w++ {
+					for h := 0; h <= 3; h++ {
+						base := resize(t, newBlockTest(t, src, Options{Mode: mode, Color: color}), w, h)
+						for pos := 0; pos <= base.doc.WordCount(); pos++ {
+							m := base
+							m.engine.Seek(pos)
+							for _, k := range keysAfter {
+								m = key(t, m, k)
+								if got := len(strings.Split(m.Render(), "\n")); w > 0 && h > 0 && got != h { // 0 means the size is not known yet
+									t.Fatalf("%dx%d pos %d: %d lines", w, h, pos, got)
+								}
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestOpenBlockScrollsInAOneRowPane(t *testing.T) {
+	m := resize(t, newBlockTest(t, blockText+"\n"+jybeText()+"\n"+tallCode(), Options{Mode: "pivot"}), 1, 1)
+	m.engine.Seek(2)
+	for _, k := range []tea.Msg{press('l'), bKey, press('j'), press('j'), press('j')} {
+		m = key(t, m, k)
+	}
+}
