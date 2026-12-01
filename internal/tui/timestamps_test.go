@@ -167,3 +167,29 @@ func TestFollowedTurnsKeepTheirTimeWhenMoreArrives(t *testing.T) {
 		}
 	}
 }
+
+func TestNarrowReaderDropsTheTimeFromTheLabelKeepsTheName(t *testing.T) {
+	text := "=== commodore time=2026-01-01T09:05:00Z ===\nhello there\n"
+	label := "from: commodore"
+	tests := []struct {
+		name     string
+		width    int
+		wantTime bool
+	}{
+		{"room for both", len(label+" (09:05)") + 2, true},
+		{"just under both", len(label+" (09:05)") - 1, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := timesModel(t, text, convo.Options{Speaker: convo.SpeakerLabel}, Options{Timestamps: true, SpeakerLabel: true}, tt.width, 0)
+			m, _ = typeKeys(t, m, "t") // closes the tree: the reader has the whole width
+			screen := m.Render()
+			if got := strings.Contains(screen, "(09:05)"); got != tt.wantTime {
+				t.Errorf("time in the label = %v, want %v:\n%s", got, tt.wantTime, screen)
+			}
+			if !strings.Contains(screen, label) {
+				t.Errorf("the speaker went with the time:\n%s", screen)
+			}
+		})
+	}
+}
