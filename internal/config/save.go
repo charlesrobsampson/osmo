@@ -12,6 +12,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 )
 
 // Part is a group of settings that can be saved without the others.
@@ -285,35 +287,14 @@ func planNamed(cur Config, snap Snapshot, parts Part, name string) ([]edit, erro
 	return []edit{{path: []string{themesGroup, name}, value: "{" + strings.Join(roles, ", ") + "}"}}, nil
 }
 
-// replaceFile replaces path with data: it writes a temporary file beside it,
-// syncs it, and renames it over the old one. The temporary file is removed on
-// every failure.
+// replaceFile replaces path with data, keeping the permissions it has.
 func replaceFile(path string, data []byte, fsys files) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	perm := os.FileMode(0o644)
 	if info, err := os.Stat(path); err == nil {
 		perm = info.Mode().Perm()
 	}
-	tmp, err := os.CreateTemp(dir, ".config-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err == nil {
-		err = fsys.sync(tmp)
-	}
-	if cerr := tmp.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Chmod(tmp.Name(), perm)
-	}
-	if err == nil {
-		err = fsys.rename(tmp.Name(), path)
-	}
-	return err
+	return atomicfile.Write(path, data, perm, atomicfile.Hooks{Sync: fsys.sync, Rename: fsys.rename})
 }

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 	"github.com/charlesrobsampson/osmo/internal/converse"
 )
 
@@ -29,9 +30,7 @@ func (env environment) saveSessionInfo(log *slog.Logger) func(converse.Info) {
 		path := filepath.Join(env.store.Dir, sessionInfoFile)
 		if err == nil {
 			// Renamed into place so an editor that reads while it is written never sees half of it.
-			if err = os.WriteFile(path+".tmp", data, 0o600); err == nil {
-				err = os.Rename(path+".tmp", path)
-			}
+			err = atomicfile.Write(path, data, 0o600, atomicfile.Hooks{})
 		}
 		log.Debug("session info", "bytes", len(data), "failed", err != nil)
 	}

@@ -7,6 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"time"
+
+	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 )
 
 const (
@@ -126,39 +129,13 @@ func (s *Store) write(path string, d fileData) error {
 	return s.writeAtomic(s.file(path), append(b, '\n'))
 }
 
-// writeAtomic writes data to target through a temporary file in the same
-// directory, creating the directory if needed.
-func (s *Store) writeAtomic(target string, data []byte) (err error) {
+// writeAtomic writes data to target, creating the directory if needed.
+func (s *Store) writeAtomic(target string, data []byte) error {
 	dir := filepath.Dir(target)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".tmp-*")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	defer func() {
-		if err != nil {
-			os.Remove(tmp)
-		}
-	}()
-	if _, err = f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err = f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	rename := s.rename
-	if rename == nil {
-		rename = os.Rename
-	}
-	if err = rename(tmp, target); err != nil {
+	if err := atomicfile.Write(target, data, 0o600, atomicfile.Hooks{Rename: s.rename}); err != nil {
 		return err
 	}
 	if d, derr := os.Open(dir); derr == nil { // best effort: make the rename durable
@@ -166,6 +143,23 @@ func (s *Store) writeAtomic(target string, data []byte) (err error) {
 		d.Close()
 	}
 	return nil
+}
+
+// SweepTemps removes the temporary files that earlier crashed writes left in
+// the state directory, its resume folder and its image caches, and returns
+// how many it removed. Only files atomicfile named, older than a day.
+func (s *Store) SweepTemps(now time.Time) (removed int, err error) {
+	if s == nil || s.Dir == "" {
+		return 0, nil
+	}
+	dirs := []string{s.Dir, filepath.Join(s.Dir, "resume")}
+	books, _ := filepath.Glob(filepath.Join(s.Dir, "cache", "epub", "*"))
+	for _, dir := range append(dirs, books...) {
+		n, derr := atomicfile.SweepStale(dir, now, atomicfile.StaleAge)
+		removed += n
+		err = errors.Join(err, derr)
+	}
+	return removed, err
 }
 
 // file is where the state of the document at path lives.

@@ -55,10 +55,11 @@ func bookImages(bookPath string, store *state.Store) func(src string) (string, e
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return "", fmt.Errorf("make image cache %s: %w", dir, err)
 		}
-		tmp, err := os.CreateTemp(dir, "unpack-*")
+		tmp, err := os.CreateTemp(dir, ".osmo-save-*.tmp")
 		if err != nil {
 			return "", fmt.Errorf("unpack image %s: %w", src, err)
 		}
+		defer os.Remove(tmp.Name()) // a no-op once the rename has moved it
 		err = doc.ExtractEPUBImage(f, info.Size(), src, tmp, maxBookImage)
 		if closeErr := tmp.Close(); err == nil {
 			err = closeErr
@@ -67,7 +68,6 @@ func bookImages(bookPath string, store *state.Store) func(src string) (string, e
 			err = os.Rename(tmp.Name(), target)
 		}
 		if err != nil {
-			os.Remove(tmp.Name())
 			return "", err
 		}
 		return target, nil
