@@ -391,7 +391,7 @@ Another tool that writes JSON lines needs no code, only an entry in the config n
 
 ### Replying
 
-With `osmo --follow file`, `a` opens your editor (`$VISUAL`, then `$EDITOR`; in tmux beside the reader, elsewhere over it) with the turn you are in quoted as comment lines. When the editor closes with text, the reply is added as a new turn at the end of the file, in the form the file is in (a turn marker or a JSON line), with the next id for the role, and it comes back through the follower like any other turn. A cancelled or empty reply writes nothing, and a failure to write only shows in the status row.
+With `osmo --follow file`, `a` opens your editor (`$VISUAL`, then `$EDITOR`, never `vi`: with neither set, or with an editor that cannot run, the status row says so and what to set, and with an agent `I` replies in place; in tmux beside the reader, elsewhere over it) with the turn you are in quoted as comment lines. When the editor closes with text, the reply is added as a new turn at the end of the file, in the form the file is in (a turn marker or a JSON line), with the next id for the role, and it comes back through the follower like any other turn. A cancelled or empty reply writes nothing, and a failure to write only shows in the status row.
 
 The role is `user`, or `--role name`, or `reply.role` in the config (`"reply": { "role": "charles" }`); the flag wins. The id is the first letter of the role and the next number not used in the file, so a thread file with `c1` to `c7` gets `c8` for `charles`. The file is only ever appended to, in one write of whole turns.
 
