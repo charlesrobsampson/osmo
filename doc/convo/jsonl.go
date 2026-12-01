@@ -6,11 +6,12 @@ import (
 )
 
 type jsonTurn struct {
-	Role          *string `json:"role"`
-	Text          *string `json:"text"`
-	NeedsDecision *bool   `json:"needs_decision"`
-	ID            string  `json:"id"`
-	Name          string  `json:"name"`
+	Timestamp     json.RawMessage `json:"timestamp"`
+	Role          *string         `json:"role"`
+	Text          *string         `json:"text"`
+	NeedsDecision *bool           `json:"needs_decision"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
 }
 
 // readJSONLines reads one turn per non-blank line. Reasons are fixed strings: a
@@ -36,7 +37,7 @@ func readJSONLines(lines []string) ([]rawTurn, []Problem) {
 			problems = append(problems, Problem{Line: i + 1, Reason: reason})
 			continue
 		}
-		turns = append(turns, rawTurn{role: strings.TrimSpace(*jt.Role), id: jt.ID, name: jt.Name, needsDecision: jt.NeedsDecision != nil && *jt.NeedsDecision, declined: jt.NeedsDecision != nil && !*jt.NeedsDecision, text: *jt.Text})
+		turns = append(turns, rawTurn{role: strings.TrimSpace(*jt.Role), id: jt.ID, name: jt.Name, needsDecision: jt.NeedsDecision != nil && *jt.NeedsDecision, declined: jt.NeedsDecision != nil && !*jt.NeedsDecision, text: *jt.Text, time: timeOf(jt.Timestamp)})
 	}
 	return turns, problems
 }

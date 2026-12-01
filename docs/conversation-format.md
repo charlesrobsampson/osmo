@@ -20,6 +20,7 @@ optionally with attributes between the role and the closing `===`:
 - `id=value` sets the turn's id. The value has no spaces and is not empty.
 - `name=value` sets the speaker's display name (see Who spoke). The value has no spaces and is not empty. It is plain text, never Markdown. Given twice, as for `id=`, the last one wins.
 - `decision` sets `needs_decision`.
+- `time=value` or `date=value` sets when the turn was said, as an RFC 3339 time with no spaces (`time=2026-12-01T14:32:05Z`). Any other value is no time, not a problem. Turns with no time show none in the tree and the reader.
 - Everything up to the next marker is the turn's text. Trailing spaces on a marker line are ignored; leading spaces make it ordinary text.
 - A line that opens with `=== ` and closes with ` ===` but has anything else after the role is reported as a problem and read as text.
 - Anything else that merely looks like a marker (`=== x`, `==== x ====`, `=== ===`) is text and is not reported.
@@ -44,6 +45,7 @@ One JSON object per line:
 | `needs_decision` | bool | optional, default false |
 | `id` | string | optional |
 | `name` | string | optional, the speaker's display name; plain text |
+| `timestamp` | string | optional, an RFC 3339 time such as `2026-12-01T14:32:05Z`; anything else is read as no time |
 
 Unknown fields are ignored, so producers can add their own. Blank lines are skipped.
 
@@ -74,7 +76,7 @@ The two forms give equal documents for the same conversation.
 - Turn markers are found before Markdown is read, so a marker line inside a code fence still starts a new turn and ends the fence.
 - Each turn becomes one heading of level 1 with the role as its title. The role is not a word to read; the heading's position is the turn's first word (the next turn's, for an empty turn, unless the speaker is said in words: then it is `from:`).
 - A heading inside a turn becomes a section nested under that turn. Its level shifts down by one so it sits below the turn (`#` is level 2, `##` level 3), capped at level 6: `#####` and `######` in a turn are both level 6 and are siblings. Headings never nest across turns. A turn that is only a heading has the turn's heading and its own at the same position.
-- `Result.Turns` gives, per turn, the role, the speaker, id, `needs_decision`, the heading index and the span of words. The document itself carries no id or flag.
+- `Result.Turns` gives, per turn, the role, the speaker, id, `Time` (zero when unknown), `needs_decision`, the heading index and the span of words. The document itself carries no id or flag.
 - Invalid UTF-8 becomes U+FFFD. CRLF and CR count as newlines.
 
 ## Bad input

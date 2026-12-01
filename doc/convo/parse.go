@@ -6,6 +6,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/charlesrobsampson/osmo/doc"
@@ -34,6 +35,7 @@ type Turn struct {
 	Role          string
 	Speaker       string // who spoke: the name the conversation or the config gives, else the role
 	ID            string
+	Time          time.Time // when the turn was said, or when osmo received it live; zero when unknown
 	NeedsDecision bool
 	Declined      bool // the producer said needs_decision is false, so no heuristic may say otherwise
 	Guess         bool // a follow pattern matched; never set with NeedsDecision or Declined
@@ -86,6 +88,7 @@ type rawTurn struct {
 	needsDecision bool
 	declined      bool
 	guess         bool
+	time          time.Time
 	text          string
 	parts         []Part // set by an adapter; text is then the text parts joined
 	line          int    // index of the marker line, or of the first line for text before any marker
@@ -204,7 +207,7 @@ func (a *assembly) addTurn(t rawTurn) error {
 	}
 	heading, words := a.b.Section(t.role, body)
 	a.turns = append(a.turns, Turn{
-		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
+		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess, Time: t.time,
 		Heading: heading,
 		Words:   words,
 	})

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/charlesrobsampson/osmo/doc"
 )
@@ -40,7 +41,8 @@ type Part struct {
 type Record struct {
 	Role          string
 	ID            string
-	Name          string // what the tool calls the speaker, when it says; the config's names win over it
+	Time          time.Time // when the tool says the record was written; zero when it does not say
+	Name          string    // what the tool calls the speaker, when it says; the config's names win over it
 	Parts         []Part
 	NeedsDecision *bool // as in the JSON lines form: what the tool says wins over the guess
 }
@@ -193,6 +195,9 @@ func (f *Follower) pushRecords(lines []string) error {
 			if f.cur.defaultName == "" {
 				f.cur.defaultName = rec.Name
 			}
+			if f.cur.time.IsZero() {
+				f.cur.time = rec.Time
+			}
 			if rec.NeedsDecision != nil {
 				f.cur.needsDecision, f.cur.declined = *rec.NeedsDecision, !*rec.NeedsDecision
 			}
@@ -205,7 +210,10 @@ func (f *Follower) pushRecords(lines []string) error {
 		if role == "" {
 			role = "agent"
 		}
-		f.cur = &rawTurn{role: role, id: rec.ID, defaultName: rec.Name, parts: slices.Clone(rec.Parts)}
+		f.cur = &rawTurn{role: role, id: rec.ID, defaultName: rec.Name, parts: slices.Clone(rec.Parts), time: rec.Time}
+		if f.cur.time.IsZero() && f.now != nil {
+			f.cur.time = f.now()
+		}
 		if rec.NeedsDecision != nil {
 			f.cur.needsDecision, f.cur.declined = *rec.NeedsDecision, !*rec.NeedsDecision
 		}
@@ -272,7 +280,7 @@ func (a *assembly) addAdapted(t rawTurn) error {
 		words.End = w.End
 	}
 	a.turns = append(a.turns, Turn{
-		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess,
+		Role: t.role, Speaker: speaker, ID: t.id, NeedsDecision: t.needsDecision, Declined: t.declined, Guess: t.guess, Time: t.time,
 		Heading: heading,
 		Words:   words,
 	})
