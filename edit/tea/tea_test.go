@@ -3,6 +3,7 @@ package tea_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -150,5 +151,31 @@ printf 'two, longer\n' > "$1"; touch ` + dir + `/saved2; wait_for ack2`
 	}
 	if h.done.Result.Text != "two, longer\n" {
 		t.Errorf("final text = %q", h.done.Result.Text)
+	}
+}
+
+func TestCmdReportsTheExitStatus(t *testing.T) {
+	tests := []struct {
+		name   string
+		script string
+		want   int
+	}{
+		{"clean", `printf 'edited\n' > "$1"`, 0},
+		{"exit 3", `exit 3`, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := runHost(t, edit.Request{Text: "x\n", Editor: fakeEditor(t, tt.script), Getenv: noEnv})
+			if h.done.Err != nil || h.done.Exit != tt.want {
+				t.Errorf("done = %+v, want exit %d and no error", h.done, tt.want)
+			}
+		})
+	}
+}
+
+func TestCmdNoFallbackNamesTheProblem(t *testing.T) {
+	h := runHost(t, edit.Request{Text: "x\n", Getenv: noEnv, NoFallback: true})
+	if !errors.Is(h.done.Err, edit.ErrNoEditor) {
+		t.Errorf("err = %v, want ErrNoEditor", h.done.Err)
 	}
 }

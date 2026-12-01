@@ -3,6 +3,8 @@ func Cmd(req edit.Request) tea.Cmd
 type DoneMsg struct {
 	Result edit.Result
 	Err    error
+
+	Exit int
 }
 
 type SavedMsg struct {

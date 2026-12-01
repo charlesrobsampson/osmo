@@ -21,6 +21,7 @@ type Prepared struct {
 	head    []string
 	initial string
 	tmux    *tmuxServer // nil unless the editor opens in a tmux split or window
+	exit    int
 }
 
 // Prepare writes the draft and finds the editor and, when the request
@@ -29,13 +30,8 @@ func Prepare(req Request) (*Prepared, error) {
 	if req.Path != "" && (req.Context != "" || req.Text != "") {
 		return nil, ErrContextWithPath
 	}
-	editor := req.editor()
-	fields := strings.Fields(editor)
-	if len(fields) == 0 {
-		return nil, ErrNoEditor
-	}
-	if _, err := exec.LookPath(fields[0]); err != nil {
-		return nil, fmt.Errorf("%w: %s", ErrNoEditor, fields[0])
+	if err := checkEditor(req.editor()); err != nil {
+		return nil, err
 	}
 	p := &Prepared{req: req}
 	if req.Path != "" {
@@ -133,15 +129,29 @@ func (p *Prepared) Run(ctx context.Context) (Result, error) {
 	return res, err
 }
 
-// errExitStatus is a non-zero exit seen through tmux, where there is no
-// process to ask.
-var errExitStatus = errors.New("editor exited non-zero")
+// exitStatus is a non-zero exit seen through tmux, where there is no process
+// to ask; the status is -1 when the file that held it could not be read.
+type exitStatus int
+
+func (e exitStatus) Error() string { return fmt.Sprintf("editor exited with status %d", int(e)) }
+
+// ExitCode is the editor's exit status as of the last Run or Finish: 0 when it
+// ended cleanly, -1 when its status is unknown (a signal, or a tmux pane that was closed).
+// A non-zero status also makes the Result Cancelled.
+func (p *Prepared) ExitCode() int { return p.exit }
 
 // Finish turns the outcome of the editor into a Result. A non-zero exit is a
 // cancel, not an error.
 func (p *Prepared) Finish(runErr error) (Result, error) {
 	var exit *exec.ExitError
-	cancelled := errors.As(runErr, &exit) || errors.Is(runErr, errExitStatus)
+	var status exitStatus
+	cancelled := errors.As(runErr, &exit) || errors.As(runErr, &status)
+	switch {
+	case errors.As(runErr, &exit):
+		p.exit = exit.ExitCode()
+	case cancelled:
+		p.exit = int(status)
+	}
 	if runErr != nil && !cancelled {
 		return Result{}, fmt.Errorf("run editor: %w", runErr)
 	}

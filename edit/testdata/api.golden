@@ -1,6 +1,8 @@
 var (
 	ErrNoEditor = errors.New("no editor found: set $VISUAL or $EDITOR")
 
+	ErrEditorDetaches = errors.New("editor returns before the draft is written")
+
 	ErrContextWithPath = errors.New("context cannot be shown when editing a file in place")
 )
 
@@ -25,6 +27,8 @@ func (p *Prepared) Close()
 
 func (p *Prepared) Command() *exec.Cmd
 
+func (p *Prepared) ExitCode() int
+
 func (p *Prepared) Finish(runErr error) (Result, error)
 
 func (p *Prepared) Run(ctx context.Context) (Result, error)
@@ -39,7 +43,9 @@ type Request struct {
 	Ext       string
 	Placement Placement
 	Editor    string
-	Title     string
+
+	NoFallback bool
+	Title      string
 
 	Getenv func(string) string
 	Poll   time.Duration
