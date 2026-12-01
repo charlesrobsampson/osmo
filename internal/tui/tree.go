@@ -61,7 +61,7 @@ func treeItems(d *doc.Document) []listItem {
 func widestLabel(items []listItem) int {
 	widest := 0
 	for _, it := range items {
-		widest = max(widest, cellWidth(it.label()))
+		widest = max(widest, cellWidth(it.label(true)))
 	}
 	return widest
 }

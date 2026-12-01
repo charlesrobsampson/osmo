@@ -105,6 +105,9 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 		m.chooseLayout(opts.Layout, Screen{opts.Preset, opts.Panes, opts.Arrangement})
 	}
 	m.mode = readMode(max(slices.Index(modeNames[:], opts.Mode), 0))
+	if m.clock == nil {
+		m.clock = timing.RealClock{}
+	}
 	m.treeItems = treeItems(d)
 	m.tree = newList(nil)
 	m.treeCur, m.treeSeen = -2, -2
@@ -116,9 +119,6 @@ func New(d *doc.Document, e *timing.Engine, opts Options) Model {
 	m.syncTree()
 	m.lastSaved = &[2]int{e.Pos(), e.Config().WPM}
 	m.markSaved(SaveParts{Layout: true, Settings: true})
-	if m.clock == nil {
-		m.clock = timing.RealClock{}
-	}
 	if opts.Blocks != nil {
 		m = m.WithBlocks(opts.Blocks)
 	}

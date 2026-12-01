@@ -1,0 +1,5 @@
+{"type":"user","uuid":"u1","sessionId":"s1","timestamp":"2026-11-30T23:58:10.250Z","message":{"role":"user","content":"Please list the files."}}
+{"type":"assistant","uuid":"a1","sessionId":"s1","timestamp":"2026-11-30T23:58:12.000Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"text","text":"Listing them now."}]}}
+{"type":"assistant","uuid":"a2","sessionId":"s1","timestamp":"2026-11-30T23:58:14.000Z","message":{"id":"msg_1","role":"assistant","content":[{"type":"text","text":"Two files."}]}}
+{"type":"user","uuid":"u2","sessionId":"s1","timestamp":"2026-12-01T09:05:00.000Z","message":{"role":"user","content":"Thanks."}}
+{"type":"assistant","uuid":"a3","sessionId":"s1","timestamp":"not a time","message":{"id":"msg_2","role":"assistant","content":[{"type":"text","text":"Welcome."}]}}

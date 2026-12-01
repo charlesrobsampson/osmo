@@ -134,6 +134,13 @@ type Options struct {
 	// a conversation whose turns do not say it in their words.
 	SpeakerLabel bool
 
+	// Timestamps shows when each turn was said, in the tree and, with
+	// SpeakerLabel, beside the speaker. The reader can flip it with a key.
+	Timestamps bool
+
+	// Location is the zone times are shown in; nil is the zone of the clock.
+	Location *time.Location
+
 	// Quit is what the quit actions end with, after the place is saved (not
 	// for :q!). nil ends the program with tea.Quit; a host that owns the
 	// program returns a command with its own message instead.

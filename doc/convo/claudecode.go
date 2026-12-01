@@ -55,10 +55,11 @@ func ClaudeCode() Adapter {
 		},
 		Record: func(line []byte) (Record, error) {
 			var r struct {
-				Type        string `json:"type"`
-				UUID        string `json:"uuid"`
-				IsMeta      bool   `json:"isMeta"`
-				IsSidechain bool   `json:"isSidechain"`
+				Type        string          `json:"type"`
+				UUID        string          `json:"uuid"`
+				IsMeta      bool            `json:"isMeta"`
+				IsSidechain bool            `json:"isSidechain"`
+				Timestamp   json.RawMessage `json:"timestamp"`
 				Message     struct {
 					ID      string          `json:"id"`
 					Model   string          `json:"model"`
@@ -107,7 +108,7 @@ func ClaudeCode() Adapter {
 				}
 			}
 
-			rec := Record{ID: r.UUID, Parts: parts}
+			rec := Record{ID: r.UUID, Parts: parts, Time: timeOf(r.Timestamp)}
 			switch {
 			case r.Type == "assistant":
 				rec.Role = "agent"

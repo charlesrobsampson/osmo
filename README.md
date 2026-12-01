@@ -342,6 +342,7 @@ started.
 |---|---|
 | G | in follow mode, jump to the first word of the latest turn |
 | ], [ | next, previous turn that needs a decision, wrapping round |
+| gm | show or hide when each turn was said (`timestamps_toggle`; `gb` in the lefty preset) |
 | a | reply to the turn the reader is in (or the tree's, while the tree has the keys), see Replying |
 | I | type a short reply in the prompt, Tab completes `/` commands and `@` paths (with `osmo agent`) |
 | P | cycle the agent's permission mode: default, acceptEdits, plan (with `osmo agent`) |
@@ -352,6 +353,8 @@ started.
 (`r`, which one might expect for reply, is the read mode, so the reply key is `a`, for answer. It can be rebound like any key: `"bind": { "reply": ["u"] }`.)
 
 Each turn says who spoke. By default the first words of a turn are `from: claude` or `from: alex`, read at the normal speed and counted in the stats, so you hear the speaker before the words. The name is, in this order: a name the conversation gives (`name=claude` in a turn marker, a `name` field in a JSON line), else `follow.names` in the config (`"names": { "user": "alex", "agent": "claude" }`, role to display name), else, for Claude Code sessions, `claude` for the agent (from the model id), else the role as written (`commodore`). osmo never guesses the name of the person from the environment or the machine: it is what the config or the file says, or `user`. `follow.speaker` chooses how it is said: `words` (default), `label` (a fixed `from: name` line above the word in the reader pane, not read and not counted) or `off`; it is read when osmo starts. The role heading in the tree stays the role.
+
+Each turn can show when it was said. The time is the turn's own (`timestamp` in a JSON line or a Claude Code record, `time=` or `date=` in a turn marker); a turn that says nothing and arrives while osmo is following is stamped with the time osmo received it; a turn already in the file when osmo starts, and plain text, has none and shows none. It is shown compact, `14:32`, in the tree after the marks, and with `follow.speaker` `label` in the reader pane beside the speaker (`from: claude (14:32)`); with `words` or `off` only the tree shows it. The date comes first when the turn is on another day than the one before it or than today (`Jan 2 14:32`, and the year too when it is not this one). In a narrow tree or pane the time is dropped before the title is cut, and it is plain text, so it shows without color. `follow.timestamps` is `on` (default) or `off`, and `gm` flips it while reading.
 
 A turn needs a decision when its author says so (`decision` in a marker, `"needs_decision": true` in JSON lines): the tree marks it `!`. Turns that say nothing may be marked `?` when their text matches one of the `follow.patterns` of the config; the two marks have their own colors. What the author says always wins over a pattern. `follow.patterns` is a list of regular expressions in the config (a bad one is refused when the file loads, an empty list turns the guess off, turns by `user` are never guessed); `osmo init` shows the defaults.
 

@@ -231,6 +231,8 @@ func (f *Follower) Adapter() string
 
 func (f *Follower) Close() error
 
+func (f *Follower) Receive(now func() time.Time)
+
 func (f *Follower) Reset()
 
 func (f *Follower) Result() *Result
@@ -294,6 +296,7 @@ type Problem struct {
 type Record struct {
 	Role		string
 	ID		string
+	Time		time.Time
 	Name		string
 	Parts		[]Part
 	NeedsDecision	*bool
@@ -348,6 +351,7 @@ type Turn struct {
 	Role		string
 	Speaker		string
 	ID		string
+	Time		time.Time
 	NeedsDecision	bool
 	Declined	bool
 	Guess		bool

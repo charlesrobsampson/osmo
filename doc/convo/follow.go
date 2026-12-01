@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 var errClosed = errors.New("follow conversation: stream already closed")
@@ -39,6 +40,9 @@ type Follower struct {
 	turns   []rawTurn // adapter only: finished turns as read, so Show can change
 	skipped int
 
+	now    func() time.Time  // set by Receive: the time of a turn that does not say
+	stamps map[int]time.Time // text only: the time given to the turn whose marker is at this line, which is read again until it closes
+
 	done         *assembly
 	open         []rawTurn
 	openProblems []Problem
@@ -71,6 +75,35 @@ func NewFollowerWith(o Options) (*Follower, error) {
 // Reset forgets everything written, for a file that was cut short or replaced.
 func (f *Follower) Reset() {
 	*f = Follower{opts: f.opts, forced: f.forced, adapter: f.forced, done: newAssembly(f.opts)}
+}
+
+// Receive makes the turns that arrive from now on, and that carry no time of
+// their own, take now() as the time they were received. Turns already read stay
+// as they were, so a file loaded at the start gets no invented times. Reset
+// forgets it.
+func (f *Follower) Receive(now func() time.Time) {
+	f.now = now
+	f.stamps = map[int]time.Time{}
+	if f.adapter == nil && !f.json && len(f.open) > 0 {
+		f.stamps[f.base] = time.Time{}
+	}
+}
+
+// stampText gives the turns of the text tail their received time, once each.
+func (f *Follower) stampText(turns []rawTurn) {
+	if f.now == nil {
+		return
+	}
+	for i := range turns {
+		if !turns[i].time.IsZero() {
+			continue
+		}
+		at := f.base + turns[i].line
+		if _, seen := f.stamps[at]; !seen {
+			f.stamps[at] = f.now()
+		}
+		turns[i].time = f.stamps[at]
+	}
 }
 
 // Write adds bytes to the stream. It returns ErrTooLarge once more than
@@ -190,6 +223,9 @@ func (f *Follower) push(lines []string) error {
 		}
 		f.confirmed = true
 		for _, t := range turns {
+			if t.time.IsZero() && f.now != nil {
+				t.time = f.now()
+			}
 			if err := f.add(f.done, t); err != nil {
 				return err
 			}
@@ -200,6 +236,7 @@ func (f *Follower) push(lines []string) error {
 		return nil
 	}
 	turns, problems := readMarkedText(f.tail)
+	f.stampText(turns)
 	problems = at(problems)
 	if len(turns) == 0 {
 		f.open, f.openProblems = nil, problems

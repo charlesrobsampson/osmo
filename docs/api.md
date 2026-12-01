@@ -84,6 +84,12 @@ to the surface is always a reviewed change to that file.
   last snapshot is what `ParseText` makes of all the text, however it was cut into chunks.
 - `convo.Parse`, `Follower`, `Format`, `Turn`, `Problem`, `Result` (read through
   `Doc`, `Turns`, `TurnCount`, `Problems`, `Skipped`, `Adapter`) and `MaxInput`.
+- Time: `Turn.Time` is when the turn was said, zero when unknown: from `timestamp` in a
+  JSON line, `time=` or `date=` in a marker, or an adapter's `Record.Time` (Claude Code's
+  `timestamp`); the first record of a turn gives it. `Follower.Receive(now)` gives the turns
+  that arrive after the call, and say nothing themselves, the time `now()` returned;
+  `Parse` and the turns read before `Receive` never get an invented time. `Reset` forgets
+  `Receive`.
 - Speakers: `Turn.Speaker` is who spoke, in every mode (the name from the conversation,
   else `Options.Names[role]`, else an adapter's `Record.Name`, else the role).
   `Options.Speaker` is `SpeakerOff` (the zero value: nothing is added to the words),

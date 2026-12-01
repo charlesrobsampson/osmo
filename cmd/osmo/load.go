@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -35,6 +36,7 @@ type environment struct {
 	caps       func() caps.Caps                         // what the terminal draws; nil means plain text
 	opener     block.Opener                             // opens an image in the system viewer; nil means none
 	clock      timing.Clock                             // times the polling of a followed file; nil is the real clock
+	zone       *time.Location                           // the zone turn times are shown in; nil is the local zone
 	noConfig   bool                                     // --no-config: this run does not own the config file
 	format     string                                   // --format: how a followed conversation is read; empty is auto
 	edit       func(edit.Request) tea.Cmd               // opens the editor for a reply; nil runs the person's own

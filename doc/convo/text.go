@@ -41,12 +41,14 @@ func readMarkedText(lines []string) ([]rawTurn, []Problem) {
 				next.id = id
 			case hasName && name != "":
 				next.name = name
+			case hasTime(attr):
+				next.time = parseTime(attr[strings.IndexByte(attr, '=')+1:])
 			default:
 				valid = false
 			}
 		}
 		if !valid {
-			problems = append(problems, Problem{Line: i + 1, Reason: "marker has an attribute other than id=value, name=value or decision; read as text"})
+			problems = append(problems, Problem{Line: i + 1, Reason: "marker has an attribute other than id=value, name=value, time=value, date=value or decision; read as text"})
 			body = append(body, line)
 			continue
 		}

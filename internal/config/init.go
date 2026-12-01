@@ -45,6 +45,10 @@ const templateFollow = `
   // follow.speaker "label" shown above the word.
   // "names": { "user": "alex", "agent": "claude" }
   //
+  // When each turn was said: "timestamps" "off" hides it in the tree and the
+  // reader pane; the default is "on". A turn with no known time shows none.
+  // "timestamps": "off",
+  //
   // Replying: the reply key adds a turn to a followed conversation file
   // with this role; osmo --role beats it. Set it when the person in the
   // file is not "user".
