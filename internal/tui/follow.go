@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -51,14 +52,27 @@ type FollowMsg struct {
 
 // followState is what follow mode keeps between messages.
 type followState struct {
-	turns []convo.Turn
-	base  int // turns the reader has caught up with: those after it are new
-	ended bool
-	err   error
+	turns   []convo.Turn
+	times   []string // per turn, as shown; "" for a turn with no time
+	flipped bool     // the key was pressed: Options.Timestamps is the other way round
+	base    int      // turns the reader has caught up with: those after it are new
+	ended   bool
+	err     error
 
 	file     string // the file followed in a folder, once it has switched
 	skipped  int    // records of kinds the adapter does not read
 	problems []convo.Problem
+}
+
+// timesShown is whether the tree and the label show when turns were said.
+func (m Model) timesShown() bool {
+	return m.opts.Timestamps != ext[followState](m, followExt).flipped
+}
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 func (m Model) waitFeed() tea.Cmd {
@@ -82,11 +96,29 @@ func (m Model) following(res *convo.Result, base int) Model {
 			items[t.Heading].Mark = guessMark
 		}
 	}
+	now := m.clock.Now()
+	times := make([]string, len(res.Turns()))
+	var prev time.Time
+	for i, t := range res.Turns() {
+		if t.Time.IsZero() {
+			continue
+		}
+		at := t.Time.In(now.Location())
+		layout := "15:04"
+		switch {
+		case at.Year() != now.Year():
+			layout = "2006-01-02 15:04"
+		case !sameDay(at, now) || !prev.IsZero() && !sameDay(at, prev):
+			layout = "Jan 2 15:04"
+		}
+		times[i], prev = at.Format(layout), at
+		items[t.Heading].Time = times[i]
+	}
 	m.treeItems = items
 	m.tree = m.tree.MarkColors(map[rune]int{decisionMark: m.opts.Theme.Decision, guessMark: m.opts.Theme.Guess})
 	m.rebuildTree()
 	st := ext[followState](m, followExt)
-	st.turns, st.base = res.Turns(), min(base, res.TurnCount())
+	st.turns, st.times, st.base = res.Turns(), times, min(base, res.TurnCount())
 	st.skipped, st.problems = res.Skipped(), res.Problems()
 	setExt(&m, followExt, st)
 	return m
@@ -246,6 +278,19 @@ func init() {
 			},
 			keys.DecisionPrev: func(m *Model) tea.Cmd {
 				m.jumpDecision(true)
+				return nil
+			},
+		}})
+}
+
+func init() {
+	register(feature{name: "timestamps",
+		actions: map[keys.Action]func(*Model) tea.Cmd{
+			keys.TimestampsToggle: func(m *Model) tea.Cmd {
+				st := ext[followState](*m, followExt)
+				st.flipped = !st.flipped
+				setExt(m, followExt, st)
+				m.rebuildTree()
 				return nil
 			},
 		}})

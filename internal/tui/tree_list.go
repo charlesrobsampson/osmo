@@ -15,8 +15,9 @@ type listItem struct {
 	Text  string
 	Level int
 	Value int
-	Mark  rune // drawn before the text, such as ! for a turn that needs a decision; 0 for none
-	Fold  rune // drawn before the mark: the state of a section that can fold, a space on a row that cannot but sits among rows that can, 0 for none
+	Mark  rune   // drawn before the text, such as ! for a turn that needs a decision; 0 for none
+	Time  string // drawn after the mark: when the turn was said, left out of a row that is too narrow for it
+	Fold  rune   // drawn before the mark: the state of a section that can fold, a space on a row that cannot but sits among rows that can, 0 for none
 }
 
 // list is a scrolling, selectable list of rows. It knows nothing about
@@ -41,8 +42,11 @@ type list struct {
 }
 
 // label is the text of the row: the dashes for its level, then the text.
-func (it listItem) label() string {
+func (it listItem) label(withTime bool) string {
 	text := it.Text
+	if withTime && it.Time != "" {
+		text = it.Time + " " + text
+	}
 	if it.Mark != 0 {
 		text = string(it.Mark) + " " + text
 	}
@@ -192,9 +196,16 @@ func (l list) View(width, rows int, color bool) []string {
 		if i == l.hi {
 			mark[1] = '*'
 		}
-		text := it.label()
+		text := it.label(true)
 		if l.numbers {
 			text = fmt.Sprintf("%*d %s", l.numberCells()-1, max(i-l.sel, l.sel-i), text)
+		}
+		if cellWidth(string(mark)+text) > width {
+			// A narrow row keeps the title: the time is what goes first.
+			text = it.label(false)
+			if l.numbers {
+				text = fmt.Sprintf("%*d %s", l.numberCells()-1, max(i-l.sel, l.sel-i), text)
+			}
 		}
 		line := padCells(cond.Truncate(string(mark)+text, width, ellipsis), width)
 		if color {

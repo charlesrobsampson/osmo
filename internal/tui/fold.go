@@ -102,6 +102,11 @@ func (m *Model) rebuildTree() {
 	}
 	var rows []listItem
 	rows, m.treeRows = foldRows(m.doc, m.treeItems, m.folds, m.opts.Color)
+	if !m.timesShown() {
+		for i := range rows {
+			rows[i].Time = ""
+		}
+	}
 	m.treeLabelCells = widestLabel(rows)
 	m.tree = m.tree.SetItems(rows).Highlight(m.rowOf(m.treeCur))
 	if selected >= 0 {

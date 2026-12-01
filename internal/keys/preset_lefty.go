@@ -34,6 +34,7 @@ func lefty() map[Action][]string {
 		HeadingGroupPrev:   {"g s"},
 		DecisionNext:       {"g r"},
 		DecisionPrev:       {"g t"},
+		TimestampsToggle:   {"g b"},
 		CopyWord:           {"C w"},
 		CopySentence:       {"C s"},
 		CopyParagraph:      {"C a"},

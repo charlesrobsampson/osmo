@@ -104,9 +104,15 @@ func (m Model) reader(rows, width int) []string {
 	// Two rows above the word row are the guide mark and the row above it: a
 	// shorter pane has no room that the word does not need.
 	if at := wordRow(rows) - 2; m.opts.SpeakerLabel && at >= 0 {
-		turns := ext[followState](m, followExt).turns
-		if i := turnAt(turns, m.engine.Pos()); i >= 0 {
-			lines[at] = centered("from: "+turns[i].Speaker, width)
+		st := ext[followState](m, followExt)
+		if i := turnAt(st.turns, m.engine.Pos()); i >= 0 {
+			label := "from: " + st.turns[i].Speaker
+			if st.times[i] != "" && m.timesShown() {
+				if withTime := label + " (" + st.times[i] + ")"; cellWidth(withTime) <= width {
+					label = withTime
+				}
+			}
+			lines[at] = centered(label, width)
 		}
 	}
 	return lines
