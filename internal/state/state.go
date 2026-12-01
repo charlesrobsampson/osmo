@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 )
@@ -142,6 +143,27 @@ func (s *Store) writeAtomic(target string, data []byte) error {
 		d.Close()
 	}
 	return nil
+}
+
+// staleTempAge is how old a leftover temporary file must be before it is
+// certainly not a write in progress.
+const staleTempAge = 24 * time.Hour
+
+// SweepTemps removes the temporary files that earlier crashed writes left in
+// the state directory, its resume folder and its image caches, and returns
+// how many it removed. Only files atomicfile named, older than a day.
+func (s *Store) SweepTemps(now time.Time) (removed int, err error) {
+	if s == nil || s.Dir == "" {
+		return 0, nil
+	}
+	dirs := []string{s.Dir, filepath.Join(s.Dir, "resume")}
+	books, _ := filepath.Glob(filepath.Join(s.Dir, "cache", "epub", "*"))
+	for _, dir := range append(dirs, books...) {
+		n, derr := atomicfile.SweepStale(dir, now, staleTempAge)
+		removed += n
+		err = errors.Join(err, derr)
+	}
+	return removed, err
 }
 
 // file is where the state of the document at path lives.

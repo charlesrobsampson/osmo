@@ -309,6 +309,14 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	}
 	defer closeInput()
 	if keepsPlace {
+		clock := env.clock
+		if clock == nil {
+			clock = timing.RealClock{}
+		}
+		// Best effort, and silent unless OSMO_LOG is on.
+		if n, err := env.store.SweepTemps(clock.Now()); n > 0 || err != nil {
+			env.followLog().Info("swept stale temp files", "removed", n, "failed", err != nil)
+		}
 		// Only a document that is about to be shown becomes the last one.
 		// Best effort: not knowing it costs only -c.
 		_ = env.store.SaveLast(path)
