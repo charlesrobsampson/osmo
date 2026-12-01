@@ -10,6 +10,10 @@ import (
 	"time"
 )
 
+// StaleAge is how old a temporary file must be before it is certainly not a
+// write in progress.
+const StaleAge = 24 * time.Hour
+
 const (
 	tempPrefix = ".osmo-save-"
 	tempSuffix = ".tmp"

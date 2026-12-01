@@ -2,11 +2,15 @@ package main
 
 import (
 	"bytes"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/state"
 )
 
@@ -101,5 +105,32 @@ func TestAgentRecordsWhatItCanDoForComplete(t *testing.T) {
 	code, out, errOut := complete(t, stateDir, t.TempDir(), "/")
 	if want := "/compact\n/pdf\n/review\n"; code != 0 || out != want {
 		t.Errorf("code %d, out %q, want %q (stderr %q)", code, out, want, errOut)
+	}
+}
+
+func TestSessionInfoThatCannotBeSavedLeavesNoTemp(t *testing.T) {
+	tests := []struct {
+		name   string
+		target func(dir string) // makes the save fail, or nothing
+		want   []string
+	}{
+		{"saved", func(string) {}, []string{sessionInfoFile}},
+		{"rename fails", func(dir string) { os.Mkdir(filepath.Join(dir, sessionInfoFile), 0o700) }, []string{sessionInfoFile}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			tt.target(dir)
+			env := environment{store: &state.Store{Dir: dir}}
+			env.saveSessionInfo(slog.New(slog.NewTextHandler(io.Discard, nil)))(converse.Info{SessionID: "s1"})
+			entries, _ := os.ReadDir(dir)
+			var got []string
+			for _, e := range entries {
+				got = append(got, e.Name())
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("folder holds %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

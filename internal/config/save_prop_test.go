@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -238,6 +239,29 @@ func TestSaveNeverWritesAFileThatDoesNotLoad(t *testing.T) {
 		}
 		if _, err := Parse(after); err != nil {
 			t.Fatalf("saved a file that does not load: %v\n%s", err, after)
+		}
+	})
+}
+
+func TestSavesThatFailLeaveOnlyTheConfigFile(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		path, _ := startingFile(t, tempDir(t))
+		for range rapid.IntRange(1, 6).Draw(t, "saves") {
+			fsys := osFiles()
+			switch rapid.IntRange(0, 2).Draw(t, "failure") {
+			case 1:
+				fsys.sync = func(*os.File) error { return errors.New("disk full") }
+			case 2:
+				fsys.rename = func(string, string) error { return errors.New("killed") }
+			}
+			snap := Snapshot{Config: drawConfig(t, "a ")}
+			saveTo(path, snap, PartAll, "", fsys)
+		}
+		entries, _ := os.ReadDir(filepath.Dir(path))
+		for _, e := range entries {
+			if e.Name() != "config.json" {
+				t.Fatalf("leftover %s", e.Name())
+			}
 		}
 	})
 }

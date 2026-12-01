@@ -17,6 +17,7 @@ import (
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
+	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/converse"
@@ -314,7 +315,12 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			clock = timing.RealClock{}
 		}
 		// Best effort, and silent unless OSMO_LOG is on.
-		if n, err := env.store.SweepTemps(clock.Now()); n > 0 || err != nil {
+		n, err := env.store.SweepTemps(clock.Now())
+		if cfg, cerr := env.configPath(); cerr == nil {
+			cn, cerr := atomicfile.SweepStale(filepath.Dir(cfg), clock.Now(), atomicfile.StaleAge)
+			n, err = n+cn, errors.Join(err, cerr)
+		}
+		if n > 0 || err != nil {
 			env.followLog().Info("swept stale temp files", "removed", n, "failed", err != nil)
 		}
 		// Only a document that is about to be shown becomes the last one.
