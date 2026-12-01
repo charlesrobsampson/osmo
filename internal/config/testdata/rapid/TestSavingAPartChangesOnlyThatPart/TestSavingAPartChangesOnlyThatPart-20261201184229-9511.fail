@@ -1,0 +1,198 @@
+# 2026/12/01 18:42:29.420984 [TestSavingAPartChangesOnlyThatPart] [rapid] draw starting file: 0
+# 2026/12/01 18:42:29.420997 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before wpm: 1
+# 2026/12/01 18:42:29.420998 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before comma_mult: 1
+# 2026/12/01 18:42:29.421000 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before clause_mult: 1
+# 2026/12/01 18:42:29.421000 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_sentence_words: 0
+# 2026/12/01 18:42:29.421001 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before sentence_mult: 1
+# 2026/12/01 18:42:29.421001 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before paragraph_mult: 1
+# 2026/12/01 18:42:29.421002 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_len: 0
+# 2026/12/01 18:42:29.421002 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_word_mult: 1
+# 2026/12/01 18:42:29.421003 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before part_len: 0
+# 2026/12/01 18:42:29.421003 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before block_seconds: 1
+# 2026/12/01 18:42:29.421003 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long: "ticker"
+# 2026/12/01 18:42:29.421004 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before long_len: 1
+# 2026/12/01 18:42:29.421004 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before mode: "pivot"
+# 2026/12/01 18:42:29.421005 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before preset: "bare"
+# 2026/12/01 18:42:29.421005 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before title: "name"
+# 2026/12/01 18:42:29.421006 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before tree_numbers: "off"
+# 2026/12/01 18:42:29.421006 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before color: "auto"
+# 2026/12/01 18:42:29.421006 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before alt_screen: "auto"
+# 2026/12/01 18:42:29.421007 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before save_seconds: 1
+# 2026/12/01 18:42:29.421007 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before follow.show: "text"
+# 2026/12/01 18:42:29.421007 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before follow.speaker: "words"
+# 2026/12/01 18:42:29.421008 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before follow.timestamps: "on"
+# 2026/12/01 18:42:29.421008 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before labels.assume_right_after: 1
+# 2026/12/01 18:42:29.421008 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before labels.keep_text: "on"
+# 2026/12/01 18:42:29.421009 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.table: "pause"
+# 2026/12/01 18:42:29.421009 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.code: "pause"
+# 2026/12/01 18:42:29.421009 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.image: "pause"
+# 2026/12/01 18:42:29.421010 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before blocks.diagram: "pause"
+# 2026/12/01 18:42:29.421010 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.word: 0
+# 2026/12/01 18:42:29.421010 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.pivot: 0
+# 2026/12/01 18:42:29.421011 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.guide: 0
+# 2026/12/01 18:42:29.421011 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.context: 0
+# 2026/12/01 18:42:29.421012 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.status: 0
+# 2026/12/01 18:42:29.421012 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.title: 0
+# 2026/12/01 18:42:29.421012 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.keyword: 0
+# 2026/12/01 18:42:29.421013 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.string: 0
+# 2026/12/01 18:42:29.421013 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.number: 0
+# 2026/12/01 18:42:29.421013 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.comment: 0
+# 2026/12/01 18:42:29.421013 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.frame: 0
+# 2026/12/01 18:42:29.421014 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.tree_numbers: 0
+# 2026/12/01 18:42:29.421014 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.tree_number_current: 0
+# 2026/12/01 18:42:29.421014 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.decision: 0
+# 2026/12/01 18:42:29.421015 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before colors.guess: 0
+# 2026/12/01 18:42:29.421015 [TestSavingAPartChangesOnlyThatPart] [rapid] draw before keys section: false
+# 2026/12/01 18:42:29.421108 [TestSavingAPartChangesOnlyThatPart] not saved, the file has a problem: config.json:140: follow.timestamps: unknown key
+# 
+v0.4.8#13203300923183251632
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

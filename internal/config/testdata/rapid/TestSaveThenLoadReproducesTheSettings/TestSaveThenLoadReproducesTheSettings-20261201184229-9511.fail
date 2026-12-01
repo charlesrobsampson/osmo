@@ -1,0 +1,198 @@
+# 2026/12/01 18:42:29.311713 [TestSaveThenLoadReproducesTheSettings] [rapid] draw starting file: 0
+# 2026/12/01 18:42:29.311717 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a wpm: 1
+# 2026/12/01 18:42:29.311718 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a comma_mult: 1
+# 2026/12/01 18:42:29.311720 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a clause_mult: 1
+# 2026/12/01 18:42:29.311720 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_sentence_words: 0
+# 2026/12/01 18:42:29.311721 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a sentence_mult: 1
+# 2026/12/01 18:42:29.311721 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a paragraph_mult: 1
+# 2026/12/01 18:42:29.311722 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_word_len: 0
+# 2026/12/01 18:42:29.311722 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_word_mult: 1
+# 2026/12/01 18:42:29.311722 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a part_len: 0
+# 2026/12/01 18:42:29.311993 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a block_seconds: 1
+# 2026/12/01 18:42:29.312011 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long: "ticker"
+# 2026/12/01 18:42:29.312013 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a long_len: 1
+# 2026/12/01 18:42:29.312014 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a mode: "pivot"
+# 2026/12/01 18:42:29.312014 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a preset: "bare"
+# 2026/12/01 18:42:29.312015 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a title: "name"
+# 2026/12/01 18:42:29.312015 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a tree_numbers: "off"
+# 2026/12/01 18:42:29.312016 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a color: "auto"
+# 2026/12/01 18:42:29.312017 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a alt_screen: "auto"
+# 2026/12/01 18:42:29.312018 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a save_seconds: 1
+# 2026/12/01 18:42:29.312020 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a follow.show: "text"
+# 2026/12/01 18:42:29.312021 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a follow.speaker: "words"
+# 2026/12/01 18:42:29.312022 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a follow.timestamps: "on"
+# 2026/12/01 18:42:29.312030 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a labels.assume_right_after: 1
+# 2026/12/01 18:42:29.312030 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a labels.keep_text: "on"
+# 2026/12/01 18:42:29.312031 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.table: "pause"
+# 2026/12/01 18:42:29.312031 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.code: "pause"
+# 2026/12/01 18:42:29.312031 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.image: "pause"
+# 2026/12/01 18:42:29.312032 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a blocks.diagram: "pause"
+# 2026/12/01 18:42:29.312032 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.word: 0
+# 2026/12/01 18:42:29.312034 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.pivot: 0
+# 2026/12/01 18:42:29.312034 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.guide: 0
+# 2026/12/01 18:42:29.312035 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.context: 0
+# 2026/12/01 18:42:29.312035 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.status: 0
+# 2026/12/01 18:42:29.312036 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.title: 0
+# 2026/12/01 18:42:29.312036 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.keyword: 0
+# 2026/12/01 18:42:29.312036 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.string: 0
+# 2026/12/01 18:42:29.312037 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.number: 0
+# 2026/12/01 18:42:29.312037 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.comment: 0
+# 2026/12/01 18:42:29.312038 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.frame: 0
+# 2026/12/01 18:42:29.312039 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.tree_numbers: 0
+# 2026/12/01 18:42:29.312040 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.tree_number_current: 0
+# 2026/12/01 18:42:29.312043 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.decision: 0
+# 2026/12/01 18:42:29.312043 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a colors.guess: 0
+# 2026/12/01 18:42:29.312043 [TestSaveThenLoadReproducesTheSettings] [rapid] draw a keys section: false
+# 2026/12/01 18:42:29.312361 [TestSaveThenLoadReproducesTheSettings] Save: not saved, the file has a problem: config.json:140: follow.timestamps: unknown key
+# 
+v0.4.8#1522947919012383327
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

@@ -1,0 +1,17 @@
+# 2026/12/01 18:42:29.144023 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw row: []string(nil)
+# 2026/12/01 18:42:29.144026 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw top: false
+# 2026/12/01 18:42:29.144027 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw grow: map[string]int{}
+# 2026/12/01 18:42:29.144028 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw name: ""
+# 2026/12/01 18:42:29.144195 [TestPropArrangementSurvivesSaveAndLoad] [rapid] draw starting file: 0
+# 2026/12/01 18:42:29.144270 [TestPropArrangementSurvivesSaveAndLoad] not saved, the file has a problem: config.json:140: follow.timestamps: unknown key
+# 
+v0.4.8#18054592163213925580
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

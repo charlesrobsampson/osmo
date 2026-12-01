@@ -87,7 +87,7 @@ func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 	if open, err := dec.Token(); err != nil {
 		return syntaxError(text, err, followGroup)
 	} else if open != json.Delim('{') {
-		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns, names, show and speaker"}
+		return &Error{Line: line, Key: followGroup, Msg: "want an object with patterns, names, show, speaker and timestamps"}
 	}
 	section := Follow{}
 	seen := map[string]bool{}
@@ -111,7 +111,7 @@ func readFollow(dec *json.Decoder, text []byte, line int, cfg *Config) error {
 			section.Names = names
 			cfg.Follow = &section
 			continue
-		case "show", "speaker":
+		case "show", "speaker", "timestamps":
 			if err := dec.Decode(&raw); err != nil {
 				return syntaxError(text, err, key)
 			}

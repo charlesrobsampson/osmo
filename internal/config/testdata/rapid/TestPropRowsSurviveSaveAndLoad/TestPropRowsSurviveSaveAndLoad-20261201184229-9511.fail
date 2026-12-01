@@ -1,0 +1,32 @@
+# 2026/12/01 18:42:29.122989 [TestPropRowsSurviveSaveAndLoad] [rapid] draw order: []string{"tree", "reader", "stats", "keys"}
+# 2026/12/01 18:42:29.122994 [TestPropRowsSurviveSaveAndLoad] [rapid] draw new row: false
+# 2026/12/01 18:42:29.122995 [TestPropRowsSurviveSaveAndLoad] [rapid] draw new row: false
+# 2026/12/01 18:42:29.122995 [TestPropRowsSurviveSaveAndLoad] [rapid] draw new row: false
+# 2026/12/01 18:42:29.122995 [TestPropRowsSurviveSaveAndLoad] [rapid] draw natural: false
+# 2026/12/01 18:42:29.122996 [TestPropRowsSurviveSaveAndLoad] [rapid] draw grow: map[string]int{}
+# 2026/12/01 18:42:29.122997 [TestPropRowsSurviveSaveAndLoad] [rapid] draw tall: map[string]int{}
+# 2026/12/01 18:42:29.122998 [TestPropRowsSurviveSaveAndLoad] [rapid] draw height: map[string]int{}
+# 2026/12/01 18:42:29.122998 [TestPropRowsSurviveSaveAndLoad] [rapid] draw name: ""
+# 2026/12/01 18:42:29.123172 [TestPropRowsSurviveSaveAndLoad] [rapid] draw starting file: 0
+# 2026/12/01 18:42:29.123244 [TestPropRowsSurviveSaveAndLoad] not saved, the file has a problem: config.json:140: follow.timestamps: unknown key
+# 
+v0.4.8#18204078313415974808
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

@@ -53,6 +53,9 @@ type Config struct {
 	// FollowSpeaker is how a conversation says who spoke: words, label or off.
 	FollowSpeaker string
 
+	// FollowTimestamps is on or off: whether the tree and the reader show when each turn was said.
+	FollowTimestamps string
+
 	// ReplyRole is the role of the turns the person adds with the reply key.
 	ReplyRole string
 
@@ -102,6 +105,7 @@ func Default() Config {
 		SaveSeconds:       30,
 		FollowShow:        "text",
 		FollowSpeaker:     "words",
+		FollowTimestamps:  "on",
 		ReplyRole:         "user",
 		LabelsKeepText:    "on",
 		BlockTable:        "pause",
@@ -190,6 +194,8 @@ var fileOptions = []option{
 		func(c *Config) any { return &c.FollowShow }, 0, 0, []string{"text", "tools", "all"}},
 	{"follow.speaker", "How a followed conversation says who spoke each turn: words (from: <name> is read as the first words of the turn and counted), label (shown above the word, not read) or off. Names come from the conversation, else follow.names.",
 		func(c *Config) any { return &c.FollowSpeaker }, 0, 0, []string{"words", "label", "off"}},
+	{"follow.timestamps", "Whether a followed conversation shows when each turn was said: on (in the tree, and next to the speaker in the reader pane when follow.speaker is label) or off. Turns with no known time show none. A key toggles it while reading.",
+		func(c *Config) any { return &c.FollowTimestamps }, 0, 0, []string{"on", "off"}},
 	{"reply.role", "The role of a reply written with the reply key in a followed conversation file, for a file whose person is not user. osmo --role beats it.",
 		func(c *Config) any { return &c.ReplyRole }, 0, 0, nil},
 	{"labels.assume_right_after", "Seconds the reader may stay in a turn marked ? with no label before it is recorded as right, marked assumed and to be reviewed by a person. 0 turns it off, and then nothing is ever recorded without a key press.",

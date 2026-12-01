@@ -1,0 +1,194 @@
+# 2026/12/01 18:42:29.538618 [TestSavingKeepsEveryComment] [rapid] draw a wpm: 1
+# 2026/12/01 18:42:29.538622 [TestSavingKeepsEveryComment] [rapid] draw a comma_mult: 1
+# 2026/12/01 18:42:29.538624 [TestSavingKeepsEveryComment] [rapid] draw a clause_mult: 1
+# 2026/12/01 18:42:29.538625 [TestSavingKeepsEveryComment] [rapid] draw a long_sentence_words: 0
+# 2026/12/01 18:42:29.538625 [TestSavingKeepsEveryComment] [rapid] draw a sentence_mult: 1
+# 2026/12/01 18:42:29.538626 [TestSavingKeepsEveryComment] [rapid] draw a paragraph_mult: 1
+# 2026/12/01 18:42:29.538627 [TestSavingKeepsEveryComment] [rapid] draw a long_word_len: 0
+# 2026/12/01 18:42:29.538627 [TestSavingKeepsEveryComment] [rapid] draw a long_word_mult: 1
+# 2026/12/01 18:42:29.538628 [TestSavingKeepsEveryComment] [rapid] draw a part_len: 0
+# 2026/12/01 18:42:29.538628 [TestSavingKeepsEveryComment] [rapid] draw a block_seconds: 1
+# 2026/12/01 18:42:29.538629 [TestSavingKeepsEveryComment] [rapid] draw a long: "ticker"
+# 2026/12/01 18:42:29.538629 [TestSavingKeepsEveryComment] [rapid] draw a long_len: 1
+# 2026/12/01 18:42:29.538630 [TestSavingKeepsEveryComment] [rapid] draw a mode: "pivot"
+# 2026/12/01 18:42:29.538630 [TestSavingKeepsEveryComment] [rapid] draw a preset: "bare"
+# 2026/12/01 18:42:29.538630 [TestSavingKeepsEveryComment] [rapid] draw a title: "name"
+# 2026/12/01 18:42:29.538631 [TestSavingKeepsEveryComment] [rapid] draw a tree_numbers: "off"
+# 2026/12/01 18:42:29.538631 [TestSavingKeepsEveryComment] [rapid] draw a color: "auto"
+# 2026/12/01 18:42:29.538632 [TestSavingKeepsEveryComment] [rapid] draw a alt_screen: "auto"
+# 2026/12/01 18:42:29.538632 [TestSavingKeepsEveryComment] [rapid] draw a save_seconds: 1
+# 2026/12/01 18:42:29.538633 [TestSavingKeepsEveryComment] [rapid] draw a follow.show: "text"
+# 2026/12/01 18:42:29.538633 [TestSavingKeepsEveryComment] [rapid] draw a follow.speaker: "words"
+# 2026/12/01 18:42:29.538633 [TestSavingKeepsEveryComment] [rapid] draw a follow.timestamps: "on"
+# 2026/12/01 18:42:29.538634 [TestSavingKeepsEveryComment] [rapid] draw a labels.assume_right_after: 1
+# 2026/12/01 18:42:29.538634 [TestSavingKeepsEveryComment] [rapid] draw a labels.keep_text: "on"
+# 2026/12/01 18:42:29.538634 [TestSavingKeepsEveryComment] [rapid] draw a blocks.table: "pause"
+# 2026/12/01 18:42:29.538634 [TestSavingKeepsEveryComment] [rapid] draw a blocks.code: "pause"
+# 2026/12/01 18:42:29.538635 [TestSavingKeepsEveryComment] [rapid] draw a blocks.image: "pause"
+# 2026/12/01 18:42:29.538635 [TestSavingKeepsEveryComment] [rapid] draw a blocks.diagram: "pause"
+# 2026/12/01 18:42:29.538635 [TestSavingKeepsEveryComment] [rapid] draw a colors.word: 0
+# 2026/12/01 18:42:29.538636 [TestSavingKeepsEveryComment] [rapid] draw a colors.pivot: 0
+# 2026/12/01 18:42:29.538636 [TestSavingKeepsEveryComment] [rapid] draw a colors.guide: 0
+# 2026/12/01 18:42:29.538636 [TestSavingKeepsEveryComment] [rapid] draw a colors.context: 0
+# 2026/12/01 18:42:29.538636 [TestSavingKeepsEveryComment] [rapid] draw a colors.status: 0
+# 2026/12/01 18:42:29.538637 [TestSavingKeepsEveryComment] [rapid] draw a colors.title: 0
+# 2026/12/01 18:42:29.538637 [TestSavingKeepsEveryComment] [rapid] draw a colors.keyword: 0
+# 2026/12/01 18:42:29.538638 [TestSavingKeepsEveryComment] [rapid] draw a colors.string: 0
+# 2026/12/01 18:42:29.538638 [TestSavingKeepsEveryComment] [rapid] draw a colors.number: 0
+# 2026/12/01 18:42:29.538638 [TestSavingKeepsEveryComment] [rapid] draw a colors.comment: 0
+# 2026/12/01 18:42:29.538639 [TestSavingKeepsEveryComment] [rapid] draw a colors.frame: 0
+# 2026/12/01 18:42:29.538639 [TestSavingKeepsEveryComment] [rapid] draw a colors.tree_numbers: 0
+# 2026/12/01 18:42:29.538639 [TestSavingKeepsEveryComment] [rapid] draw a colors.tree_number_current: 0
+# 2026/12/01 18:42:29.538639 [TestSavingKeepsEveryComment] [rapid] draw a colors.decision: 0
+# 2026/12/01 18:42:29.538640 [TestSavingKeepsEveryComment] [rapid] draw a colors.guess: 0
+# 2026/12/01 18:42:29.538640 [TestSavingKeepsEveryComment] [rapid] draw a keys section: false
+# 2026/12/01 18:42:29.538696 [TestSavingKeepsEveryComment] not saved, the file has a problem: config.json:140: follow.timestamps: unknown key
+# 
+v0.4.8#16858554833035450134
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
