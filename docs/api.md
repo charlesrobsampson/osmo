@@ -178,6 +178,9 @@ terminal, gives the pane its size with `SetSize` before the first `View`, calls 
   such as claude, `Lines` to a program that reads and writes lines, and `File` follows a file
   another program writes. All three take a `Start` or `Run` the host passes in, so the host
   decides how a child is started; the component starts no process and reads no environment.
+  The host owns the teardown of what its `Start` runs: `Process.Close` must end the child and
+  everything the child started (a process group on Unix, killed after a grace period), and
+  must wait for it, because `Close` of the component calls it and nothing else will.
   A host can also write its own `Adapter`. The component owns the adapter from `New` on and
   closes it in `Close`, which the host must call when it drops the component (it is safe to
   call twice).

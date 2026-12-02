@@ -51,19 +51,15 @@ func clockOf(c reader.Clock) timing.Clock {
 // New makes a conversation with o.Adapter on the other side. It starts without
 // focus: the host calls Focus when the pane has the keys, and SetSize before
 // the first View. On an error the adapter is closed.
-func New(o Options) (Model, error) {
+func New(o Options) (m Model, err error) {
 	if o.Adapter == nil {
 		return Model{}, errors.New("conversation: no adapter")
 	}
-	m, err := build(o)
-	if err != nil {
-		o.Adapter.Close()
-		return Model{}, err
-	}
-	return m, nil
-}
-
-func build(o Options) (Model, error) {
+	defer func() {
+		if err != nil {
+			o.Adapter.Close()
+		}
+	}()
 	now := clockOf(o.Clock)
 	log := o.Log
 	if log == nil {

@@ -19,7 +19,8 @@ type quitState struct{ offered, confirming bool }
 // quitKey passes a key press on, letting the offer of the last key reach only
 // this one. Any key but the quit key ends the offer by not being it.
 func (m Model) quitKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if m.opts.EndKey != "" && msg.String() == m.opts.EndKey && !m.typing() {
+	if m.opts.EndKey != "" && msg.String() == m.opts.EndKey && !(ext[cmdState](m, cmdExt).open || m.search.prompting ||
+		ext[agentState](m, agentExt).prompting || ext[replyState](m, replyExt).editing) {
 		cmd := m.quit()
 		return m, cmd
 	}
@@ -32,12 +33,6 @@ func (m Model) quitKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return nm, cmd
 	}
 	return next, cmd
-}
-
-// typing says whether the keys go to text the person is writing.
-func (m Model) typing() bool {
-	return ext[cmdState](m, cmdExt).open || m.search.prompting ||
-		ext[agentState](m, agentExt).prompting || ext[replyState](m, replyExt).editing
 }
 
 // quitKeyName is the key to press again to quit: the shortest one bound to it.

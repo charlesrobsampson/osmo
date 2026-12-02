@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/charlesrobsampson/osmo/edit"
 	edittea "github.com/charlesrobsampson/osmo/edit/tea"
 	"github.com/charlesrobsampson/osmo/internal/converse"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/reader"
 )
@@ -367,3 +369,30 @@ func TestAnAdapterThatCannotBeFollowedIsClosed(t *testing.T) {
 type file struct{ *fakeAgent }
 
 func (file) Input() converse.Input { return converse.Input{Path: "/nonexistent/conversation.txt"} }
+
+func TestTheInjectedClockPacesFollowingAFile(t *testing.T) {
+	path := t.TempDir() + "/thread.txt"
+	write := func(text string) {
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		f.WriteString(text)
+	}
+	write("=== agent ===\nfirst turn\n")
+	clk := timing.NewFakeClock()
+	h := newHost(t, Options{ID: "nav", Adapter: File(path, "", nil), Clock: fakeClock{clk}})
+	h.c.Focus()
+	h.settle()
+	write("\n=== agent ===\nsecond turn\n")
+	h.settle()
+	if strings.Contains(h.c.Render(), "second") {
+		t.Fatal("the new turn showed before the clock ran a poll")
+	}
+	clk.Advance(follow.Poll)
+	h.settle()
+	if !strings.Contains(h.c.Render(), "2 turns") && !strings.Contains(h.c.Render(), "new turn") {
+		t.Errorf("the new turn did not arrive after a poll:\n%s", h.c.Render())
+	}
+}
