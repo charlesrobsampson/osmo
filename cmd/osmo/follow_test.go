@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"io"
 	"os"
 	"path/filepath"
@@ -38,14 +39,14 @@ func wordsOf(msg tui.FollowMsg) string {
 
 // next runs f.Next while the test advances the clock one poll at a time, and
 // returns the change, or fails when none comes.
-func next(t *testing.T, f *feed, clk *timing.FakeClock, timers int, before func()) tui.FollowMsg {
+func next(t *testing.T, f *follow.Feed, clk *timing.FakeClock, timers int, before func()) tui.FollowMsg {
 	t.Helper()
 	ch := make(chan tui.FollowMsg, 1)
 	go func() { ch <- f.Next() }()
 	if before != nil {
 		clk.WaitCreated(timers)
 		before()
-		clk.Advance(followPoll)
+		clk.Advance(follow.Poll)
 	}
 	select {
 	case msg := <-ch:
@@ -56,7 +57,7 @@ func next(t *testing.T, f *feed, clk *timing.FakeClock, timers int, before func(
 	}
 }
 
-func newFileFeed(t *testing.T, initial string) (*feed, *timing.FakeClock, string) {
+func newFileFeed(t *testing.T, initial string) (*follow.Feed, *timing.FakeClock, string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "run.log")
 	appendTo(t, path, initial)

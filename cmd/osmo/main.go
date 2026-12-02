@@ -22,6 +22,7 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/config"
 	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -233,7 +234,7 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	var err error
 	path := src.path
 	var conversation *convo.Result
-	var following *feed
+	var following *follow.Feed
 	switch {
 	case src.kind == followFile || src.kind == followStdin || src.kind == followFolder || src.kind == followStream:
 		conversation, following, err = openFollow(src, cfg, env)

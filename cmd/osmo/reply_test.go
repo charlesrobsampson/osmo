@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,7 +60,7 @@ type replyRun struct {
 	quoted []string
 	text   string
 	cancel bool
-	feed   *feed
+	feed   *follow.Feed
 }
 
 func startReply(t *testing.T, file, cfg string, args ...string) *replyRun {
