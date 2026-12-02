@@ -14,6 +14,17 @@ type DoneMsg struct {
 	Pos	int
 }
 
+type Label struct {
+	Turn	int
+	ID	string
+	Verdict	string
+	Source	string
+}
+
+type LabelStore interface {
+	Record(Label) error
+}
+
 type Model struct {
 	// contains filtered or unexported fields
 }
@@ -52,6 +63,11 @@ type Options struct {
 	SpeakerLabel	bool
 	Timestamps	bool
 	Location	*time.Location
+
+	Store	reader.Store
+	Key	string
+
+	AssumeRightAfter	time.Duration
 
 	Clock	reader.Clock
 

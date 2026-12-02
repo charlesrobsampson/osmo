@@ -197,7 +197,11 @@ terminal, gives the pane its size with `SetSize` before the first `View`, calls 
   reply written with `a` (nil runs the person's own editor through the program), `Files` for
   `@` path completion in the reply typed with `I`, `Clock` (the polling of the conversation
   and the sending of replies; `Reader.Clock` times the playing), and `Log`, which hears sizes,
-  counts and durations, never text. A conversation keeps no position and no labels in a host.
+  counts and durations, never text. `Store` and `Key` keep the speed and place the way `reader.Options` do, and a `Store` that also
+  implements `LabelStore` (`Record(Label) error`) turns the label keys on, with `AssumeRightAfter`
+  for assumed labels; a label never carries the turn's words. With no `Store` nothing is kept and
+  the label keys say so. The place only shows when the conversation is whole at the start, which
+  a growing one is not, so in practice the speed is what comes back.
 - **Look**: `Options.Reader` is a `reader.Options` for colors, theme, key preset and keys,
   mode (page when empty) and mouse; its ID, Store, Key and Clipboard are ignored. The inner
   reader's `reader.PositionMsg` and `reader.HeadingMsg` also come to the host, which can ignore

@@ -35,6 +35,18 @@ type Options struct {
 	Timestamps   bool
 	Location     *time.Location
 
+	// Store keeps the speed and place under Key, and the labels the person
+	// gives, in the host's own storage. nil keeps nothing. The place only
+	// shows when the conversation is whole at the start; its speed always
+	// does. A Store that is also a LabelStore turns the label keys on.
+	Store reader.Store
+	Key   string
+
+	// AssumeRightAfter, when positive and the Store keeps labels, records a
+	// turn marked ? as right, as an assumed label for review, once the reader
+	// has been in it that long without one.
+	AssumeRightAfter time.Duration
+
 	// Clock times the polling of the conversation and the sending of replies;
 	// nil is the real clock. Reader.Clock times the playing, and is separate.
 	Clock reader.Clock
@@ -56,7 +68,7 @@ type Options struct {
 	Log *slog.Logger
 
 	// Reader is how the pane looks and its keys: colors, theme, key preset,
-	// mode, mouse. Its ID, Store, Key and Clipboard are ignored. A mode
+	// mode, mouse. Its ID, Store, Key and Clipboard are ignored: the fields above stand in. A mode
 	// left empty is "page". OsmoProgramTune is the osmo program's own hook and
 	// has no compatibility promise.
 	Reader reader.Options
@@ -78,4 +90,18 @@ type DoneMsg struct {
 	ID     string // Options.ID
 	Reason Reason
 	Pos    int
+}
+
+// Label is one verdict on one turn the reader guessed needs a decision.
+type Label struct {
+	Turn    int    // index of the turn in the conversation
+	ID      string // the turn's id, if it has one
+	Verdict string // "right" or "wrong"
+	Source  string // "manual", or "assumed" for a guess nobody objected to
+}
+
+// LabelStore is what a Store also implements to keep labels. Record may be
+// called from a command, so it must be safe to call while the host runs.
+type LabelStore interface {
+	Record(Label) error
 }

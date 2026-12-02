@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -394,5 +395,87 @@ func TestTheInjectedClockPacesFollowingAFile(t *testing.T) {
 	h.settle()
 	if !strings.Contains(h.c.Render(), "2 turns") && !strings.Contains(h.c.Render(), "new turn") {
 		t.Errorf("the new turn did not arrive after a poll:\n%s", h.c.Render())
+	}
+}
+
+// memStore keeps what a host would: positions by key, and labels.
+type memStore struct {
+	mu     sync.Mutex
+	places map[string]reader.Position
+	labels []Label
+}
+
+func (s *memStore) Load(key string, words int) (reader.Position, bool) {
+	p, ok := s.places[key]
+	p.Pos = min(p.Pos, words)
+	return p, ok
+}
+
+func (s *memStore) Save(key string, p reader.Position) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.places[key] = p
+	return nil
+}
+
+func (s *memStore) Record(l Label) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.labels = append(s.labels, l)
+	return nil
+}
+
+// positionsOnly is a store with no labels: its own Record hides the promoted
+// one, so it is not a LabelStore.
+type positionsOnly struct{ *memStore }
+
+func (positionsOnly) Record() {}
+
+func TestTheHostsStoreKeepsSpeedAndPlace(t *testing.T) {
+	store := &memStore{places: map[string]reader.Position{"thread": {WPM: 450}}}
+	o := options(newFakeAgent())
+	o.Store, o.Key = store, "thread"
+	h := newHost(t, o)
+	h.c.Focus()
+	h.settle()
+	if view := h.c.Render(); !strings.Contains(view, "450 wpm") {
+		t.Fatalf("the saved speed was not used:\n%s", view)
+	}
+	h.press("f")
+	h.press("q")
+	if got := store.places["thread"]; got.WPM <= 450 {
+		t.Errorf("saved %+v, want the changed speed kept under the host's key", got)
+	}
+}
+
+func TestLabelsGoToTheHostsStoreOrTheKeysSayThereAreNone(t *testing.T) {
+	tests := []struct {
+		name  string
+		store reader.Store
+		want  []Label
+		note  string
+	}{
+		{"a store that keeps labels", &memStore{places: map[string]reader.Position{}}, []Label{{Turn: 0, Verdict: "right", Source: "manual"}}, "marked right"},
+		{"a store that keeps places only", positionsOnly{&memStore{places: map[string]reader.Position{}}}, nil, "keeps no labels"},
+		{"no store", nil, nil, "keeps no labels"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := newFakeAgent()
+			o := options(a)
+			o.Store, o.Key = tt.store, "thread"
+			o.Read.Patterns = []*regexp.Regexp{regexp.MustCompile(`\?\s*$`)}
+			h := newHost(t, o)
+			a.says("Shall I commit them?")
+			h.settle()
+			h.c.Focus()
+			h.press("c")
+			if view := h.c.Render(); !strings.Contains(view, tt.note) {
+				t.Errorf("missing %q:\n%s", tt.note, view)
+			}
+			if m, ok := tt.store.(*memStore); ok && !slices.Equal(m.labels, tt.want) {
+				t.Errorf("labels %+v, want %+v", m.labels, tt.want)
+			}
+		})
 	}
 }

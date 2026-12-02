@@ -12,6 +12,7 @@ import (
 
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/internal/converse"
+	labelrec "github.com/charlesrobsampson/osmo/internal/convo"
 	"github.com/charlesrobsampson/osmo/internal/follow"
 	"github.com/charlesrobsampson/osmo/internal/timing"
 	"github.com/charlesrobsampson/osmo/internal/tui"
@@ -79,7 +80,7 @@ func New(o Options) (Model, error) {
 
 	ro := o.Reader
 	ro.ID, ro.Clipboard = o.ID, o.Clipboard
-	ro.Store, ro.Key = nil, ""
+	ro.Store, ro.Key = o.Store, o.Key
 	if ro.Mode == "" {
 		ro.Mode = "page"
 	}
@@ -92,6 +93,9 @@ func New(o Options) (Model, error) {
 			to.Agent, to.Files = agent, o.Files
 		}
 		to.SpeakerLabel, to.Timestamps, to.Location = o.SpeakerLabel, o.Timestamps, o.Location
+		if labels, ok := o.Store.(LabelStore); ok {
+			to.Labeler, to.AssumeRightAfter = labelSink{labels}, o.AssumeRightAfter
+		}
 		if o.Edit != nil {
 			to.Edit = o.Edit
 		}
@@ -156,4 +160,11 @@ func (m Model) Close() error {
 		m.stop.err = m.stop.adapter.Close()
 	})
 	return m.stop.err
+}
+
+// labelSink gives the host's store the labels in the public shape.
+type labelSink struct{ LabelStore }
+
+func (s labelSink) Record(l labelrec.Label) error {
+	return s.LabelStore.Record(Label{Turn: l.Turn, ID: l.ID, Verdict: string(l.Verdict), Source: string(l.Source)})
 }
