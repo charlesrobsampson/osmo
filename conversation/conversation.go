@@ -51,15 +51,14 @@ func clockOf(c reader.Clock) timing.Clock {
 // New makes a conversation with o.Adapter on the other side. It starts without
 // focus: the host calls Focus when the pane has the keys, and SetSize before
 // the first View. On an error the adapter is closed.
-func New(o Options) (m Model, err error) {
+func New(o Options) (Model, error) {
 	if o.Adapter == nil {
 		return Model{}, errors.New("conversation: no adapter")
 	}
-	defer func() {
-		if err != nil {
-			o.Adapter.Close()
-		}
-	}()
+	fail := func(err error) (Model, error) {
+		o.Adapter.Close()
+		return Model{}, err
+	}
 	now := clockOf(o.Clock)
 	log := o.Log
 	if log == nil {
@@ -67,7 +66,7 @@ func New(o Options) (m Model, err error) {
 	}
 	follower, err := convo.NewFollowerWith(o.Read)
 	if err != nil {
-		return Model{}, fmt.Errorf("conversation read options: %w", err)
+		return fail(fmt.Errorf("conversation read options: %w", err))
 	}
 	var feed *follow.Feed
 	if input := o.Adapter.Input(); input.Reader != nil {
@@ -75,7 +74,7 @@ func New(o Options) (m Model, err error) {
 		thinking, _ := o.Adapter.(converse.ThinkingToggle)
 		feed.SetThinking(thinking)
 	} else if feed, err = follow.NewFile(follower, input.Path, now, log); err != nil {
-		return Model{}, fmt.Errorf("follow conversation: %w", err)
+		return fail(fmt.Errorf("follow conversation: %w", err))
 	}
 
 	ro := o.Reader
@@ -111,7 +110,7 @@ func New(o Options) (m Model, err error) {
 	in, err := reader.New(result.Doc(), ro)
 	if err != nil {
 		feed.Close()
-		return Model{}, fmt.Errorf("conversation: %w", err)
+		return fail(fmt.Errorf("conversation: %w", err))
 	}
 	return Model{in: in, stop: &stopper{feed: feed, adapter: o.Adapter}}, nil
 }
