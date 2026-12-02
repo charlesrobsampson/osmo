@@ -36,7 +36,7 @@ type Options struct {
 	Location     *time.Location
 
 	// Clock times the polling of the conversation and the sending of replies;
-	// nil is the real clock.
+	// nil is the real clock. Reader.Clock times the playing, and is separate.
 	Clock reader.Clock
 
 	// Clipboard puts text on the clipboard. nil asks the program to, with
@@ -56,7 +56,7 @@ type Options struct {
 	Log *slog.Logger
 
 	// Reader is how the pane looks and its keys: colors, theme, key preset,
-	// mode, mouse. Its ID, Store, Key, Clock and Clipboard are ignored. A mode
+	// mode, mouse. Its ID, Store, Key and Clipboard are ignored. A mode
 	// left empty is "page". OsmoProgramTune is the osmo program's own hook and
 	// has no compatibility promise.
 	Reader reader.Options

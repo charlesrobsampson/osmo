@@ -83,7 +83,7 @@ func build(o Options) (Model, error) {
 	}
 
 	ro := o.Reader
-	ro.ID, ro.Clock, ro.Clipboard = o.ID, o.Clock, o.Clipboard
+	ro.ID, ro.Clipboard = o.ID, o.Clipboard
 	ro.Store, ro.Key = nil, ""
 	if ro.Mode == "" {
 		ro.Mode = "page"
