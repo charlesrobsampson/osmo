@@ -406,6 +406,9 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			o.Timestamps, o.Location = cfg.FollowTimestamps == "on", env.zone
 			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
 		}
+		if env.converse != nil {
+			o.EndKey = "" // ctrl+d ends a conversation inside a host; osmo keeps its own keys
+		}
 		if followed {
 			o.Labeler, o.AssumeRightAfter = labeler, time.Duration(cfg.LabelsAssumeRight*float64(time.Second))
 			o.Edit = env.edit
