@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,12 +42,12 @@ func TestAutoReadsALogAsPlainText(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "run.log")
 	appendTo(t, path, "build started\nbuild done\n")
 	f := newFeedFor(t, source{kind: followFile, path: path}, config.Default(), "")
-	if res := f.follower.Result(); res.Adapter() != "" || len(res.Turns()) != 1 || res.Turns()[0].Role != "text" {
+	if res := f.Result(); res.Adapter() != "" || len(res.Turns()) != 1 || res.Turns()[0].Role != "text" {
 		t.Fatalf("adapter %q, turns %+v; want a plain text turn", res.Adapter(), res.Turns())
 	}
 }
 
-func newFeedFor(t *testing.T, src source, cfg config.Config, format string) *feed {
+func newFeedFor(t *testing.T, src source, cfg config.Config, format string) *follow.Feed {
 	t.Helper()
 	env := environment{getenv: func(string) string { return "" }, clock: timing.NewFakeClock(), format: format}
 	_, f, err := openFollow(src, cfg, env)
@@ -66,12 +67,12 @@ func TestFormatNamesAToolFromTheConfigOnly(t *testing.T) {
 	appendTo(t, path, `{"who":"me","msg":"hello there"}`+"\n"+`{"who":"bot","msg":"hi"}`+"\n")
 	for _, format := range []string{"", "zed"} {
 		f := newFeedFor(t, source{kind: followFile, path: path}, cfg, format)
-		if res := f.follower.Result(); res.Adapter() != "zed" || len(res.Turns()) != 2 || res.Turns()[1].Role != "agent" {
+		if res := f.Result(); res.Adapter() != "zed" || len(res.Turns()) != 2 || res.Turns()[1].Role != "agent" {
 			t.Errorf("format %q: adapter %q, turns %+v", format, res.Adapter(), res.Turns())
 		}
 	}
 	// Without the config the same file is only JSON lines of an unknown shape.
-	if res := newFeedFor(t, source{kind: followFile, path: path}, config.Default(), "").follower.Result(); res.Adapter() != "" {
+	if res := newFeedFor(t, source{kind: followFile, path: path}, config.Default(), "").Result(); res.Adapter() != "" {
 		t.Errorf("adapter %q without the config, want none", res.Adapter())
 	}
 }

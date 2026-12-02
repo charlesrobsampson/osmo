@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charlesrobsampson/osmo/conversation"
 	"github.com/charlesrobsampson/osmo/doc"
 	"github.com/charlesrobsampson/osmo/doc/convo"
 	"github.com/charlesrobsampson/osmo/edit"
@@ -20,8 +21,8 @@ import (
 	"github.com/charlesrobsampson/osmo/internal/atomicfile"
 	"github.com/charlesrobsampson/osmo/internal/block/caps"
 	"github.com/charlesrobsampson/osmo/internal/config"
-	"github.com/charlesrobsampson/osmo/internal/converse"
 	"github.com/charlesrobsampson/osmo/internal/explorer"
+	"github.com/charlesrobsampson/osmo/internal/follow"
 	"github.com/charlesrobsampson/osmo/internal/keys"
 	"github.com/charlesrobsampson/osmo/internal/state"
 	"github.com/charlesrobsampson/osmo/internal/timing"
@@ -232,14 +233,16 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 	var d *doc.Document
 	var err error
 	path := src.path
-	var conversation *convo.Result
-	var following *feed
+	var followResult *convo.Result
+	var following *follow.Feed
 	switch {
-	case src.kind == followFile || src.kind == followStdin || src.kind == followFolder || src.kind == followStream:
-		conversation, following, err = openFollow(src, cfg, env)
+	case env.converse != nil:
+		d = &doc.Document{} // the conversation component follows its own adapter
+	case src.kind == followFile || src.kind == followStdin || src.kind == followFolder:
+		followResult, following, err = openFollow(src, cfg, env)
 		if following != nil {
 			defer following.Close()
-			d = conversation.Doc()
+			d = followResult.Doc()
 		}
 	case src.kind == fromStdin:
 		if env.stdin == nil {
@@ -339,14 +342,15 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			}
 		}
 	}
+	followed := following != nil || env.converse != nil
 	var followRead convo.Options
-	if following != nil {
+	if followed {
 		if followRead, err = conversationOptions(cfg, env); err != nil {
 			return readEnd{}, err
 		}
 	}
 	var labeler tui.Labeler
-	if following != nil {
+	if followed {
 		var closeLabels func() error
 		labeler, closeLabels = labelOptions(cfg, env)
 		defer closeLabels() // a file that was never opened has nothing to lose
@@ -397,17 +401,15 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 			}
 		}
 		if following != nil {
-			o.Conversation, o.Feed = conversation, following
+			o.Conversation, o.Feed = followResult, following
 			o.SpeakerLabel = cfg.FollowSpeaker == "label"
 			o.Timestamps, o.Location = cfg.FollowTimestamps == "on", env.zone
-			if env.converse != nil {
-				o.Reply = converseReplier{adapter: env.converse.adapter, track: converseTracker(env.converse.adapter), log: env.followLog(), clock: env.agentClock()}
-				if agent, ok := env.converse.adapter.(converse.Agent); ok {
-					o.Agent, o.Files = agent, env.fileCandidates
-				}
-			} else {
-				o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
-			}
+			o.Reply, o.ReplyWhy = replyOptions(src, cfg, env, followRead)
+		}
+		if env.converse != nil {
+			o.EndKey = "" // ctrl+d ends a conversation inside a host; osmo keeps its own keys
+		}
+		if followed {
 			o.Labeler, o.AssumeRightAfter = labeler, time.Duration(cfg.LabelsAssumeRight*float64(time.Second))
 			o.Edit = env.edit
 			if o.Edit == nil {
@@ -417,6 +419,25 @@ func readOnce(src source, at int, cfg config.Config, env environment, back *come
 				}
 			}
 		}
+	}
+	if env.converse != nil {
+		c, err := conversation.New(conversation.Options{
+			Adapter:      env.converse.adapter,
+			Read:         followRead,
+			SpeakerLabel: cfg.FollowSpeaker == "label",
+			Timestamps:   cfg.FollowTimestamps == "on",
+			Location:     env.zone,
+			Clock:        readerClock(env.clock),
+			Files:        env.fileCandidates,
+			Log:          env.followLog(),
+			Reader:       opts,
+		})
+		if err != nil {
+			return readEnd{}, fmt.Errorf("start conversation: %w", err)
+		}
+		defer c.Close()
+		err = env.start(newConversationProgram(c, altScreen), input)
+		return end, err
 	}
 	r, err := reader.New(d, opts)
 	if err != nil {

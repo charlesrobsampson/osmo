@@ -19,6 +19,11 @@ type quitState struct{ offered, confirming bool }
 // quitKey passes a key press on, letting the offer of the last key reach only
 // this one. Any key but the quit key ends the offer by not being it.
 func (m Model) quitKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.opts.EndKey != "" && msg.String() == m.opts.EndKey && !(ext[cmdState](m, cmdExt).open || m.search.prompting ||
+		ext[agentState](m, agentExt).prompting || ext[replyState](m, replyExt).editing) {
+		cmd := m.quit()
+		return m, cmd
+	}
 	setExt(&m, quitExt, quitState{confirming: ext[quitState](m, quitExt).offered})
 	next, cmd := m.key(msg)
 	if nm, ok := next.(Model); ok {

@@ -141,6 +141,14 @@ type Options struct {
 	// Location is the zone times are shown in; nil is the zone of the clock.
 	Location *time.Location
 
+	// Seed is sent to the agent as a reply when the model starts, so a
+	// conversation opens with the item it is about. It needs Reply.
+	Seed string
+
+	// EndKey, when set, is a key that ends the reading like q does, except
+	// while the person is typing a reply, a command or a search.
+	EndKey string
+
 	// Quit is what the quit actions end with, after the place is saved (not
 	// for :q!). nil ends the program with tea.Quit; a host that owns the
 	// program returns a command with its own message instead.

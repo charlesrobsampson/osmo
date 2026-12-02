@@ -593,3 +593,24 @@ func TestConverseCommandThatDoesNotExistIsRefusedBeforeTheReaderOpens(t *testing
 		}
 	}
 }
+
+func TestConverseKeepsTodaysKeysSoCtrlDDoesNotEndIt(t *testing.T) {
+	c := &converseRun{t: t, file: write(t, "thread.md", thread)}
+	stderr, code := c.run([]string{"--file", c.file}, func(d *driver) {
+		d.update(tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl})
+		for {
+			select {
+			case msg := <-d.msgs:
+				if _, quit := msg.(tea.QuitMsg); quit {
+					t.Fatal("ctrl+d ended osmo converse")
+				}
+				d.update(msg)
+			case <-time.After(150 * time.Millisecond):
+				return
+			}
+		}
+	})
+	if code != 0 {
+		t.Fatalf("code %d, stderr %q", code, stderr)
+	}
+}
