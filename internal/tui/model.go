@@ -143,7 +143,11 @@ func (m Model) Init() tea.Cmd {
 	if m.opts.Save == nil && m.opts.SaveMarks == nil {
 		save = nil
 	}
-	return tea.Batch(save, m.waitFeed(), m.waitAgent(), m.labelTick())
+	var seed tea.Cmd
+	if m.opts.Seed != "" && m.opts.Reply != nil {
+		seed = m.sendReply(m.opts.Seed)
+	}
+	return tea.Batch(save, m.waitFeed(), m.waitAgent(), m.labelTick(), seed)
 }
 
 func (m Model) saveTick() tea.Cmd {

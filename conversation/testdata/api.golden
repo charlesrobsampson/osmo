@@ -1,0 +1,82 @@
+package github.com/charlesrobsampson/osmo/conversation
+
+type Adapter = converse.Adapter
+
+func Agent(command string, start Start, clock reader.Clock, log *slog.Logger) (Adapter, error)
+
+func File(path, send string, run Run) Adapter
+
+func Lines(command string, start Start, clock reader.Clock) (Adapter, error)
+
+type DoneMsg struct {
+	ID	string
+	Reason	Reason
+	Pos	int
+}
+
+type Model struct {
+	// contains filtered or unexported fields
+}
+
+func New(o Options) (Model, error)
+
+func (m *Model) Blur() tea.Cmd
+
+func (m Model) Close() error
+
+func (m *Model) Focus()
+
+func (m Model) Focused() bool
+
+func (m Model) Init() tea.Cmd
+
+func (m Model) Needs() reader.Needs
+
+func (m Model) Render() string
+
+func (m *Model) SetSize(w, h int)
+
+func (m Model) Update(msg tea.Msg) (Model, tea.Cmd)
+
+func (m Model) View() tea.View
+
+type Options struct {
+	ID	string
+
+	Adapter	Adapter
+
+	Seed	string
+
+	Read	convo.Options
+
+	SpeakerLabel	bool
+	Timestamps	bool
+	Location	*time.Location
+
+	Clock	reader.Clock
+
+	Clipboard	func(text string) error
+
+	Edit	func(edit.Request) tea.Cmd
+
+	Files	func(prefix string) []string
+
+	Log	*slog.Logger
+
+	Reader	reader.Options
+}
+
+type Process = converse.Process
+
+type Reason int
+
+const (
+	Quit	Reason	= iota
+
+	QuitWithoutSaving
+)
+
+type Run = converse.Run
+
+type Start = converse.Start
+
