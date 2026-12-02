@@ -7,6 +7,7 @@ osmo's document model is a Go package other programs can import:
 | `github.com/charlesrobsampson/osmo/doc` | Documents from plain text, Markdown, JSON and EPUB books: words, sentences, paragraphs, headings with levels and parents, and table, code, image and diagram blocks. Reading from bytes, a reader or a file, and telling what a file is. |
 | `github.com/charlesrobsampson/osmo/edit` | Hand a draft to the person's own editor and get the text back (see `edit` below). `edit/tea` is the Bubble Tea v2 wrapper. |
 | `github.com/charlesrobsampson/osmo/reader` | The reader as a Bubble Tea v2 component for a host's pane (see the embedding contract below). The list of its exported names is `reader/testdata/api.golden`. |
+| `github.com/charlesrobsampson/osmo/conversation` | A conversation with an agent as a Bubble Tea v2 component for a host's pane (see "A conversation in a host"). The list of its exported names is `conversation/testdata/api.golden`. |
 | `github.com/charlesrobsampson/osmo/doc/convo` | Agent conversations (text with turn markers, or JSON lines) as a document whose turns are level-1 sections; `Follower` for a conversation still being written. The format is in [conversation-format.md](conversation-format.md). |
 
 ```go
@@ -165,6 +166,40 @@ r.Focus()
   capital marks across documents, `:set` and saving layouts (the command line answers that
   they are not available here).
 
+## A conversation in a host
+
+`conversation.New(Options)` makes the conversation `osmo converse` and `osmo agent` show, as a
+component with the same contract as `reader.Model`: the host owns the program and the
+terminal, gives the pane its size with `SetSize` before the first `View`, calls `Focus` and
+`Blur` as the keys move, forwards every message to `Update` and keeps the `Model` it returns.
+`examples/conversation` is a small host.
+
+- **The other side** is `Options.Adapter`. `conversation.Agent` talks to a stream-json agent
+  such as claude, `Lines` to a program that reads and writes lines, and `File` follows a file
+  another program writes. All three take a `Start` or `Run` the host passes in, so the host
+  decides how a child is started; the component starts no process and reads no environment.
+  A host can also write its own `Adapter`. The component owns the adapter from `New` on and
+  closes it in `Close`, which the host must call when it drops the component (it is safe to
+  call twice).
+- **Seed** is sent to the agent once, when the host runs `Init`, as if the person had typed
+  it; the adapter shows it as the first turn. A seed that cannot be sent is said in the status
+  row and the conversation goes on.
+- **Done, never quit.** `q`, `:q`, `:x`, `:q!` and `ctrl+d` send `conversation.DoneMsg` (with
+  `Options.ID`, the `Reason` and the position); nothing returns `tea.Quit`. `ctrl+d` is text
+  while the person types a reply, a command or a search. The standalone `osmo converse` and
+  `osmo agent` keep their own keys and do not end on `ctrl+d`.
+- **Keys only while focused.** An unfocused component takes no key, mouse or paste, so the
+  host's keys stay the host's. Timers and answers of its own commands always count.
+- **Injected**: `Clipboard` (nil asks the program with `tea.SetClipboard`), `Edit` for the
+  reply written with `a` (nil runs the person's own editor through the program), `Files` for
+  `@` path completion in the reply typed with `I`, `Clock` (the polling of the conversation
+  and the sending of replies; `Reader.Clock` times the playing), and `Log`, which hears sizes,
+  counts and durations, never text. A conversation keeps no position and no labels in a host.
+- **Look**: `Options.Reader` is a `reader.Options` for colors, theme, key preset and keys,
+  mode (page when empty) and mouse; its ID, Store, Key and Clipboard are ignored. The inner
+  reader's `reader.PositionMsg` and `reader.HeadingMsg` also come to the host, which can ignore
+  them.
+
 ## Growing documents in a reader
 
 `reader.NewGrowing(opts)` makes a reader over a document that starts empty and open. The host
@@ -265,6 +300,9 @@ trips to the explorer and to another document.
 It does not use the component for the file explorer, which is a separate screen built from
 `internal/` packages, nor for the config commands (`osmo init`, `osmo config`, `osmo keys`,
 `osmo colors`).
+
+`osmo converse` and `osmo agent` run `conversation.Model` the same way, with the program's
+own `OsmoProgramTune` (below) for what a host does not get.
 
 ### `Options.OsmoProgramTune`: for the osmo program, not stable, no compatibility promise
 
