@@ -70,12 +70,12 @@ func TestCode(t *testing.T) {
 		{"gutter grows to the last number", strings.Repeat("x\n", 10), View{Width: 20, Height: 12, Unicode: true},
 			" 1 │ x\n 2 │ x\n 3 │ x\n 4 │ x\n 5 │ x\n 6 │ x\n 7 │ x\n 8 │ x\n 9 │ x\n10 │ x"},
 		{"hundred lines", strings.Repeat("x\n", 100), View{Width: 20, Height: 1, Row: 99}, "100 | x"},
-		{"long line cut with the marker", long, View{Width: 14, Height: 3}, "1 | 012345678~"},
-		{"scrolled sideways", long, View{Width: 14, Height: 3, Col: 8}, "1 | ~90123456~"},
-		{"scrolled to the end", long, View{Width: 14, Height: 3, Col: 99}, "1 | ~123456789"},
+		{"long line cut with the marker", long, View{Width: 14, Height: 3, NoWrap: true}, "1 | 012345678~"},
+		{"scrolled sideways", long, View{Width: 14, Height: 3, Col: 8, NoWrap: true}, "1 | ~90123456~"},
+		{"scrolled to the end", long, View{Width: 14, Height: 3, Col: 99, NoWrap: true}, "1 | ~123456789"},
 		{"scrolled down", "a\nb\nc\nd", View{Width: 10, Height: 2, Row: 2}, "3 | c\n4 | d"},
 		{"scrolled past the end", "a\nb\nc\nd", View{Width: 10, Height: 2, Row: 9}, "3 | c\n4 | d"},
-		{"wide characters are not split", "日本語日本語日本語", View{Width: 10, Height: 1}, "1 | 日本~"},
+		{"wide characters are not split", "日本語日本語日本語", View{Width: 10, Height: 1, NoWrap: true}, "1 | 日本~"},
 		{"narrower than the gutter", "a", View{Width: 2, Height: 1}, "1~"},
 	}
 	for _, tc := range tests {
@@ -89,9 +89,71 @@ func TestCode(t *testing.T) {
 }
 
 func TestCodeMax(t *testing.T) {
-	_, got := Code(Highlight(strings.Repeat("x\n", 9)+strings.Repeat("y", 30), ""), View{Width: 14, Height: 4})
+	_, got := Code(Highlight(strings.Repeat("x\n", 9)+strings.Repeat("y", 30), ""), View{Width: 14, Height: 4, NoWrap: true})
 	if want := (Max{Row: 6, Col: 30 - 9}); got != want {
 		t.Errorf("max %+v, want %+v", got, want)
+	}
+}
+
+func TestCodeWraps(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		view View
+		want string
+	}{
+		{"a line that fits", "short", View{Width: 20, Height: 5}, "1 | short"},
+		{"prose breaks at spaces", "// the quick brown fox jumps over", View{Width: 17, Height: 9},
+			"1 | // the quick \n  | brown fox \n  | jumps over"},
+		{"continuation keeps the indent", "    one two three four", View{Width: 16, Height: 9},
+			"1 |     one two \n  |     three \n  |     four"},
+		{"a word wider than the room breaks mid-word", "abcdefghijklmnop", View{Width: 11, Height: 9},
+			"1 | abcdefg\n  | hijklmn\n  | op"},
+		{"a long word after text goes to the next row first", "ab cdefghijkl", View{Width: 11, Height: 9},
+			"1 | ab \n  | cdefghi\n  | jkl"},
+		{"the indent wider than the room is not repeated", "        abcdefgh", View{Width: 9, Height: 9},
+			"1 |      \n  | abcde\n  | fgh"},
+		{"wide characters stay whole", "日本語日本語日本語", View{Width: 11, Height: 9},
+			"1 | 日本語\n  | 日本語\n  | 日本語"},
+		{"a tab is expanded before wrapping", "\tone two three", View{Width: 14, Height: 9},
+			"1 |     one \n  |     two \n  |     three"},
+		{"a blank line", "a\n\nb", View{Width: 9, Height: 9}, "1 | a\n2 | \n3 | b"},
+		{"a break after a hyphen", "alpha-beta-gamma", View{Width: 12, Height: 9},
+			"1 | alpha-\n  | beta-\n  | gamma"},
+		{"the gutter keeps its width at line 10", strings.Repeat("x\n", 8) + "word word word\nz", View{Width: 11, Height: 12},
+			" 1 | x\n 2 | x\n 3 | x\n 4 | x\n 5 | x\n 6 | x\n 7 | x\n 8 | x\n 9 | word \n   | word \n   | word\n10 | z"},
+		{"scrolled by display rows", "aaa bbb ccc ddd", View{Width: 9, Height: 2, Row: 1},
+			"  | bbb \n  | ccc "},
+		{"scrolled past the end", "aaa bbb ccc ddd", View{Width: 9, Height: 2, Row: 99},
+			"  | ccc \n  | ddd"},
+		{"narrower than the gutter", "abc", View{Width: 2, Height: 3}, "1~"},
+		{"one cell", "abc", View{Width: 1, Height: 3}, "~"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			lines, _ := Code(Highlight(tc.raw, ""), tc.view)
+			if got := render(lines); got != tc.want {
+				t.Errorf("got:\n%q\nwant:\n%q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCodeWrapMax(t *testing.T) {
+	_, got := Code(Highlight("aaa bbb ccc ddd\nx", ""), View{Width: 9, Height: 2})
+	if want := (Max{Row: 3}); got != want {
+		t.Errorf("max %+v, want %+v", got, want)
+	}
+}
+
+func TestCodeWrapKeepsColors(t *testing.T) {
+	lines, _ := Code(Highlight("return \"abc def\" // note", "go"), View{Width: 14, Height: 5})
+	var got []string
+	for _, l := range lines {
+		got = append(got, classes(l[1:]))
+	}
+	if want := "K[return]  | S[\"abc def\"]  | C[// note]"; strings.Join(got, " | ") != want {
+		t.Errorf("got %q", strings.Join(got, " | "))
 	}
 }
 
