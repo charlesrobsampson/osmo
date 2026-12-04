@@ -63,7 +63,7 @@ type blockState struct {
 	open   bool // a block's source is showing
 	openAt int  // the index of that block; the one behind the reader when b reopened it
 	scroll int  // first source line shown
-	col    int  // first column (table) or cell (code) shown
+	col    int  // first column of a table shown
 	at     int  // the position last synced to, to tell a move back
 	modes  BlockSettings
 	image  imageState // the image block being shown, see image.go
@@ -323,8 +323,11 @@ func (m Model) blockRows(b doc.Block, rows, width int) []string {
 		out[1] = cond.Truncate("not drawn, it needs "+diagramTools[b.Lang]+"; this is the source", width, ellipsis)
 	}
 	body, limit := m.blockBody(b, rows-top, width)
-	if (limit.Row > 0 || limit.Col > 0) && (b.Kind == doc.BlockTable || b.Kind == doc.BlockCode) {
-		hint = sep + "hjkl scroll" + hint // first: the narrowest screens cut the end
+	// first in the hint: the narrowest screens cut the end
+	if (limit.Row > 0 || limit.Col > 0) && b.Kind == doc.BlockTable {
+		hint = sep + "hjkl scroll" + hint
+	} else if limit.Row > 0 && b.Kind == doc.BlockCode {
+		hint = sep + "jk scroll" + hint
 	}
 	out[0] = cond.Truncate(label+hint, width, ellipsis)
 	copy(out[top:], body)
@@ -382,11 +385,7 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	}
 	treeKeys := m.treeShown()
 	play, step := name == "space", name == "enter" && !treeKeys
-	// A table moves a column at a time so none is left half hidden at the edge.
-	sideways, colStep := b.Kind == doc.BlockTable || b.Kind == doc.BlockCode, 8
-	if b.Kind == doc.BlockTable {
-		colStep = 1
-	}
+	sideways := b.Kind == doc.BlockTable // a column at a time, so none is left half hidden at the edge
 	switch {
 	case !st.open && (view || step && !m.inlineBlocks()):
 		st.open, st.openAt, st.scroll, st.col = true, idx, 0, 0
@@ -429,9 +428,9 @@ func (m Model) blockKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		case keys.HoldBack:
 			st.scroll--
 		case keys.SentenceNext:
-			st.col += colStep
+			st.col++
 		case keys.SentencePrev:
-			st.col -= colStep
+			st.col--
 		}
 		st.scroll, st.col = min(max(st.scroll, 0), limit.Row), min(max(st.col, 0), limit.Col)
 	default:

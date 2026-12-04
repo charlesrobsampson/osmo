@@ -1,6 +1,7 @@
 package block
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -87,6 +88,37 @@ func TestCodePropertiesFitTheWindow(t *testing.T) {
 		for _, l := range lines {
 			if width(l) > view.Width {
 				t.Fatalf("line %q wider than %d", l.String(), view.Width)
+			}
+		}
+	})
+}
+
+func TestCodeWrapGivesBackTheSource(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		raw := rapid.StringMatching(`([a-z0-9 "'/*#日\t(){}.,;:-]{0,60}\n){0,6}`).Draw(t, "raw")
+		src := Highlight(raw, rapid.SampledFrom([]string{"", "go", "py"}).Draw(t, "lang"))
+		digits := len(strconv.Itoa(len(src)))
+		gutter := digits + 3
+		view := View{Width: gutter + rapid.IntRange(2, 30).Draw(t, "room"), Height: 1000}
+		rows, limit := Code(src, view)
+		if limit.Col != 0 {
+			t.Fatalf("code does not scroll sideways, max %+v", limit)
+		}
+		var got []string
+		for _, r := range rows {
+			if width(r) > view.Width {
+				t.Fatalf("row %q wider than %d", r.String(), view.Width)
+			}
+			text := r.String()[len(r[0].Text):]
+			if strings.TrimSpace(r[0].Text[:digits]) != "" {
+				got = append(got, text)
+			} else {
+				got[len(got)-1] += text
+			}
+		}
+		for i, l := range src {
+			if strings.ReplaceAll(got[i], " ", "") != strings.ReplaceAll(l.String(), " ", "") {
+				t.Fatalf("line %d: wrapped back %q, source %q", i, got[i], l.String())
 			}
 		}
 	})

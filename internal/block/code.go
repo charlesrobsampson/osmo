@@ -193,12 +193,41 @@ func (s syntax) line1(text, open string) (Line, string) {
 func isAlpha(b byte) bool { return b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' }
 func isAlnum(b byte) bool { return isAlpha(b) || b >= '0' && b <= '9' }
 
-// Code draws highlighted lines in the window with a line-number gutter that
-// stays put while the code scrolls sideways. Long lines are cut, not wrapped.
+// Code draws highlighted lines in the window with a line-number gutter. A long
+// line wraps onto continuation rows, and Row is the first display row shown.
+// With NoWrap, as in the reading panes, it is cut instead and Col scrolls it.
 func Code(lines []Line, v View) ([]Line, Max) {
 	digits := len(strconv.Itoa(len(lines)))
 	gutter := digits + 3
 	room := max(v.Width-gutter, 0)
+	if v.NoWrap {
+		return codeCut(lines, v, digits, room)
+	}
+
+	var rows []Line
+	for i, l := range lines {
+		num := strconv.Itoa(i + 1)
+		first := Span{strings.Repeat(" ", digits-len(num)) + num + " " + v.vbar() + " ", Dim}
+		if v.Width < gutter {
+			rows = append(rows, clip(Line{first}, 0, v.Width, v.marker()))
+			continue
+		}
+		blank := Span{strings.Repeat(" ", digits+1) + v.vbar() + " ", Dim}
+		for j, row := range wrapCode(l, room) {
+			if j == 0 {
+				rows = append(rows, append(Line{first}, row...))
+			} else {
+				rows = append(rows, append(Line{blank}, row...))
+			}
+		}
+	}
+	limit := Max{Row: max(len(rows)-v.Height, 0)}
+	top := min(max(v.Row, 0), limit.Row)
+	return rows[top:min(top+v.Height, len(rows))], limit
+}
+
+func codeCut(lines []Line, v View, digits, room int) ([]Line, Max) {
+	gutter := digits + 3
 	widest := 0
 	for _, l := range lines {
 		widest = max(widest, width(l))
@@ -217,4 +246,69 @@ func Code(lines []Line, v View) ([]Line, Max) {
 		out = append(out, append(Line{prefix}, clip(lines[i], col, room, v.marker())...))
 	}
 	return out, limit
+}
+
+// breakAfter are the characters a row may end after, as in neovim's breakat.
+const breakAfter = " !@*-+;:,./?"
+
+// wrapCode splits a line into rows of at most room cells, as neovim does with
+// linebreak and breakindent: at the last break character that fits, with the
+// indent repeated, and mid-word only for a word that does not fit alone.
+// Spaces at a break are dropped when they would start a row.
+func wrapCode(l Line, room int) []Line {
+	if room <= 0 {
+		return []Line{nil}
+	}
+	cs := cells(l)
+	indent := 0
+	for indent < len(cs) && cs[indent].text == " " {
+		indent++
+	}
+	if indent > room-2 { // room is left for a wide character
+		indent = 0
+	}
+	var rows []Line
+	for start, avail := 0, room; ; avail = room - indent {
+		used, end, brk, text := 0, start, -1, false
+		for end < len(cs) && used+cs[end].w <= avail {
+			used += cs[end].w
+			end++
+			text = text || cs[end-1].text != " "
+			if text && strings.Contains(breakAfter, cs[end-1].text) {
+				brk = end
+			}
+		}
+		cut := end
+		switch {
+		case end == len(cs):
+		case text && cs[end].text == " ":
+		case brk > start:
+			cut = brk
+		case end == start: // a character wider than the room: a blank takes its place
+			cs[start] = cell{" ", Plain, 1}
+			continue
+		}
+		row := Line{}
+		if len(rows) > 0 && indent > 0 {
+			row = Line{{strings.Repeat(" ", indent), Plain}}
+		}
+		for _, c := range cs[start:cut] {
+			if n := len(row); n > 0 && row[n-1].Class == c.class {
+				row[n-1].Text += c.text
+			} else {
+				row = append(row, Span{c.text, c.class})
+			}
+		}
+		rows = append(rows, row)
+		start = cut
+		if start == len(cs) {
+			return rows
+		}
+		for start < len(cs) && cs[start].text == " " {
+			start++
+		}
+		if start == len(cs) {
+			return rows
+		}
+	}
 }

@@ -73,25 +73,76 @@ func TestOpenTableScrolls(t *testing.T) {
 	}
 }
 
-func TestOpenCodeShowsNumbersAndCutsLongLines(t *testing.T) {
-	m := resize(t, newBlockTest(t, longCode()), 30, 10)
+func TestOpenCodeWrapsLongLines(t *testing.T) {
+	m := resize(t, newBlockTest(t, "```go\nfunc main() {\n\tprintln(\"one two three four five\") // end\n}\n```\n"), 30, 10)
 	m = key(t, m, bKey)
 	got := m.Render()
 	if !strings.Contains(got, "1 | func main() {") || !strings.Contains(got, "3 | }") {
 		t.Fatalf("line numbers:\n%s", got)
 	}
-	if strings.Contains(got, "// end") || !strings.Contains(got, "~") {
-		t.Fatalf("the long line should be cut with a marker:\n%s", got)
+	if !strings.Contains(got, "// end") || strings.Contains(got, "~") {
+		t.Fatalf("the long line should wrap, nothing cut:\n%s", got)
 	}
-	for i := 0; i < 20; i++ {
-		m, _ = send(t, m, press('l'))
+	if n := strings.Count(got, "2 |"); n != 1 {
+		t.Errorf("line 2 should be numbered once:\n%s", got)
 	}
-	if got := m.Render(); !strings.Contains(got, "// end") || !strings.Contains(got, "3 |") {
-		t.Errorf("l should reach the end of the line, the numbers staying:\n%s", got)
+}
+
+func TestHLDoNothingInCode(t *testing.T) {
+	m := key(t, resize(t, newBlockTest(t, longCode()), 30, 10), bKey)
+	want, pos := m.Render(), m.engine.Pos()
+	for _, r := range "hlhhll" {
+		m, _ = send(t, m, press(r))
 	}
-	m, _ = send(t, m, press('h'))
-	if got := m.Render(); !strings.Contains(got, "~") {
-		t.Errorf("h should scroll back:\n%s", got)
+	if got := m.Render(); got != want || m.engine.Pos() != pos {
+		t.Errorf("h and l should change nothing in code:\n%s\n--- was\n%s", got, want)
+	}
+}
+
+func TestCodeScrollsByDisplayRows(t *testing.T) {
+	src := "```\n" + strings.Repeat("alpha beta gamma delta ", 8) + "\nlast line\n```\n"
+	m := key(t, resize(t, newBlockTest(t, src), 40, 6), bKey)
+	if got := m.Render(); strings.Contains(got, "last line") || !strings.Contains(got, "jk scroll") {
+		t.Fatalf("the end should be below, with the hint:\n%s", got)
+	}
+	m, _ = send(t, m, press('j'))
+	if got := m.Render(); strings.Contains(got, "1 |") {
+		t.Errorf("one j should scroll one display row, off the number:\n%s", got)
+	}
+	for i := 0; i < 40; i++ {
+		m, _ = send(t, m, press('j'))
+	}
+	if got := m.Render(); !strings.Contains(got, "2 | last line") {
+		t.Errorf("j should reach the last row:\n%s", got)
+	}
+	end := m.Render()
+	m, _ = send(t, m, press('k'))
+	if got := m.Render(); got == end {
+		t.Errorf("k should come back a row:\n%s", got)
+	}
+}
+
+func TestCodeRewrapsOnResize(t *testing.T) {
+	src := "```\n" + strings.Repeat("alpha beta gamma ", 4) + "\n```\n"
+	m := key(t, resize(t, newBlockTest(t, src), 30, 12), bKey)
+	narrow := strings.Count(m.Render(), "  | ")
+	m = resize(t, m, 70, 12)
+	if wide := strings.Count(m.Render(), "  | "); wide >= narrow {
+		t.Errorf("a wider pane should need fewer continuation rows: %d then %d", narrow, wide)
+	}
+}
+
+func TestCodeNeverOverflowsAnyWidth(t *testing.T) {
+	src := "```go\n\tfunc f() { return \"日本語 and a long string\" } // a comment that runs on\n\nx\n```\n"
+	for _, color := range []bool{false, true} {
+		for w := 1; w <= 40; w++ {
+			m := key(t, resize(t, newBlockTest(t, src, Options{Color: color}), w, 8), bKey)
+			for _, l := range strings.Split(m.Render(), "\n") {
+				if got := cellWidth(stripSGR(l)); got > w {
+					t.Fatalf("color=%v width %d: row of %d cells %q", color, w, got, l)
+				}
+			}
+		}
 	}
 }
 
@@ -152,6 +203,13 @@ func TestOpenBlockPlainIsASCIIAndUnstyled(t *testing.T) {
 	}
 }
 
+func wrapCode() string {
+	return "```go\n// the quick brown fox jumps over the lazy dog and keeps running\n" +
+		"\t\tif ok { return fmt.Sprintf(\"%s is a long string\", name) }\n" +
+		strings.Repeat("x", 40) + "\n\n日本語日本語日本語日本語日本語日本語\n" +
+		"        " + strings.Repeat("y", 30) + "\n```\n"
+}
+
 func TestOpenBlockGoldens(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
@@ -162,6 +220,8 @@ func TestOpenBlockGoldens(t *testing.T) {
 		{"table_color", wideTable, true, 30, 9},
 		{"code_plain", longCode(), false, 30, 9},
 		{"code_color", longCode(), true, 30, 9},
+		{"code_wrap_plain", wrapCode(), false, 30, 20},
+		{"code_wrap_color", wrapCode(), true, 30, 20},
 		{"table_narrow", wideTable, false, 12, 6},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -173,12 +233,10 @@ func TestOpenBlockGoldens(t *testing.T) {
 
 func TestScrollReachesTheEndBesideAPane(t *testing.T) {
 	table := "| a1111111111 | b2222222222 | c3333333333 | d4444444444 | e5555555555 | last |\n|---|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 |\n"
-	long := "```\n" + strings.Repeat("0123456789", 7) + "END\n```\n"
 	tests := []struct {
 		name, src, keys, want string
 	}{
 		{"table columns", table, strings.Repeat("l", 8), "last"},
-		{"code cells", long, strings.Repeat("l", 20), "END"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
