@@ -1,0 +1,20 @@
+[code go 6 lines] · space res…
+1 | // the quick brown fox 
+  | jumps over the lazy dog 
+  | and keeps running
+2 |         if ok { return 
+  |         fmt.Sprintf("%s is
+  |         a long string", 
+  |         name) }
+3 | xxxxxxxxxxxxxxxxxxxxxxxxxx
+  | xxxxxxxxxxxxxx
+4 | 
+5 | 日本語日本語日本語日本語日
+  | 本語日本語
+6 |         yyyyyyyyyyyyyyyyyy
+  |         yyyyyyyyyyyy
+
+
+
+60 wpm · 0%
+

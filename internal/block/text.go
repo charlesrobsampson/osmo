@@ -37,12 +37,13 @@ func (l Line) String() string {
 }
 
 // View is the window a block is drawn in. Row and Col are the first row and the
-// first column (a table) or cell (code) shown; they are clamped to Max.
+// first column of a table and the first row (a display row, for wrapped code)
+// shown; they are clamped to Max.
 type View struct {
 	Width, Height int
 	Row, Col      int
 	Unicode       bool // box-drawing borders and an ellipsis; off, ASCII only
-	NoWrap        bool // a table cell too wide for its column is cut, never wrapped
+	NoWrap        bool // a table cell too wide for its column, and a code line too wide, is cut, never wrapped
 }
 
 // Max is the last Row and Col that still fill the window.

@@ -212,21 +212,25 @@ How a block shows depends on the read mode (r changes it).
   line; table cells are never wrapped there, a long one is cut with `…`.
   `b` opens it full screen.
 
-An opened block fills the reader's area, scrolls both ways, and esc goes back
+An opened block fills the reader's area, scrolls (a table both ways), and esc goes back
 to where reading was. With the tree focused enter belongs to the tree. A table
 opens as a text grid: columns fit their widest cell (up to 24 cells; a longer cell
 wraps onto more lines, so all of it shows), alignment follows the `:--`, `--:` and `:-:` of the delimiter row, and the
 header stays on top. Code opens with line numbers and, for Go, Python, JavaScript and
 TypeScript, shell, JSON, YAML, C and C++, Rust, Java and SQL, color for keywords,
-strings, numbers and comments; other languages are shown uncolored. Long lines are cut,
-not wrapped. Set `blocks.<kind>` to `skip` to pass a kind without a placeholder, a
+strings, numbers and comments; other languages are shown uncolored. A long line wraps
+the way neovim does with `wrap`, `linebreak` and `breakindent`: at spaces and after
+punctuation, with the line's indent repeated, and mid-word only for a word wider than
+the pane. The line number shows on the first row only, and what you copy is the
+source, never the wrapped rows. In the reading panes a code block is still cut.
+Set `blocks.<kind>` to `skip` to pass a kind without a placeholder, a
 drawing or a pause.
 
 | Key | Does |
 |---|---|
 | b | open the block the reader is at, full screen (`B` in the vim preset, where `b` is the previous heading) |
-| j, k | scroll down or up a row |
-| h, l | scroll left or right: a column in a table, eight cells in code |
+| j, k | scroll down or up a row (a wrapped row in code) |
+| h, l | scroll a table left or right by a column; code wraps and does not scroll sideways |
 | space | carry on reading after the block |
 | enter | close the block and rest on the next word, paused |
 | esc | close it and go back to where reading was |

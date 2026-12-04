@@ -1,9 +1,9 @@
-[code go 3 lines] · hjkl scro…
+[code go 3 lines] · jk scroll…
 1 | func main() {
-2 |     println("abcdefghijab~
-3 | }
-
-
+2 |     println("abcdefghijabc
+  |     defghijabcdefghijabcde
+  |     fghijabcdefghijabcdefg
+  |     hijabcdefghijabcdefghi
 
 60 wpm · 0%
 
