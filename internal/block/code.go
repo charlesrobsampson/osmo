@@ -307,5 +307,8 @@ func wrapCode(l Line, room int) []Line {
 		for start < len(cs) && cs[start].text == " " {
 			start++
 		}
+		if start == len(cs) {
+			return rows
+		}
 	}
 }

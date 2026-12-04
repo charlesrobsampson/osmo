@@ -117,6 +117,7 @@ func TestCodeWraps(t *testing.T) {
 			"1 | 日本語\n  | 日本語\n  | 日本語"},
 		{"a tab is expanded before wrapping", "\tone two three", View{Width: 14, Height: 9},
 			"1 |     one \n  |     two \n  |     three"},
+		{"trailing spaces that spill past the edge add no row", "    abcdefghij   ", View{Width: 14, Height: 9}, "1 |     abcdef\n  |     ghij  "},
 		{"a blank line", "a\n\nb", View{Width: 9, Height: 9}, "1 | a\n2 | \n3 | b"},
 		{"a break after a hyphen", "alpha-beta-gamma", View{Width: 12, Height: 9},
 			"1 | alpha-\n  | beta-\n  | gamma"},
